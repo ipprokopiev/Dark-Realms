@@ -1,0 +1,55 @@
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace DarkRealms
+{
+    [RequireComponent(typeof(NavMeshAgent))]
+    public sealed class PlayerMotor : MonoBehaviour
+    {
+        [SerializeField] private MovementSettings settings;
+        private NavMeshAgent agent;
+        private Vector3 spawn;
+        private NavMeshPath path;
+
+        public float SpeedFraction => agent != null && settings != null
+            ? Mathf.Clamp01(agent.velocity.magnitude / settings.Speed) : 0f;
+        public bool IsNavigating => agent != null && agent.isOnNavMesh &&
+            (agent.pathPending || (agent.hasPath && agent.remainingDistance > agent.stoppingDistance));
+
+        public void Configure(MovementSettings movementSettings) => settings = movementSettings;
+
+        private void Awake()
+        {
+            agent = GetComponent<NavMeshAgent>();
+            spawn = transform.position;
+            path = new NavMeshPath();
+            agent.speed = settings.Speed;
+            agent.acceleration = settings.Acceleration;
+            agent.angularSpeed = settings.TurnSpeed;
+            agent.stoppingDistance = settings.ArrivalRadius;
+        }
+
+        public bool TryMove(Vector3 point, out Vector3 destination)
+        {
+            destination = default;
+            if (!agent.isOnNavMesh)
+                return false;
+
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            if (!NavMesh.SamplePosition(point, out var hit, settings.ProjectionRadius, filter)
+                || !agent.CalculatePath(hit.position, path)
+                || path.status != NavMeshPathStatus.PathComplete
+                || !agent.SetPath(path))
+                return false;
+
+            destination = hit.position;
+            return true;
+        }
+
+        public void ResetToSpawn()
+        {
+            if (agent.Warp(spawn))
+                agent.ResetPath();
+        }
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "DarkRealms.Runtime",
+  "rootNamespace": "DarkRealms",
+  "references": ["Unity.InputSystem", "Unity.Cinemachine"],
+  "autoReferenced": true
+}

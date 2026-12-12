@@ -1,0 +1,7 @@
+{
+  "name": "DarkRealms.PlayModeTests",
+  "rootNamespace": "DarkRealms.Tests",
+  "references": ["DarkRealms.Runtime", "Unity.InputSystem"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "autoReferenced": false
+}

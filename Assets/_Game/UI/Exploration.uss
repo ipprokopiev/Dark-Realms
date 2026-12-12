@@ -1,0 +1,47 @@
+.masthead {
+    position: absolute;
+    top: 26px;
+    left: 30px;
+    color: #ead9b5;
+}
+.title {
+    font-size: 31px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: #222126;
+}
+.subtitle {
+    font-size: 10px;
+    color: #c3ae82;
+    margin-top: 1px;
+}
+.journal {
+    position: absolute;
+    right: 30px;
+    top: 28px;
+    min-width: 236px;
+    background-color: rgba(15, 20, 23, 0.94);
+    border-left-width: 2px;
+    border-left-color: #9e8557;
+    padding: 14px 18px;
+    color: #ead9b5;
+}
+.eyebrow, .distance {
+    color: #c0a573;
+    -unity-font-style: bold;
+    font-size: 11px;
+}
+.location { font-size: 21px; -unity-font-style: bold; }
+.objective { font-size: 15px; }
+.separator { height: 1px; background-color: #54493b; margin: 8px 0; }
+.footer {
+    position: absolute;
+    bottom: 23px;
+    align-self: center;
+    background-color: rgba(15, 20, 23, 0.94);
+    border-top-width: 1px;
+    border-top-color: #9e8557;
+    color: #ead9b5;
+    padding: 6px 15px;
+    font-size: 13px;
+}
