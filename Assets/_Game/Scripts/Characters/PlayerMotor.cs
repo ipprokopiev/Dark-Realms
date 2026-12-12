@@ -29,6 +29,16 @@ namespace DarkRealms
             agent.stoppingDistance = settings.ArrivalRadius;
         }
 
+        private void Start()
+        {
+            // Scene navigation surfaces register in OnEnable. Native scene components can enable earlier.
+            agent.enabled = true;
+            if (agent.isOnNavMesh)
+                Debug.Log("Ravenwatch: hero navigation ready.", this);
+            else
+                Debug.LogError("Ravenwatch: the hero spawn is outside the loaded NavMesh.", this);
+        }
+
         public bool TryMove(Vector3 point, out Vector3 destination)
         {
             destination = default;

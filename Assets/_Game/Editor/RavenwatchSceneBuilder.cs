@@ -115,6 +115,7 @@ namespace DarkRealms.Editor
             var actor = new GameObject("Veilmarked | Ironborn");
             actor.transform.SetPositionAndRotation(new Vector3(0f, .05f, -11.9f), Quaternion.Euler(0, -27, 0));
             var agent = actor.AddComponent<NavMeshAgent>();
+            agent.enabled = false;
             agent.radius = .48f;
             agent.height = 1.9f;
             var motor = actor.AddComponent<PlayerMotor>();
