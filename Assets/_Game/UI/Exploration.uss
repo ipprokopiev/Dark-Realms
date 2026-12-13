@@ -1,6 +1,4 @@
-.character-card Label, .character-card Button, .item-hover Label, .merchant-card Label, .merchant-card Button,
-.combat-status Label, .potion-slot, .vital-label, .vital-value,
-.xp-meter Label, .damage-number {
+:root, Label, Button {
     -unity-text-generator: standard;
     -unity-font-definition: url("Fonts/Inter UI.asset");
 }

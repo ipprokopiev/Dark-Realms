@@ -9,6 +9,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using AtlasPopulationMode = UnityEngine.TextCore.Text.AtlasPopulationMode;
 using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
 namespace DarkRealms.Tests
@@ -61,6 +62,43 @@ namespace DarkRealms.Tests
                 foreach (string file in new[] { "ravenwatch.json", "ravenwatch.json.bak", "ravenwatch.json.tmp" })
                     File.Delete(Path.Combine(saveFolder, file));
                 Directory.Delete(saveFolder);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HudInventoryAndJournalResolveToBakedTextOnStartup()
+        {
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var life = root.Q<Label>("health-value");
+            var font = life.resolvedStyle.unityFontDefinition.fontAsset;
+            Assert.That(font, Is.Not.Null);
+            Assert.That(font.atlasPopulationMode, Is.EqualTo(AtlasPopulationMode.Static));
+            Assert.That(font.HasCharacters("Ravenwatch 120 / 120 · ×2 ○ ✓"), Is.True);
+
+            VerifyText(root.Q<Label>("world-place"));
+            VerifyText(root.Q<Label>("world-objective"));
+            VerifyText(root.Q<Label>("active-RightMouse"));
+            VerifyText(root.Q<Button>("open-inventory"));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.J));
+            var journal = root.Q<Label>("mission-journal");
+            yield return Until(() => journal.resolvedStyle.display == DisplayStyle.Flex);
+            VerifyText(journal);
+            Assert.That(journal.text, Does.Contain("○"));
+
+            var (sheet, _) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            yield return null;
+            VerifyText(root.Q<Label>("character-heading"));
+            VerifyText(root.Q<Label>("inventory-capacity"));
+            VerifyText(root.Q<Button>("close-sheet"));
+
+            void VerifyText(TextElement element)
+            {
+                Assert.That(element, Is.Not.Null);
+                Assert.That(element.text, Is.Not.Empty, element.name);
+                Assert.That(element.resolvedStyle.unityTextGenerator, Is.EqualTo(TextGeneratorType.Standard), element.name);
+                Assert.That(element.resolvedStyle.unityFontDefinition.fontAsset, Is.SameAs(font), element.name);
             }
         }
 
