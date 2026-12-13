@@ -9,14 +9,16 @@ namespace DarkRealms
     public sealed class CharacterSheet : MonoBehaviour
     {
         private const int Cell = 67;
+        private const float HoverGap = 14f;
         [SerializeField] private HeroProgression progression;
         [SerializeField] private HeroInventory inventory;
         [SerializeField] private HeroStats stats;
         [SerializeField] private CombatVitals vitals;
         [SerializeField] private LootRewards loot;
         [SerializeField] private WorldJourney world;
-        private VisualElement sheet, board;
+        private VisualElement sheet, board, itemHover;
         private Label heading, summary, attributePoints, skillPoints, detail, itemStats, itemComparison, capacity;
+        private Label hoverName, hoverStats, hoverComparison;
         private Image detailPortrait, weaponPortrait, armorPortrait;
         private Button train, equipButton, dropButton, weapon, armor, close;
         private readonly Button[] attributeButtons = new Button[4];
@@ -53,6 +55,10 @@ namespace DarkRealms
             detail = root.Q<Label>("item-detail");
             itemStats = root.Q<Label>("item-stats");
             itemComparison = root.Q<Label>("item-comparison");
+            itemHover = root.Q("item-hover");
+            hoverName = itemHover.Q<Label>("hover-name");
+            hoverStats = itemHover.Q<Label>("hover-stats");
+            hoverComparison = itemHover.Q<Label>("hover-comparison");
             capacity = root.Q<Label>("inventory-capacity");
             detailPortrait = root.Q<Image>("detail-portrait");
             weapon = root.Q<Button>("weapon-slot");
@@ -147,7 +153,7 @@ namespace DarkRealms
             if (!IsOpen)
                 return;
             inventoryDrag.Cancel();
-            hovered = null;
+            ShowHover(null);
             IsOpen = false;
             Time.timeScale = timeScaleBeforeOpen;
             sheet.style.display = DisplayStyle.None;
@@ -161,22 +167,50 @@ namespace DarkRealms
 
         private void LateUpdate()
         {
-            if (!IsOpen || inventoryDrag.IsDragging)
+            if (!IsOpen)
                 return;
 
             var panel = sheet.panel;
             var mouse = Mouse.current;
-            ItemRoll item = null;
-            if (panel != null && mouse != null)
+            if (inventoryDrag.IsDragging || panel == null || mouse == null)
             {
-                var screen = mouse.position.ReadValue();
-                var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
-                item = panel.Pick(point)?.userData as ItemRoll;
+                ShowHover(null);
+                return;
             }
+
+            var screen = mouse.position.ReadValue();
+            var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
+            ShowHover(panel.Pick(point)?.userData as ItemRoll);
+            if (hovered == null)
+                return;
+
+            var cursor = sheet.WorldToLocal(point);
+            var size = itemHover.layout.size;
+            var bounds = sheet.contentRect;
+            itemHover.style.left = HoverPosition(cursor.x, size.x, bounds.width);
+            itemHover.style.top = HoverPosition(cursor.y, size.y, bounds.height);
+        }
+
+        private static float HoverPosition(float cursor, float size, float available)
+        {
+            float position = cursor + HoverGap;
+            if (position + size > available)
+                position = cursor - size - HoverGap;
+            return Mathf.Clamp(position, 0f, Mathf.Max(0f, available - size));
+        }
+
+        private void ShowHover(ItemRoll item)
+        {
             if (item == hovered)
                 return;
             hovered = item;
-            RefreshInspection();
+            itemHover.style.visibility = item == null ? Visibility.Hidden : Visibility.Visible;
+            if (item == null)
+                return;
+            hoverName.text = ItemTitle(item);
+            hoverName.style.color = RarityColor(item.Rarity);
+            hoverStats.text = DescribeBonuses(item.Definition.Slot, item.Bonuses);
+            hoverComparison.text = ComparisonFor(item);
         }
 
         private void Refresh()
@@ -199,6 +233,7 @@ namespace DarkRealms
             train.SetEnabled(progression.SkillPoints > 0 && progression.VeilBurstRank < progression.Rules.MaxVeilBurstRank);
             ShowGear(weapon, EquipmentSlot.Weapon, "Ironborn Sword");
             ShowGear(armor, EquipmentSlot.Armor, "Ironborn Breastplate");
+            ShowHover(null);
             RefreshBoard();
             RefreshSelection();
             for (int i = 0; i < classButtons.Length; i++)
@@ -297,7 +332,7 @@ namespace DarkRealms
 
         private void RefreshInspection()
         {
-            var item = hovered ?? selected;
+            var item = selected;
             if (item == null)
             {
                 detail.text = "Hover over an item to see its stats.";
@@ -310,18 +345,15 @@ namespace DarkRealms
 
             ItemPortraits.Show(detailPortrait, item.Definition, item.Definition.Slot);
             detailPortrait.style.display = DisplayStyle.Flex;
-            var equipped = inventory.Equipped(item.Definition.Slot);
-            bool wearing = equipped == item;
-            var bonus = item.Bonuses;
-            var baseline = equipped?.Bonuses ?? default;
-            detail.text = $"{item.DisplayName}  ·  {item.Rarity}";
+            detail.text = ItemTitle(item);
             detail.style.color = RarityColor(item.Rarity);
-            itemStats.text = DescribeBonuses(item.Definition.Slot, bonus);
+            itemStats.text = DescribeBonuses(item.Definition.Slot, item.Bonuses);
             itemStats.style.display = DisplayStyle.Flex;
-            string note = item == selected ? actionNote : null;
-            itemComparison.text = note ?? (wearing ? "Equipped" : Compare(bonus, baseline));
+            itemComparison.text = actionNote ?? ComparisonFor(item);
             itemComparison.style.display = DisplayStyle.Flex;
         }
+
+        private static string ItemTitle(ItemRoll item) => $"{item.DisplayName}  ·  {item.Rarity}";
 
         private void Select(ItemRoll item)
         {
@@ -449,17 +481,27 @@ namespace DarkRealms
             return string.Join("  ·  ", values);
         }
 
-        private static string Compare(ItemBonuses candidate, ItemBonuses equipped)
+        private string ComparisonFor(ItemRoll item)
         {
+            var equipped = inventory.Equipped(item.Definition.Slot);
+            if (equipped == item)
+                return "Equipped";
+
+            var candidate = item.Bonuses;
+            var baseline = equipped?.Bonuses ?? default;
+            string reference = equipped == null ? "starter gear" : "equipped";
             var changes = new List<string>(3);
-            if (candidate.Damage != equipped.Damage)
-                changes.Add($"Damage {Delta(candidate.Damage - equipped.Damage)}");
-            if (candidate.Armor != equipped.Armor)
-                changes.Add($"Armor {Delta(candidate.Armor - equipped.Armor)}");
-            if (candidate.Health != equipped.Health)
-                changes.Add($"Life {Delta(candidate.Health - equipped.Health)}");
-            return changes.Count == 0 ? "Same stats as equipped" : $"vs. equipped  ·  {string.Join("  /  ", changes)}";
+            if (candidate.Damage != baseline.Damage)
+                changes.Add(ColoredChange("Damage", candidate.Damage - baseline.Damage));
+            if (candidate.Armor != baseline.Armor)
+                changes.Add(ColoredChange("Armor", candidate.Armor - baseline.Armor));
+            if (candidate.Health != baseline.Health)
+                changes.Add(ColoredChange("Life", candidate.Health - baseline.Health));
+            return changes.Count == 0 ? $"Same stats as {reference}" : $"vs. {reference}  ·  {string.Join("  /  ", changes)}";
         }
+
+        private static string ColoredChange(string stat, int change) =>
+            $"<color={(change > 0 ? "#9de0a7" : "#ff9b94")}>{stat} {Delta(change)}</color>";
 
         private static string Delta(int number) => number > 0 ? $"+{number}" : number.ToString();
 

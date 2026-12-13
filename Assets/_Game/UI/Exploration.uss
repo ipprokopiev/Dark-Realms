@@ -1,4 +1,4 @@
-.character-card Label, .character-card Button {
+.character-card Label, .character-card Button, .item-hover Label {
     -unity-text-generator: standard;
     -unity-font-definition: url("Fonts/Inter UI.asset");
 }
@@ -274,6 +274,23 @@
 .item-name { font-size: 13px; -unity-font-style: bold; }
 .item-stats { color: #f5e5c4; font-size: 13px; }
 .item-comparison { color: #c9c4b8; font-size: 11px; }
+.item-hover {
+    position: absolute;
+    visibility: hidden;
+    width: 246px;
+    max-width: 100%;
+    padding: 8px 11px;
+    background-color: #12181c;
+    border-width: 1px;
+    border-top-width: 2px;
+    border-color: #8d744f;
+}
+.item-hover .item-comparison {
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top-width: 1px;
+    border-top-color: #54493b;
+}
 .equipment-hint { color: #bfb9ab; font-size: 11px; margin: 0 0 5px; }
 .mission-journal {
     display: none; position: absolute; right: 30px; top: 150px;

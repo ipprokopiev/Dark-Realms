@@ -131,6 +131,11 @@
                 <ui:VisualElement name="sheet-skill-slots" class="sheet-skill-slots" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="item-hover" class="item-hover" picking-mode="Ignore">
+            <ui:Label name="hover-name" class="item-name" picking-mode="Ignore" />
+            <ui:Label name="hover-stats" class="item-stats" picking-mode="Ignore" />
+            <ui:Label name="hover-comparison" class="item-comparison" picking-mode="Ignore" />
+        </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="dialogue" class="sheet-overlay">
         <ui:VisualElement class="dialogue-card">

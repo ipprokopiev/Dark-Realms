@@ -306,9 +306,9 @@ namespace DarkRealms.Tests
             var coat = table.Generate(new System.Random(12));
             var records = new[]
             {
-                new SavedItem(coat, Vector2Int.zero, false) { affix = new ItemBonuses { Armor = 2 } },
+                new SavedItem(coat, Vector2Int.zero, false) { affix = new ItemBonuses { Armor = 3 } },
                 new SavedItem(coat, new Vector2Int(2, 0), false) { affix = new ItemBonuses { Health = 6 } },
-                new SavedItem(coat, Vector2Int.zero, true) { affix = default }
+                new SavedItem(coat, Vector2Int.zero, true) { affix = new ItemBonuses { Armor = 1 } }
             };
             inventory.Restore(records, table.Items);
 
@@ -317,12 +317,14 @@ namespace DarkRealms.Tests
             yield return null;
             var first = hud.Q<Button>("item-0-0");
             var second = hud.Q<Button>("item-2-0");
-            var stats = hud.Q<Label>("item-stats");
+            var popup = hud.Q("item-hover");
+            var stats = popup.Q<Label>("hover-stats");
+            var hoverComparison = popup.Q<Label>("hover-comparison");
             var comparison = hud.Q<Label>("item-comparison");
             int baseArmor = coat.Definition.BaseBonuses.Armor;
             int baseLife = coat.Definition.BaseBonuses.Health;
             Assert.That(first.Q<Image>("item-portrait").sprite, Is.SameAs(second.Q<Image>("item-portrait").sprite));
-            Assert.That(first.Q<Label>("item-compact-stats").text, Does.Contain($"ARM +{baseArmor + 2}"));
+            Assert.That(first.Q<Label>("item-compact-stats").text, Does.Contain($"ARM +{baseArmor + 3}"));
             Assert.That(second.Q<Label>("item-compact-stats").text, Does.Contain($"HP +{baseLife + 6}"));
             Assert.That(stats.resolvedStyle.unityFontDefinition.fontAsset?.name, Is.EqualTo("Inter UI"));
 
@@ -330,22 +332,30 @@ namespace DarkRealms.Tests
             var drop = hud.Q<Button>("drop-item");
             var equippedBefore = inventory.Equipped(EquipmentSlot.Armor);
             yield return PointAt(first);
-            Assert.That(stats.text, Does.Contain($"Armor +{baseArmor + 2}").And.Contain($"Life +{baseLife}"));
-            Assert.That(comparison.text, Does.Contain("Armor +2"));
+            Assert.That(popup.resolvedStyle.visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(popup.worldBound.Contains(first.worldBound.center), Is.False);
+            Assert.That(stats.text, Does.Contain($"Armor +{baseArmor + 3}").And.Contain($"Life +{baseLife}"));
+            Assert.That(hoverComparison.text, Does.Contain("<color=#9de0a7>Armor +2</color>"));
             Assert.That(equip.enabledSelf || drop.enabledSelf, Is.False);
             yield return PointAt(second);
             Assert.That(stats.text, Does.Contain($"Armor +{baseArmor}").And.Contain($"Life +{baseLife + 6}"));
-            Assert.That(comparison.text, Does.Contain("Life +6"));
+            Assert.That(hoverComparison.text, Does.Contain("<color=#9de0a7>Life +6</color>")
+                .And.Contain("<color=#ff9b94>Armor -1</color>"));
+            var overlay = hud.Q("character-sheet").worldBound;
+            Assert.That(popup.worldBound.xMax, Is.LessThanOrEqualTo(overlay.xMax + 1f));
+            Assert.That(popup.worldBound.yMax, Is.LessThanOrEqualTo(overlay.yMax + 1f));
             Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.SameAs(equippedBefore));
             yield return PointAt(hud.Q<Button>("armor-slot"));
-            Assert.That(comparison.text, Is.EqualTo("Equipped"));
+            Assert.That(hoverComparison.text, Is.EqualTo("Equipped"));
             yield return PointAt(hud.Q<Button>("close-sheet"));
+            Assert.That(popup.resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden));
             Assert.That(hud.Q<Label>("item-detail").text, Does.StartWith("Hover over"));
 
             var secondRoll = inventory.Entries.Single(entry => entry.Position == new Vector2Int(2, 0)).Item;
             yield return ClickButton(second);
             yield return PointAt(first);
-            Assert.That(comparison.text, Does.Contain("Armor +2"));
+            Assert.That(hoverComparison.text, Does.Contain("Armor +2"));
+            Assert.That(comparison.text, Does.Contain("Life +6"));
             yield return PointAt(equip);
             Assert.That(comparison.text, Does.Contain("Life +6"));
             yield return ClickButton(equip);
