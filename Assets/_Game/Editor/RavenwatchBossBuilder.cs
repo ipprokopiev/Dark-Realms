@@ -30,7 +30,8 @@ namespace DarkRealms.Editor
             collider.center = Vector3.up * 1.18f;
         }
 
-        private static (Transform Arrival, RavenwatchEnemy Queen, WorldSite Exit, WorldSite Record, WorldSite Chest) CreateThrone(
+        private static (Transform Arrival, RavenwatchEnemy Queen, WorldSite Exit, WorldSite Record,
+            WorldSite Chest, WorldSite[] Wards) CreateThrone(
             CombatVitals hero, CombatFeedback feedback)
         {
             var hall = new GameObject("Royal Catacombs").transform;
@@ -118,8 +119,24 @@ namespace DarkRealms.Editor
                     new BossMove("Choir of the Bound", BossShape.AroundCaster, 4.85f, 4.85f, 1.03f, .88f, 33),
                     new BossMove("Splintered Covenant", BossShape.Lane, 13.25f, 1.62f, .93f, .88f, 32)
                 });
-            queen.gameObject.AddComponent<BossCombat>().Configure(design, hero, feedback, CombatObstacles, true);
-            return (arrival, queen, exit, record, chest);
+            var boss = queen.gameObject.AddComponent<BossCombat>();
+            boss.Configure(design, hero, feedback, CombatObstacles, true);
+            var wards = new[] { CreateWard(-6.1f), CreateWard(6.1f) };
+            boss.ConfigureWards(wards);
+            return (arrival, queen, exit, record, chest, wards);
+
+            WorldSite CreateWard(float x)
+            {
+                var ward = CreateSite("Release Soul Ward", hall, new Vector3(x, .05f, 3.4f),
+                    WorldArea.Throne, SiteAction.BreakWard, WorldArea.Throne, azure);
+                Part("Ward pedestal", ward.transform, Vector3.up * .32f, new Vector3(.84f, .62f, .84f),
+                    brick, PrimitiveType.Cylinder);
+                Part("Bound soul", ward.transform, Vector3.up * 1.13f, new Vector3(.41f, .81f, .41f),
+                    violet, PrimitiveType.Sphere);
+                Ring("Soul bonds", ward.transform, Vector3.up * .08f, .94f, .055f, violet, 32);
+                ward.gameObject.SetActive(false);
+                return ward;
+            }
 
             void AddLight(string name, Vector3 position, Color color, float range, float intensity)
             {

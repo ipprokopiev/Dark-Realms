@@ -11,6 +11,7 @@ namespace DarkRealms
         [SerializeField] private CombatFeedback feedback;
         [SerializeField] private LayerMask obstacles;
         [SerializeField] private bool pursues;
+        [SerializeField] private WorldSite[] wards = System.Array.Empty<WorldSite>();
         private NavMeshAgent agent;
         private LocomotionPose pose;
         private Vector3 origin, direction, home;
@@ -23,6 +24,7 @@ namespace DarkRealms
         public string PhaseName => definition.PhaseName(Phase);
         public int Phase { get; private set; } = 1;
         public bool Engaged { get; private set; }
+        public int WardsRemaining { get; private set; }
         public string TelegraphName => windingUp ? pending.Name : null;
         public Vector3 TelegraphOrigin => origin;
         public Vector3 TelegraphDirection => direction;
@@ -35,6 +37,23 @@ namespace DarkRealms
             feedback = effects;
             obstacles = walls;
             pursues = mobile;
+        }
+
+        public void ConfigureWards(WorldSite[] anchors) => wards = anchors;
+
+        public int LimitDamage(int damage) => Phase != 1 || wards.Length == 0 ? damage :
+            Mathf.Min(damage, Mathf.Max(0, Vitals.Health - Mathf.FloorToInt(Vitals.MaxHealth * definition.Threshold)));
+
+        public bool BreakWard(WorldSite ward)
+        {
+            if (!Engaged || WardsRemaining == 0 || !ward.gameObject.activeSelf || System.Array.IndexOf(wards, ward) < 0)
+                return false;
+
+            ward.gameObject.SetActive(false);
+            feedback.Burst(ward.transform.position, .95f);
+            if (--WardsRemaining == 0)
+                BeginSecondPhase();
+            return true;
         }
 
         private void Awake()
@@ -77,13 +96,28 @@ namespace DarkRealms
             }
             if (Phase == 1 && Vitals.Health <= Vitals.MaxHealth * definition.Threshold)
             {
-                Phase = 2;
-                next = 0;
-                ready = Time.time + .75f;
-                feedback.Burst(transform.position, 2.3f);
+                if (wards.Length == 0)
+                    BeginSecondPhase();
+                else if (WardsRemaining == 0)
+                {
+                    WardsRemaining = wards.Length;
+                    foreach (var ward in wards)
+                        ward.gameObject.SetActive(true);
+                    agent.ResetPath();
+                    ready = Time.time + 1.65f;
+                    feedback.Burst(transform.position, 2.3f);
+                }
             }
             if (Time.time < ready)
                 return;
+
+            if (WardsRemaining > 0)
+            {
+                var pressure = definition.Moves(2)[0];
+                if (CombatTargeting.CanReach(transform.position, target, pressure.Reach, obstacles))
+                    Warn(pressure, target);
+                return;
+            }
 
             var moves = definition.Moves(Phase);
             for (int attempt = 0; attempt < moves.Length; attempt++)
@@ -109,6 +143,17 @@ namespace DarkRealms
             Phase = 1;
             next = 0;
             ready = repathAt = 0f;
+            WardsRemaining = 0;
+            foreach (var ward in wards)
+                ward.gameObject.SetActive(false);
+        }
+
+        private void BeginSecondPhase()
+        {
+            Phase = 2;
+            next = 0;
+            ready = Time.time + .85f;
+            feedback.Burst(transform.position, 2.3f);
         }
 
         private void Warn(BossMove attack, Vector3 target)

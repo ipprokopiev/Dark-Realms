@@ -17,6 +17,7 @@ namespace DarkRealms
         private WorldArea lastArea = (WorldArea)(-1);
         private QuestStage lastStage = (QuestStage)(-1);
         private bool lastReading;
+        private int lastWards;
         private bool lastReward;
         private Rect bounds;
 
@@ -52,6 +53,7 @@ namespace DarkRealms
             lastArea = (WorldArea)(-1);
             lastStage = (QuestStage)(-1);
             lastReading = false;
+            lastWards = 0;
             lastReward = false;
         }
 
@@ -103,12 +105,21 @@ namespace DarkRealms
                 hint.text = text;
             hint.style.display = string.IsNullOrEmpty(text) || world.Talking ? DisplayStyle.None : DisplayStyle.Flex;
             var boss = world.ActiveBoss;
+            int wardCount = boss ? boss.WardsRemaining : 0;
+            if (lastWards != wardCount)
+            {
+                lastWards = wardCount;
+                BuildMap();
+                heroDot.style.left = marker.x - 3.5f;
+                heroDot.style.top = marker.y - 3.5f;
+            }
             bool showBoss = boss && boss.Engaged && boss.Vitals.IsAlive;
             bossPanel.style.display = showBoss ? DisplayStyle.Flex : DisplayStyle.None;
             if (showBoss)
             {
                 bossName.text = boss.Title;
-                bossPhase.text = boss.TelegraphName ?? boss.PhaseName;
+                bossPhase.text = wardCount > 0 ? $"Release the Soul Wards  ·  {wardCount} left" :
+                    boss.TelegraphName ?? boss.PhaseName;
                 bossFill.style.width = Length.Percent(100f * boss.Vitals.Health / boss.Vitals.MaxHealth);
             }
         }

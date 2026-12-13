@@ -166,6 +166,12 @@ namespace DarkRealms
                     return true;
                 case SiteAction.ClaimRegalia:
                     return ClaimRoyalReward();
+                case SiteAction.BreakWard:
+                    var boss = ActiveBoss;
+                    if (!boss || !boss.BreakWard(site))
+                        return false;
+                    Notify(boss.WardsRemaining > 0 ? "Soul Ward released." : "Elara's protection falls.");
+                    return true;
                 default:
                     return false;
             }

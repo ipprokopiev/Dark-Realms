@@ -315,11 +315,17 @@ namespace DarkRealms.Tests
             Assert.That(world.Interact(seal), Is.False);
             var castellan = world.ActiveBoss;
             Assert.That(castellan.Title, Is.EqualTo("The Crypt Castellan"));
-            yield return Until(() => castellan.Engaged && castellan.TelegraphName != null);
-            castellan.GetComponent<RavenwatchEnemy>().ReceiveHit(100);
-            yield return Until(() => castellan.Phase == 2);
-            foreach (var guard in Object.FindObjectsByType<RavenwatchEnemy>().Where(enemy => enemy.name.StartsWith("Crypt ")))
-                guard.ReceiveHit(guard.Vitals.Health);
+            var sentry = Object.FindObjectsByType<RavenwatchEnemy>().Single(enemy => enemy.name == "Crypt Sentry");
+            sentry.ReceiveHit(sentry.Vitals.Health);
+            var progression = player.GetComponent<HeroProgression>();
+            while (progression.AttributePoints > 0)
+                progression.SpendAttribute(HeroAttribute.Strength);
+            var swordTable = Resources.FindObjectsOfTypeAll<LootTable>().Single(source => source.name == "Crypt Weapons");
+            var sword = swordTable.Generate(new System.Random(5));
+            var bag = player.GetComponent<HeroInventory>();
+            Assert.That(bag.Store(sword) && bag.Equip(sword), Is.True);
+            yield return FightBoss(castellan, world, false);
+            Assert.That(agent.Warp(vault), Is.True);
             Assert.That(world.Interact(seal), Is.True);
             Assert.That(world.Stage, Is.EqualTo(QuestStage.ReturnSeal));
 
@@ -360,9 +366,7 @@ namespace DarkRealms.Tests
             int queenLife = queen.Vitals.Health;
             Assert.That(combat.TryCast(queen.transform.position), Is.True);
             yield return Until(() => queen.Vitals.Health < queenLife);
-            queen.GetComponent<RavenwatchEnemy>().ReceiveHit(200);
-            yield return Until(() => queen.Phase == 2);
-            queen.GetComponent<RavenwatchEnemy>().ReceiveHit(queen.Vitals.Health);
+            yield return FightBoss(queen, world, true);
             Assert.That(world.Stage, Is.EqualTo(QuestStage.ReadTestimony));
             var record = world.MapSites.Single(site => site.Action == SiteAction.Testimony);
             Assert.That(record.gameObject.activeSelf, Is.True);
@@ -396,6 +400,91 @@ namespace DarkRealms.Tests
             Assert.That(restoredPlayer.GetComponent<HeroInventory>().Entries.Any(entry =>
                 entry.Item.Definition.Id == "elara_elegy"), Is.True);
             yield return Until(() => store.Load()?.royalRewardClaimed == true);
+        }
+
+        private IEnumerator FightBoss(BossCombat boss, WorldJourney world, bool hasWards)
+        {
+            var enemy = boss.GetComponent<RavenwatchEnemy>();
+            var wardSites = world.MapSites.Where(site => site.Action == SiteAction.BreakWard).ToArray();
+            bool sawWards = false;
+            bool verifiedShield = false;
+            bool sawSecondPhase = false;
+            float nextCommand = 0f;
+            float deadline = Time.time + 36f;
+            while (boss.Vitals.IsAlive && combat.Vitals.IsAlive && Time.time < deadline)
+            {
+                sawSecondPhase |= boss.Phase == 2;
+                sawWards |= boss.WardsRemaining > 0;
+                if (Time.time >= nextCommand && combat.CanMove)
+                {
+                    nextCommand = Time.time + .12f;
+                    if (TryAvoidTelegraph(boss))
+                    {
+                        yield return null;
+                        continue;
+                    }
+                    if (boss.WardsRemaining > 0)
+                    {
+                        if (!verifiedShield)
+                        {
+                            int previous = boss.Vitals.Health;
+                            if (combat.TryCast(boss.transform.position))
+                            {
+                                yield return new WaitForSeconds(.3f);
+                                Assert.That(boss.Vitals.Health, Is.EqualTo(previous));
+                                verifiedShield = true;
+                            }
+                        }
+                        var ward = wardSites.Where(site => site.gameObject.activeSelf)
+                            .OrderBy(site => (site.transform.position - player.transform.position).sqrMagnitude).First();
+                        combat.CancelAttack();
+                        if (world.InReach(ward))
+                            Assert.That(world.Interact(ward), Is.True);
+                        else
+                            player.TryMove(ward.transform.position, out _);
+                    }
+                    else
+                    {
+                        // Keep mana available to verify that the wards absorb a full cast.
+                        bool fired = (!hasWards || sawWards) && combat.TryCast(boss.transform.position);
+                        if (!fired && !combat.Target)
+                            combat.SelectTarget(enemy);
+                    }
+                }
+                yield return null;
+            }
+            Assert.That(combat.Vitals.IsAlive, Is.True, $"The hero fell to {boss.Title}.");
+            Assert.That(boss.Vitals.IsAlive, Is.False, $"The hero did not defeat {boss.Title}.");
+            Assert.That(sawSecondPhase, Is.True);
+            Assert.That(sawWards, Is.EqualTo(hasWards));
+            if (hasWards)
+                Assert.That(verifiedShield, Is.True);
+        }
+
+        private bool TryAvoidTelegraph(BossCombat boss)
+        {
+            if (boss.TelegraphName == null)
+                return false;
+            Vector3 from = player.transform.position;
+            if (Safe(from))
+                return false;
+
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 end = from + Quaternion.Euler(0, i * 30f, 0) * Vector3.forward * 3.24f;
+                if (!Safe(end) || NavMesh.Raycast(from, end, out _, NavMesh.AllAreas))
+                    continue;
+                if (!combat.TryStep(end))
+                {
+                    combat.CancelAttack();
+                    player.TryMove(end, out _);
+                }
+                return true;
+            }
+            return false;
+
+            bool Safe(Vector3 point) =>
+                !boss.TelegraphMove.Contains(boss.TelegraphOrigin, boss.TelegraphDirection, point);
         }
 
         [UnityTest]

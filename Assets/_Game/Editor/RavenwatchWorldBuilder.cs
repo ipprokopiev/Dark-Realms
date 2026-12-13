@@ -101,7 +101,8 @@ namespace DarkRealms.Editor
             dungeon.Configure(MaterialAt("Crypt Foundation", "#262a35"), MaterialAt("Crypt Flagstone", "#464b55"),
                 MaterialAt("Crypt Masonry", "#333742"), MaterialAt("Crypt Coping", "#5a5964"), seal, guards, GroundLayer);
             return (landing, road, cryptArrival, roadReturn,
-                new[] { captain, roadGate, campGate, cryptGate, cryptExit, seal, royalGate, throne.Exit, throne.Record, throne.Chest },
+                new[] { captain, roadGate, campGate, cryptGate, cryptExit, seal, royalGate, throne.Exit, throne.Record, throne.Chest,
+                    throne.Wards[0], throne.Wards[1] },
                 dungeon, guards, throne.Arrival, throne.Queen, throne.Record, throne.Chest);
         }
 

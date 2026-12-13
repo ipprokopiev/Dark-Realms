@@ -111,6 +111,8 @@ namespace DarkRealms
 
         public void ReceiveHit(int damage)
         {
+            if (boss)
+                damage = boss.LimitDamage(damage);
             if (!Vitals.TakeDamage(damage))
                 return;
             feedback.Hit(transform.position);
