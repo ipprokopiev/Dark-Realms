@@ -43,6 +43,9 @@ namespace DarkRealms
         public string DisplayName { get; }
         public string Prefix { get; }
         public ItemBonuses Affix { get; }
+        public int SalePrice => (1 + (int)Rarity) *
+            (8 + Mathf.Max(0, Bonuses.Damage) + 2 * Mathf.Max(0, Bonuses.Armor) +
+             Mathf.Max(0, Bonuses.Health) / 2 + Mathf.RoundToInt(10f * Mathf.Max(0f, Bonuses.LifeRegeneration)));
 
         internal ItemRoll(ItemDefinition definition, ItemRarity rarity, string prefix, ItemBonuses bonus)
         {

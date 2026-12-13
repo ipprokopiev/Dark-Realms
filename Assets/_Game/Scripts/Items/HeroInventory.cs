@@ -24,9 +24,23 @@ namespace DarkRealms
         private readonly int[] potions = new int[2];
         public IReadOnlyList<Entry> Entries => entries;
         public Vector2Int Grid => grid;
+        public int Gold { get; private set; }
         public ItemRoll Equipped(EquipmentSlot slot) => gear[(int)slot];
         public ItemBonuses Bonuses => (gear[0]?.Bonuses ?? default) + (gear[1]?.Bonuses ?? default);
         public event Action Changed;
+
+        internal void RestoreGold(int gold) => Gold = Mathf.Max(0, gold);
+
+        internal bool Sell(ItemRoll item)
+        {
+            var entry = entries.Find(candidate => candidate.Item == item);
+            if (entry == null || Gold > int.MaxValue - item.SalePrice)
+                return false;
+            entries.Remove(entry);
+            Gold += item.SalePrice;
+            Changed?.Invoke();
+            return true;
+        }
 
         public int PotionCount(PotionKind kind) => potions[(int)kind];
         public bool CanStorePotion(PotionKind kind) => PotionCount(kind) < Potions.StackLimit;

@@ -37,6 +37,7 @@ namespace DarkRealms
         public IReadOnlyList<WorldSite> MapSites => sites;
         public string Notice { get; private set; }
         public bool Talking { get; private set; }
+        public WorldSite Merchant { get; private set; }
         public bool ReadingTestimony { get; private set; }
         public SoulDecision Decision { get; private set; }
         public bool RoyalRewardClaimed { get; private set; }
@@ -97,6 +98,7 @@ namespace DarkRealms
                 progression.Restore(save);
                 inventory.Restore(save.items, items);
                 inventory.RestorePotions(save.lifePotions, save.manaPotions);
+                inventory.RestoreGold(save.gold);
                 Stage = save.quest;
                 Decision = Enum.IsDefined(typeof(SoulDecision), save.decision) ? save.decision : SoulDecision.None;
                 RoyalRewardClaimed = save.royalRewardClaimed;
@@ -159,6 +161,9 @@ namespace DarkRealms
                     if (MissionDone(3) && MissionDone(7))
                         CompleteMission(ExpeditionMissions.Debrief, 150);
                     OpenDialogue(false);
+                    return true;
+                case SiteAction.Trade:
+                    OpenDialogue(false, site);
                     return true;
                 case SiteAction.Travel:
                     return Travel(site.Destination);
@@ -271,7 +276,7 @@ namespace DarkRealms
 
         public void ConfirmDialogue()
         {
-            if (!Talking)
+            if (!Talking || Merchant)
                 return;
             if (ReadingTestimony && Stage == QuestStage.ReadTestimony)
             {
@@ -295,6 +300,7 @@ namespace DarkRealms
             if (!Talking)
                 return;
             Talking = false;
+            Merchant = null;
             ReadingTestimony = false;
             Time.timeScale = previousTimeScale;
         }
@@ -348,13 +354,17 @@ namespace DarkRealms
                 Resolve(SoulDecision.Preserve);
         }
 
-        private void OpenDialogue(bool reading)
+        public bool SellToMerchant(ItemRoll item) =>
+            Talking && Merchant && InReach(Merchant) && combat.Vitals.IsAlive && inventory.Sell(item);
+
+        private void OpenDialogue(bool reading, WorldSite merchant = null)
         {
             if (Talking)
                 return;
             previousTimeScale = Time.timeScale;
             Time.timeScale = 0f;
             ReadingTestimony = reading;
+            Merchant = merchant;
             Talking = true;
         }
 
@@ -417,7 +427,8 @@ namespace DarkRealms
                 {
                     area = Area, quest = Stage, decision = Decision, seed = Seed, items = inventory.Record(),
                     royalRewardClaimed = RoyalRewardClaimed, expeditionMissions = MissionFlags,
-                    lifePotions = inventory.PotionCount(PotionKind.Life), manaPotions = inventory.PotionCount(PotionKind.Mana)
+                    lifePotions = inventory.PotionCount(PotionKind.Life), manaPotions = inventory.PotionCount(PotionKind.Mana),
+                    gold = inventory.Gold
                 };
                 progression.Record(state);
                 store.Write(state);

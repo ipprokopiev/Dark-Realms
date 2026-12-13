@@ -1,9 +1,34 @@
+using System;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace DarkRealms.Editor
 {
     public static partial class RavenwatchSceneBuilder
     {
+        public static void AddCampMerchantToScene()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            var sites = UnityEngine.Object.FindObjectsByType<WorldSite>(FindObjectsInactive.Include);
+            if (sites.Any(site => site.Action == SiteAction.Trade))
+                return;
+
+            var captain = sites.Single(site => site.Action == SiteAction.Talk);
+            var player = UnityEngine.Object.FindAnyObjectByType<PlayerMotor>();
+            var merchant = CreateCampMerchant(captain.transform.parent, player.transform);
+            var world = new SerializedObject(UnityEngine.Object.FindAnyObjectByType<WorldJourney>());
+            var markers = world.FindProperty("sites");
+            int index = markers.arraySize;
+            markers.arraySize++;
+            markers.GetArrayElementAtIndex(index).objectReferenceValue = merchant;
+            world.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            if (!EditorSceneManager.SaveScene(scene))
+                throw new InvalidOperationException("The Ravenwatch merchant scene could not be saved.");
+        }
+
         private static (Transform Camp, Transform Road, Transform Crypt, Transform Return,
             WorldSite[] Sites, CryptDungeon Dungeon, RavenwatchEnemy[] Guards,
             Transform Throne, RavenwatchEnemy Queen, WorldSite Testimony, WorldSite Chest) CreateZones(PlayerMotor player,
@@ -53,6 +78,7 @@ namespace DarkRealms.Editor
             var captain = CreateSite("Kael Draven", camp, new Vector3(2.65f, .03f, .8f), WorldArea.Camp,
                 SiteAction.Talk, WorldArea.Camp, warm);
             BuildKaelVisual(captain.transform, player.transform);
+            var merchant = CreateCampMerchant(camp, player.transform);
             var roadGate = CreateSite("Valenor Road", camp, new Vector3(0, .03f, 8.65f), WorldArea.Camp,
                 SiteAction.Travel, WorldArea.Outskirts, teal);
             var royalGate = CreateSite("Royal Catacombs", camp, new Vector3(7.7f, .03f, -2.15f), WorldArea.Camp,
@@ -95,7 +121,7 @@ namespace DarkRealms.Editor
             dungeon.Configure(MaterialAt("Crypt Foundation", "#262a35"), MaterialAt("Crypt Flagstone", "#464b55"),
                 MaterialAt("Crypt Masonry", "#333742"), MaterialAt("Crypt Coping", "#5a5964"), seal, guards, GroundLayer);
             return (landing, road, cryptArrival, roadReturn,
-                new[] { captain, roadGate, campGate, cryptGate, cryptExit, seal, royalGate, throne.Exit, throne.Record, throne.Chest,
+                new[] { captain, merchant, roadGate, campGate, cryptGate, cryptExit, seal, royalGate, throne.Exit, throne.Record, throne.Chest,
                     throne.Wards[0], throne.Wards[1] },
                 dungeon, guards, throne.Arrival, throne.Queen, throne.Record, throne.Chest);
         }
@@ -110,7 +136,7 @@ namespace DarkRealms.Editor
             bounds.center = Vector3.up * .74f;
             bounds.height = 1.66f;
             Ring("Interaction halo", marker, Vector3.up * .09f, .66f, .064f, glow, 30);
-            if (action != SiteAction.Talk)
+            if (action != SiteAction.Talk && action != SiteAction.Trade)
             {
                 var prism = Part("Beacon", marker, Vector3.up * .73f,
                     new Vector3(.28f, .66f, .28f), glow);
@@ -118,6 +144,55 @@ namespace DarkRealms.Editor
             }
             var site = marker.gameObject.AddComponent<WorldSite>();
             site.Configure(title, area, action, destination);
+            return site;
+        }
+
+        private static WorldSite CreateCampMerchant(Transform camp, Transform player)
+        {
+            var accent = MaterialAt("Merchant Halo", "#b4d979", "#b4d979");
+            var site = CreateSite("Mara Voss, Merchant", camp, new Vector3(-3.2f, .03f, -2.35f),
+                WorldArea.Camp, SiteAction.Trade, WorldArea.Camp, accent);
+            var collider = site.GetComponent<CapsuleCollider>();
+            collider.center = Vector3.up * .94f;
+            collider.height = 1.94f;
+            var green = MaterialAt("Merchant Forest Wool", "#546845");
+            var ochre = MaterialAt("Merchant Ochre Apron", "#ac783d");
+            var skin = MaterialAt("Merchant Skin", "#a87154");
+            var linen = MaterialAt("Kael Shirt Linen", "#c4b397");
+            var leather = MaterialAt("Veilmarked Leather", "#422d32");
+            var wood = MaterialAt("Camp Wood", "#574135");
+            var brass = HeroMetal("Veilmarked Brass", "#d9ac60", .28f);
+
+            var figure = Group("Mara model", site.transform, Vector3.zero);
+            figure.localRotation = Quaternion.Euler(0, 130f, 0);
+            var torso = Group("Merchant torso", figure, new Vector3(0, .86f, 0));
+            Part("Wool coat", torso, new Vector3(0, .33f, 0), new Vector3(.56f, .45f, .36f), green, PrimitiveType.Capsule);
+            Part("Coat skirt", figure, new Vector3(0, .61f, 0), new Vector3(.49f, .5f, .32f), green);
+            Part("Leather apron", torso, new Vector3(0, .08f, .194f), new Vector3(.39f, .67f, .04f), ochre);
+            Part("Apron pocket", torso, new Vector3(.08f, -.06f, .224f), new Vector3(.18f, .13f, .033f), leather);
+            Part("Apron clasp", torso, new Vector3(.13f, .36f, .205f), new Vector3(.064f, .064f, .028f), brass);
+            Part("Linen scarf", torso, new Vector3(0, .57f, .012f), new Vector3(.35f, .15f, .31f), linen, PrimitiveType.Sphere);
+            var head = Group("Merchant head", torso, new Vector3(0, .73f, .018f));
+            Part("Face", head, Vector3.zero, new Vector3(.27f, .32f, .254f), skin, PrimitiveType.Sphere);
+            Part("Nose", head, new Vector3(0, -.017f, .119f), new Vector3(.058f, .085f, .085f), skin, PrimitiveType.Sphere);
+            Part("Wool cap brim", head, new Vector3(0, .103f, .011f), new Vector3(.35f, .032f, .32f), green, PrimitiveType.Cylinder);
+            Part("Wool cap crown", head, new Vector3(0, .144f, -.026f), new Vector3(.312f, .17f, .285f), green, PrimitiveType.Sphere);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var sleeve = Part("Sleeve", torso, new Vector3(side * .32f, .24f, .002f),
+                    new Vector3(.184f, .27f, .19f), green, PrimitiveType.Capsule);
+                sleeve.transform.localRotation = Quaternion.Euler(-16f, 0, side * 12f);
+                Part("Hand", torso, new Vector3(side * .36f, .001f, .077f), new Vector3(.134f, .163f, .144f), skin, PrimitiveType.Sphere);
+                Part("Boot", figure, new Vector3(side * .135f, .145f, .042f), new Vector3(.173f, .29f, .255f), leather);
+                Part("Eye", head, new Vector3(side * .057f, .023f, .114f), new Vector3(.031f, .022f, .023f), leather, PrimitiveType.Sphere);
+            }
+            site.gameObject.AddComponent<KaelIdle>().Configure(player, figure, torso, head);
+
+            var stall = Group("Trade supplies", site.transform, new Vector3(-1.35f, 0, .6f));
+            Part("Trade chest", stall, new Vector3(0, .29f, 0), new Vector3(.98f, .56f, .67f), wood);
+            Part("Chest lid", stall, new Vector3(0, .585f, 0), new Vector3(1.02f, .09f, .71f), leather);
+            Part("Brass latch", stall, new Vector3(0, .49f, -.348f), new Vector3(.14f, .19f, .038f), brass);
+            Part("Coin purse", stall, new Vector3(.21f, .71f, .05f), new Vector3(.29f, .19f, .22f), ochre, PrimitiveType.Sphere);
             return site;
         }
     }

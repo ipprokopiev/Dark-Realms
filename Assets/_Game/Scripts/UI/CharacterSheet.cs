@@ -17,7 +17,7 @@ namespace DarkRealms
         [SerializeField] private LootRewards loot;
         [SerializeField] private WorldJourney world;
         private VisualElement sheet, board, itemHover;
-        private Label heading, summary, attributePoints, skillPoints, detail, itemStats, itemComparison, capacity;
+        private Label heading, summary, attributePoints, skillPoints, detail, itemStats, itemComparison, capacity, gold;
         private Label hoverName, hoverStats, hoverComparison;
         private Image detailPortrait, weaponPortrait, armorPortrait;
         private Button train, equipButton, dropButton, sortButton, weapon, armor, close;
@@ -60,6 +60,7 @@ namespace DarkRealms
             hoverStats = itemHover.Q<Label>("hover-stats");
             hoverComparison = itemHover.Q<Label>("hover-comparison");
             capacity = root.Q<Label>("inventory-capacity");
+            gold = root.Q<Label>("inventory-gold");
             detailPortrait = root.Q<Image>("detail-portrait");
             weapon = root.Q<Button>("weapon-slot");
             armor = root.Q<Button>("armor-slot");
@@ -296,6 +297,7 @@ namespace DarkRealms
                 board.Add(button);
             }
             capacity.text = $"{used} / {size.x * size.y} cells";
+            gold.text = $"{inventory.Gold} gold";
             sortButton.SetEnabled(inventory.Entries.Count > 0);
         }
 
@@ -479,7 +481,7 @@ namespace DarkRealms
             return $"{primary}{separator}HP{gap}{Delta(bonus.Health)}";
         }
 
-        private static string DescribeBonuses(EquipmentSlot slot, ItemBonuses bonus)
+        internal static string DescribeBonuses(EquipmentSlot slot, ItemBonuses bonus)
         {
             var values = new List<string>(4);
             if (slot == EquipmentSlot.Weapon || bonus.Damage != 0)

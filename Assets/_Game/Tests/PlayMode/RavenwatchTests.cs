@@ -788,6 +788,54 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator CampMerchantBuysOnlyBackpackItemsAndSavesGold()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var merchant = world.MapSites.Single(site => site.Action == SiteAction.Trade);
+            var inventory = player.GetComponent<HeroInventory>();
+            var weapons = Resources.FindObjectsOfTypeAll<LootTable>().Single(table => table.name == "Crypt Weapons");
+            var random = new System.Random(42);
+            var equipped = weapons.Generate(random);
+            var forSale = weapons.Generate(random);
+            Assert.That(inventory.Store(equipped) && inventory.Equip(equipped), Is.True);
+            Assert.That(inventory.Store(forSale), Is.True);
+            Assert.That(world.SellToMerchant(forSale), Is.False);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            Assert.That(inventory.Gold, Is.Zero);
+            yield return null;
+
+            yield return Click(merchant.transform.position + Vector3.up, MouseButton.Left);
+            yield return Until(() => world.Merchant == merchant);
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var offers = hud.Q<ScrollView>("merchant-items");
+            yield return Until(() => offers.Query<Button>(className: "merchant-sell").ToList().Count == 1);
+            var sell = offers.Q<Button>(className: "merchant-sell");
+            Assert.That(sell.userData, Is.SameAs(forSale));
+            Assert.That(sell.text, Does.Contain($"{forSale.SalePrice} gold"));
+            Assert.That(world.SellToMerchant(equipped), Is.False);
+            yield return ClickButton(sell);
+            Assert.That(inventory.Gold, Is.EqualTo(forSale.SalePrice));
+            Assert.That(inventory.Entries, Is.Empty);
+            Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(equipped));
+            Assert.That(offers.Q<Button>(className: "merchant-sell"), Is.Null);
+            Assert.That(hud.Q<Label>("merchant-gold").text, Is.EqualTo($"{forSale.SalePrice} gold"));
+            Assert.That(world.SellToMerchant(forSale), Is.False);
+            Assert.That(world.Stage, Is.EqualTo(QuestStage.MeetKael));
+
+            yield return ClickButton(hud.Q<Button>("merchant-close"));
+            Assert.That(world.Talking, Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.gold == forSale.SalePrice);
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var restored = Object.FindAnyObjectByType<HeroInventory>();
+            Assert.That(restored.Gold, Is.EqualTo(forSale.SalePrice));
+            Assert.That(restored.Entries, Is.Empty);
+            Assert.That(restored.Equipped(EquipmentSlot.Weapon)?.DisplayName, Is.EqualTo(equipped.DisplayName));
+        }
+
+        [UnityTest]
         public IEnumerator MouseAssignsSkillsAndKeysUseTheSavedLoadout()
         {
             var progression = player.GetComponent<HeroProgression>();

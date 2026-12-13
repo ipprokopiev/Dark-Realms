@@ -121,6 +121,7 @@
                 <ui:VisualElement class="sheet-inventory">
                     <ui:VisualElement class="inventory-header">
                         <ui:Label text="INVENTORY" class="armory-section" />
+                        <ui:Label name="inventory-gold" class="merchant-gold" />
                         <ui:Label name="inventory-capacity" class="inventory-capacity" />
                     </ui:VisualElement>
                     <ui:VisualElement name="inventory-board" class="inventory-board" />
@@ -162,6 +163,20 @@
                 <ui:Button name="dialogue-preserve" text="Preserve the bond" class="sheet-button" />
                 <ui:Button name="dialogue-close" text="Leave" class="sheet-button" />
             </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="merchant" class="sheet-overlay">
+        <ui:VisualElement class="dialogue-card merchant-card">
+            <ui:VisualElement class="sheet-header">
+                <ui:Label name="merchant-name" class="sheet-title" />
+                <ui:Button name="merchant-close" text="Leave  [Esc]" class="sheet-button close-sheet" />
+            </ui:VisualElement>
+            <ui:VisualElement class="inventory-header">
+                <ui:Label text="SELL FROM INVENTORY" class="armory-section" />
+                <ui:Label name="merchant-gold" class="merchant-gold" />
+            </ui:VisualElement>
+            <ui:ScrollView name="merchant-items" class="merchant-items" horizontal-scroller-visibility="Hidden" />
+            <ui:Label name="merchant-status" class="merchant-status" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

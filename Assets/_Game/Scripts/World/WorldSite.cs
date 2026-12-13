@@ -3,7 +3,7 @@ using UnityEngine;
 namespace DarkRealms
 {
     public enum WorldArea { Camp, Outskirts, Crypt, Throne, Cemetery, Hollowbrook, Cellars, Ossuary }
-    public enum SiteAction { Talk, Travel, ClaimSeal, Testimony, ClaimRegalia, BreakWard, ExpeditionRelic }
+    public enum SiteAction { Talk, Travel, ClaimSeal, Testimony, ClaimRegalia, BreakWard, ExpeditionRelic, Trade }
 
     public sealed class WorldSite : MonoBehaviour
     {

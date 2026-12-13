@@ -16,6 +16,12 @@ namespace DarkRealms
         private VisualElement map, heroDot, dialogue, journal, bossPanel, bossFill;
         private Label place, title, objective, speaker, message, hint, bossName, bossPhase;
         private Button confirm, preserve, close;
+        private VisualElement merchantPanel;
+        private ScrollView merchantItems;
+        private Label merchantName, merchantGold, merchantStatus;
+        private Button merchantClose;
+        private HeroInventory inventory;
+        private WorldSite shownMerchant;
         private WorldArea lastArea = (WorldArea)(-1);
         private QuestStage lastStage = (QuestStage)(-1);
         private bool lastReading;
@@ -55,6 +61,15 @@ namespace DarkRealms
             confirm.clicked += world.ConfirmDialogue;
             preserve.clicked += world.PreserveSouls;
             close.clicked += world.CloseDialogue;
+            inventory = player.GetComponent<HeroInventory>();
+            merchantPanel = root.Q("merchant");
+            merchantName = root.Q<Label>("merchant-name");
+            merchantGold = root.Q<Label>("merchant-gold");
+            merchantStatus = root.Q<Label>("merchant-status");
+            merchantItems = root.Q<ScrollView>("merchant-items");
+            merchantClose = root.Q<Button>("merchant-close");
+            merchantClose.clicked += world.CloseDialogue;
+            shownMerchant = null;
             lastArea = (WorldArea)(-1);
             lastStage = (QuestStage)(-1);
             lastReading = false;
@@ -72,6 +87,7 @@ namespace DarkRealms
             confirm.clicked -= world.ConfirmDialogue;
             preserve.clicked -= world.PreserveSouls;
             close.clicked -= world.CloseDialogue;
+            merchantClose.clicked -= world.CloseDialogue;
             journalToggle.Dispose();
         }
 
@@ -127,7 +143,9 @@ namespace DarkRealms
             var marker = Project(player.transform.position.x, player.transform.position.z);
             heroDot.style.left = marker.x - 3.5f;
             heroDot.style.top = marker.y - 3.5f;
-            dialogue.style.display = world.Talking ? DisplayStyle.Flex : DisplayStyle.None;
+            dialogue.style.display = world.Talking && !world.Merchant ? DisplayStyle.Flex : DisplayStyle.None;
+            if (shownMerchant != world.Merchant)
+                RenderMerchant();
             string text = world.Notice ?? (navigation.HoveredSite ? $"LMB  {navigation.HoveredSite.Label}" : null);
             if (hint.text != text)
                 hint.text = text;
@@ -174,6 +192,51 @@ namespace DarkRealms
                 QuestStage.ReadTestimony when choice => "Release the souls",
                 _ => "Continue"
             };
+        }
+
+        private void RenderMerchant()
+        {
+            shownMerchant = world.Merchant;
+            merchantPanel.style.display = shownMerchant ? DisplayStyle.Flex : DisplayStyle.None;
+            merchantItems.Clear();
+            if (!shownMerchant)
+                return;
+
+            merchantName.text = shownMerchant.Label;
+            merchantGold.text = $"{inventory.Gold} gold";
+            merchantStatus.text = inventory.Entries.Count == 0 ? "Your inventory has no items to sell." : "";
+            foreach (var entry in inventory.Entries)
+            {
+                var item = entry.Item;
+                var row = new VisualElement();
+                row.AddToClassList("merchant-row");
+                var portrait = new Image { scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+                portrait.AddToClassList("merchant-portrait");
+                ItemPortraits.Show(portrait, item.Definition, item.Definition.Slot);
+                var name = new Label($"{item.DisplayName}  ·  {item.Rarity}\n" +
+                    CharacterSheet.DescribeBonuses(item.Definition.Slot, item.Bonuses));
+                name.AddToClassList("merchant-item-name");
+                name.style.color = CharacterSheet.RarityColor(item.Rarity);
+                var sell = new Button(() => SellItem(item, row)) { text = $"Sell for {item.SalePrice} gold", userData = item };
+                sell.AddToClassList("sheet-button");
+                sell.AddToClassList("merchant-sell");
+                row.Add(portrait);
+                row.Add(name);
+                row.Add(sell);
+                merchantItems.Add(row);
+            }
+        }
+
+        private void SellItem(ItemRoll item, VisualElement row)
+        {
+            if (!world.SellToMerchant(item))
+            {
+                merchantStatus.text = "This item could not be sold.";
+                return;
+            }
+            row.RemoveFromHierarchy();
+            merchantGold.text = $"{inventory.Gold} gold";
+            merchantStatus.text = $"Sold {item.DisplayName} for {item.SalePrice} gold.";
         }
 
         private void BuildMap()
@@ -232,8 +295,12 @@ namespace DarkRealms
             }
             foreach (var site in world.MapSites)
                 if (site.Area == lastArea && site.gameObject.activeSelf)
-                    Rectangle(site.transform.position.x, site.transform.position.z, 1.4f, 1.4f,
-                        site.Action == SiteAction.Travel ? new Color(.37f, .83f, .75f) : new Color(.91f, .71f, .37f));
+                    Rectangle(site.transform.position.x, site.transform.position.z, 1.4f, 1.4f, site.Action switch
+                    {
+                        SiteAction.Travel => new Color(.37f, .83f, .75f),
+                        SiteAction.Trade => new Color(.7f, .9f, .45f),
+                        _ => new Color(.91f, .71f, .37f)
+                    });
             heroDot = Rectangle(0, 0, 1f, 1f, new Color(.98f, .94f, .84f));
             heroDot.style.width = 7f;
             heroDot.style.height = 7f;
