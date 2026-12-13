@@ -127,10 +127,11 @@ namespace DarkRealms
                     primaryAbilityReadyAt = hitAt + .055f;
                     readyAt = hitAt + primary.Recovery * stats.MeleeRecoveryFactor * tempo
                         + (finishingStrike ? (caster ? .06f : .12f) : 0f);
+                    bool unarmed = !caster && inventory.Equipped(EquipmentSlot.Weapon) == null;
                     if (finishingStrike)
-                        pose.PlayFinisher(hero, windup);
+                        pose.PlayFinisher(hero, windup, unarmed);
                     else
-                        pose.PlayAttack(windup + .19f, caster, reverse: comboHits == 1);
+                        pose.PlayAttack(windup + .19f, caster, reverse: comboHits == 1, withBareHands: unarmed);
                 }
             }
             else if (Time.time >= nextPath)

@@ -391,7 +391,6 @@ namespace DarkRealms
             var item = inventory.Equipped(slot);
             string fallback = slot switch
             {
-                EquipmentSlot.Weapon => "Ironborn Sword",
                 EquipmentSlot.Armor => "Traveler's clothes",
                 _ => "Empty"
             };
@@ -400,7 +399,7 @@ namespace DarkRealms
             label.text = item?.DisplayName ?? fallback;
             label.style.color = RarityColor(item?.Rarity ?? ItemRarity.Common);
             button.Q<Label>("gear-stat").text = item == null
-                ? (slot <= EquipmentSlot.Armor ? "Starter gear" : "") : CompactStats(item, onGear: true);
+                ? (slot == EquipmentSlot.Armor ? "Starter gear" : "") : CompactStats(item, onGear: true);
             button.tooltip = item?.DisplayName ?? slot.ToString();
             ItemPortraits.Show(button.Q<Image>(className: "gear-portrait"), item?.Definition, slot);
             ApplyRarity(button, item?.Rarity ?? ItemRarity.Common);
@@ -576,7 +575,7 @@ namespace DarkRealms
 
             var candidate = item.Bonuses;
             var baseline = equipped?.Bonuses ?? default;
-            string reference = equipped == null ? "starter gear" : "equipped";
+            string reference = equipped != null ? "equipped" : item.Definition.Slot == EquipmentSlot.Armor ? "starter gear" : "empty slot";
             var changes = new List<string>(4);
             if (candidate.Damage != baseline.Damage)
                 changes.Add(ColoredChange("Damage", candidate.Damage - baseline.Damage));

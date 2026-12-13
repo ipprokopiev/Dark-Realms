@@ -41,7 +41,10 @@ namespace DarkRealms.Editor
             var helmet = CreateItem("ravenwatch_guard_helmet", "Ravenwatch Guard Helmet", EquipmentSlot.Helmet,
                 new Vector2Int(2, 2), new ItemBonuses { Armor = 2, Health = 4 },
                 HeroMetal("Ravenwatch Burnished Iron", "#899a9d", .39f), Vector3.one);
-            var gear = new[] { boots, shoulders, cloak, helmet };
+            var shield = CreateItem("ravenwatch_watch_shield", "Ravenwatch Watch Shield", EquipmentSlot.Shield,
+                new Vector2Int(2, 3), new ItemBonuses { Armor = 4, Health = 7 },
+                MaterialAt("Veilmarked Crimson", "#a53747"), Vector3.one);
+            var gear = new[] { boots, shoulders, cloak, helmet, shield };
             foreach (var item in gear)
             {
                 string path = EquipmentPrefabs + "/" + item.DisplayName + ".prefab";
@@ -95,6 +98,9 @@ namespace DarkRealms.Editor
                     MeshPart("Nasal guard", root, new Vector3(0, .017f, .272f), new Vector3(.10f, .24f, .11f), Ornament(), material);
                     Part("Crest", root, new Vector3(0, .335f, -.041f), new Vector3(.098f, .115f, .32f), dark, PrimitiveType.Sphere);
                     break;
+                case EquipmentSlot.Shield:
+                    BuildWatchShield(root, material, trim, dark);
+                    break;
             }
             return SaveEquipmentPrefab(root, path, Array.Empty<MeshRenderer>(), Array.Empty<GameObject>());
         }
@@ -135,8 +141,35 @@ namespace DarkRealms.Editor
 
         private static void AddMerchantDrops(ItemDefinition[] gear)
         {
-            AppendDrops("Expedition Road Loot", gear.Where(item => item.Slot == EquipmentSlot.Boots || item.Slot == EquipmentSlot.Cloak));
+            AppendDrops("Expedition Road Loot", gear.Where(item =>
+                item.Slot is EquipmentSlot.Boots or EquipmentSlot.Cloak or EquipmentSlot.Shield));
             AppendDrops("Expedition Vault Loot", gear.Where(item => item.Slot == EquipmentSlot.Helmet || item.Slot == EquipmentSlot.Shoulders));
+        }
+
+        private static void BuildWatchShield(Transform root, Material enamel, Material trim, Material iron)
+        {
+            var profile = PanelMesh("Watch Shield Outline", new[]
+            {
+                new Vector2(0, -.54f), new Vector2(.27f, -.34f), new Vector2(.46f, .03f),
+                new Vector2(.49f, .32f), new Vector2(.26f, .46f), new Vector2(0, .51f),
+                new Vector2(-.26f, .46f), new Vector2(-.49f, .32f), new Vector2(-.46f, .03f),
+                new Vector2(-.27f, -.34f)
+            });
+            MeshPart("Forged shield body", root, Vector3.zero, new Vector3(.66f, .83f, .31f), profile, iron);
+            MeshPart("Rolled brass rim", root, new Vector3(0, 0, .036f), new Vector3(.636f, .803f, .30f), profile, trim);
+            MeshPart("Crimson face", root, new Vector3(0, 0, .081f), new Vector3(.558f, .714f, .235f), profile, enamel);
+            MeshPart("Engraved watch emblem", root, new Vector3(0, .037f, .167f), new Vector3(.22f, .37f, .08f), Ornament(), trim);
+            Part("Steel shield boss", root, new Vector3(0, .037f, .202f), new Vector3(.115f, .115f, .092f), iron, PrimitiveType.Sphere);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Bar("Brass wing", root, new Vector3(0, .058f, .177f),
+                    new Vector3(side * .134f, .183f, .153f), .031f, trim);
+                for (int row = 0; row < 3; row++)
+                    Part("Rim rivet", root, new Vector3(side * (.244f - row * .027f), .234f - row * .127f, .115f),
+                        Vector3.one * .039f, iron, PrimitiveType.Sphere);
+                Part("Leather arm strap", root, new Vector3(side * .108f, -.06f, -.088f),
+                    new Vector3(.051f, .228f, .112f), MaterialAt("Veilmarked Leather", "#422d32"), PrimitiveType.Capsule);
+            }
         }
 
         private static void AppendDrops(string tableName, System.Collections.Generic.IEnumerable<ItemDefinition> gear)

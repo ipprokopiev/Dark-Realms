@@ -43,7 +43,7 @@ namespace DarkRealms
                 return;
             }
             image.image = null;
-            if ((!item && slot != EquipmentSlot.Weapon) || (slot != EquipmentSlot.Weapon && slot != EquipmentSlot.Armor))
+            if (!item || (slot != EquipmentSlot.Weapon && slot != EquipmentSlot.Armor))
             {
                 image.sprite = null;
                 return;

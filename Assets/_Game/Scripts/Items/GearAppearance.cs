@@ -8,7 +8,7 @@ namespace DarkRealms
         [SerializeField] private MeshRenderer weapon, armor;
         [SerializeField] private MeshRenderer[] casterWeapons = System.Array.Empty<MeshRenderer>();
         [SerializeField] private GameObject[] bareHeads = System.Array.Empty<GameObject>();
-        [SerializeField] private GameObject shield;
+        [SerializeField] private Transform shieldMount;
         [SerializeField] private GameObject[] starterArmorDetails = System.Array.Empty<GameObject>();
         private HeroInventory inventory;
         private HeroProgression progression;
@@ -70,11 +70,11 @@ namespace DarkRealms
         }
 
         public void ConfigureClassAppearance(GameObject knight, GameObject mage, GameObject necromancer,
-            GameObject guard, MeshRenderer staff, MeshRenderer sickle)
+            Transform guard, MeshRenderer staff, MeshRenderer sickle)
         {
             bareHeads = new[] { knight, mage, necromancer };
             casterWeapons = new[] { staff, sickle };
-            shield = guard;
+            shieldMount = guard;
         }
 
         public void ConfigureArmorDetails(GameObject[] details) => starterArmorDetails = details;
@@ -91,6 +91,8 @@ namespace DarkRealms
             var rig = armor.transform.parent;
             accessories.Add(new AccessoryMount(EquipmentSlot.Helmet, rig, new Vector3(0, 1.69f, .02f)));
             accessories.Add(new AccessoryMount(EquipmentSlot.Cloak, rig, new Vector3(0, 1.47f, -.29f)));
+            if (shieldMount)
+                accessories.Add(new AccessoryMount(EquipmentSlot.Shield, shieldMount, Vector3.zero));
             foreach (Transform limb in rig)
             {
                 if (limb.name == "Leg pivot")
@@ -116,10 +118,8 @@ namespace DarkRealms
             for (int i = 0; i < bareHeads.Length; i++)
                 bareHeads[i].SetActive((!helmet || !helmet.Model) && i == (int)progression.Class);
             for (int i = 0; i < weapons.Length; i++)
-                weapons[i].Renderer.transform.parent.gameObject.SetActive(!equippedWeaponModel &&
+                weapons[i].Renderer.transform.parent.gameObject.SetActive(shownWeapon && !equippedWeaponModel &&
                     (i == (int)progression.Class || bareHeads.Length == 0));
-            if (shield)
-                shield.SetActive(progression.Class == HeroClass.Warrior);
         }
 
         private void Refresh()

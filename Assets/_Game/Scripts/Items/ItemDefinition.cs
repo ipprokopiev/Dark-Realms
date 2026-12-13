@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DarkRealms
 {
-    public enum EquipmentSlot { Weapon, Armor, Boots, Shoulders, Cloak, Helmet }
+    public enum EquipmentSlot { Weapon, Armor, Boots, Shoulders, Cloak, Helmet, Shield }
     public enum ItemRarity { Common, Magic, Rare }
 
     [Serializable]

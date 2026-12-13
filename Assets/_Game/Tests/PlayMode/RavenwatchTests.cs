@@ -607,7 +607,8 @@ namespace DarkRealms.Tests
 
             var (sheet, hud) = OpenCharacterSheet();
             yield return Until(() => sheet.IsOpen);
-            var blade = player.GetComponentsInChildren<MeshRenderer>().Single(mesh => mesh.name == "Blade");
+            var blade = player.GetComponentsInChildren<MeshRenderer>(true).Single(mesh => mesh.name == "Blade");
+            Assert.That(blade.gameObject.activeInHierarchy, Is.False);
             var initialMaterial = blade.sharedMaterial;
             int initialDamage = stats.MeleeDamage;
             Assert.That(hud.Q<Button>("item-0-0").Q<Image>("item-portrait").sprite, Is.Not.Null);
@@ -630,7 +631,8 @@ namespace DarkRealms.Tests
 
             yield return ClickButton(hud.Q<Button>("equip-item"));
             Assert.That(blade.sharedMaterial, Is.SameAs(initialMaterial));
-            Assert.That(blade.gameObject.activeInHierarchy, Is.True);
+            Assert.That(blade.gameObject.activeInHierarchy, Is.False);
+            Assert.That(hud.Q<Image>("weapon-portrait").sprite, Is.Null);
             Assert.That(player.GetComponentInChildren<EquipmentModel>(), Is.Null);
             Assert.That(stats.MeleeDamage, Is.EqualTo(initialDamage));
             Assert.That(inventory.Entries[0].Item, Is.SameAs(item));
@@ -904,7 +906,7 @@ namespace DarkRealms.Tests
             var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()
                 .Where(item => !string.IsNullOrEmpty(item.Id))
                 .GroupBy(item => item.Id).Select(group => group.First()).ToArray();
-            Assert.That(items, Has.Length.EqualTo(105));
+            Assert.That(items, Has.Length.EqualTo(106));
             var image = new Image();
             foreach (var item in items)
             {
@@ -944,6 +946,8 @@ namespace DarkRealms.Tests
                 Assert.That(ActivePart("Sculpted face"), Is.True);
                 Assert.That(ActivePart("Rounded shell"), Is.False);
                 Assert.That(ActivePart("Green wool cloak"), Is.False);
+                Assert.That(ActivePart("Blade") || ActivePart("Staff shaft") || ActivePart("Sickle edge"), Is.False);
+                Assert.That(ActivePart("Forged shield body"), Is.False);
             }
 
             var tables = Resources.FindObjectsOfTypeAll<LootTable>();
@@ -951,21 +955,28 @@ namespace DarkRealms.Tests
             var vault = tables.Single(table => table.name == "Expedition Vault Loot");
             var random = new System.Random(148);
             var axe = Find(road, "ravenwatch_war_axe");
+            var shield = Find(road, "ravenwatch_watch_shield");
             var cloak = Find(road, "ravenwatch_road_cloak");
             var helmet = Find(vault, "ravenwatch_guard_helmet");
-            foreach (var item in new[] { axe, cloak, helmet })
+            foreach (var item in new[] { axe, cloak, helmet, shield })
                 Assert.That(inventory.Store(item) && inventory.Equip(item), Is.True);
             Assert.That(ActivePart("Bearded axe head"), Is.True);
             Assert.That(ActivePart("Sickle edge"), Is.False);
             Assert.That(ActivePart("Sculpted face"), Is.False);
             Assert.That(ActivePart("Rounded shell"), Is.True);
             Assert.That(ActivePart("Green wool cloak"), Is.True);
+            Assert.That(ActivePart("Forged shield body"), Is.True);
 
             Assert.That(inventory.Unequip(EquipmentSlot.Helmet) && inventory.Unequip(EquipmentSlot.Cloak), Is.True);
             Assert.That(ActivePart("Sculpted face"), Is.True);
             Assert.That(ActivePart("Rounded shell"), Is.False);
             Assert.That(ActivePart("Green wool cloak"), Is.False);
             Assert.That(ActivePart("Bearded axe head"), Is.True);
+            Assert.That(inventory.Unequip(EquipmentSlot.Shield), Is.True);
+            Assert.That(ActivePart("Forged shield body"), Is.False);
+            Assert.That(ActivePart("Bearded axe head"), Is.True);
+            Assert.That(inventory.Unequip(EquipmentSlot.Weapon), Is.True);
+            Assert.That(ActivePart("Bearded axe head") || ActivePart("Sickle edge"), Is.False);
             yield return null;
 
             bool ActivePart(string part) => pose.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == part);
@@ -1207,7 +1218,7 @@ namespace DarkRealms.Tests
             foreach (string id in new[]
             {
                 "ravenwatch_arming_sword", "valenor_scale_coat", "ravenwatch_trail_boots",
-                "ravenwatch_iron_pauldrons", "ravenwatch_road_cloak", "ravenwatch_guard_helmet"
+                "ravenwatch_iron_pauldrons", "ravenwatch_road_cloak", "ravenwatch_guard_helmet", "ravenwatch_watch_shield"
             })
             {
                 var offer = offers.Q<Button>($"buy-{id}");
@@ -1229,26 +1240,30 @@ namespace DarkRealms.Tests
             Assert.That(helmetItem.Q<Image>("item-portrait").image, Is.SameAs(helmet.Item.Definition.Portrait));
             yield return DragMouse(helmetItem.panel, helmetItem.worldBound.center, helmetSlot.worldBound.center);
             Assert.That(inventory.Equipped(EquipmentSlot.Helmet), Is.SameAs(helmet.Item));
-            foreach (var slot in new[] { EquipmentSlot.Boots, EquipmentSlot.Shoulders, EquipmentSlot.Cloak })
+            foreach (var slot in new[] { EquipmentSlot.Boots, EquipmentSlot.Shoulders, EquipmentSlot.Cloak, EquipmentSlot.Shield })
             {
                 var entry = inventory.Entries.Single(candidate => candidate.Item.Definition.Slot == slot);
                 yield return ClickButton(hud.Q<Button>($"item-{entry.Position.x}-{entry.Position.y}"));
                 yield return ClickButton(hud.Q<Button>($"{slot.ToString().ToLowerInvariant()}-slot"));
                 Assert.That(inventory.Equipped(slot), Is.SameAs(entry.Item));
             }
-            Assert.That(inventory.Bonuses.Armor, Is.EqualTo(6));
-            Assert.That(player.GetComponentsInChildren<EquipmentModel>(), Has.Length.EqualTo(6));
+            Assert.That(inventory.Bonuses.Armor, Is.EqualTo(10));
+            Assert.That(player.GetComponentsInChildren<EquipmentModel>(), Has.Length.EqualTo(7));
+            Assert.That(hud.Q<Image>("shield-portrait").image, Is.Not.Null);
+            var studio = Resources.FindObjectsOfTypeAll<Camera>().Single(c => c.name == "Character Preview Camera" &&
+                c.gameObject.activeInHierarchy).transform.parent;
+            yield return Until(() => studio.GetComponentsInChildren<MeshRenderer>().Any(mesh => mesh.name == "Forged shield body"));
             sheet.Close();
 
             int savedGold = inventory.Gold;
             var store = new CampaignSaveStore(saveFolder);
-            yield return Until(() => store.Load()?.items.Count(item => item.equipped) == 4);
+            yield return Until(() => store.Load()?.items.Count(item => item.equipped) == 5);
             yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroInventory>();
             Assert.That(restored.Gold, Is.EqualTo(savedGold));
             Assert.That(restored.PotionCount(PotionKind.Mana), Is.EqualTo(1));
-            foreach (var slot in new[] { EquipmentSlot.Helmet, EquipmentSlot.Boots, EquipmentSlot.Shoulders, EquipmentSlot.Cloak })
+            foreach (var slot in new[] { EquipmentSlot.Helmet, EquipmentSlot.Boots, EquipmentSlot.Shoulders, EquipmentSlot.Cloak, EquipmentSlot.Shield })
                 Assert.That(restored.Equipped(slot)?.Definition.Slot, Is.EqualTo(slot));
         }
 
@@ -1594,7 +1609,7 @@ namespace DarkRealms.Tests
             yield return Until(() => sheet.IsOpen);
             yield return ClickButton(hud.Q<Button>("class-Sorcerer"));
             Assert.That(progression.Class, Is.EqualTo(HeroClass.Sorcerer));
-            Assert.That(player.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == "Staff shaft"), Is.True);
+            Assert.That(player.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == "Staff shaft"), Is.False);
             Assert.That(player.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == "Blade"), Is.False);
             Assert.That(progression.SkillAt(SkillSlot.RightMouse), Is.EqualTo(ActiveSkill.Ember));
             Assert.That(stats.PrimaryRange, Is.GreaterThan(8));
@@ -1615,7 +1630,7 @@ namespace DarkRealms.Tests
             var restored = Object.FindAnyObjectByType<HeroProgression>();
             Assert.That(restored.Class, Is.EqualTo(HeroClass.Necromancer));
             Assert.That(restored.SkillAt(SkillSlot.RightMouse), Is.EqualTo(ActiveSkill.GraveBolt));
-            Assert.That(restored.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == "Sickle edge"), Is.True);
+            Assert.That(restored.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == "Sickle edge"), Is.False);
         }
 
         [UnityTest]

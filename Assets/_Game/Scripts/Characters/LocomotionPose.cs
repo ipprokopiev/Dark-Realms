@@ -14,7 +14,7 @@ namespace DarkRealms
         private float finisherWindup, dodgeStarted = float.NegativeInfinity;
         private Vector3 dodgeOffset;
         private HeroClass finisherClass;
-        private bool fallen, casting, reverseSwing, finishing;
+        private bool fallen, casting, reverseSwing, finishing, unarmed;
         private EnemyMotion enemyMotion;
         private float enemyWindup;
         private PlayerMotor playerMotor;
@@ -75,13 +75,14 @@ namespace DarkRealms
             TryGetComponent(out playerMotor);
         }
 
-        public void PlayAttack(float duration, bool cast = false, bool reverse = false)
+        public void PlayAttack(float duration, bool cast = false, bool reverse = false, bool withBareHands = false)
         {
             attackStarted = Time.time;
             attackDuration = duration;
             enemyWindup = duration * .65f;
             casting = cast;
             reverseSwing = reverse;
+            unarmed = withBareHands;
             finishing = false;
             enemyMotion = EnemyMotion.None;
         }
@@ -141,9 +142,9 @@ namespace DarkRealms
             recovery = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(enemyWindup, attackDuration, elapsed));
         }
 
-        public void PlayFinisher(HeroClass hero, float windup)
+        public void PlayFinisher(HeroClass hero, float windup, bool withBareHands = false)
         {
-            PlayAttack(windup + .24f, hero != HeroClass.Warrior);
+            PlayAttack(windup + .24f, hero != HeroClass.Warrior, withBareHands: withBareHands);
             finisherClass = hero;
             finisherWindup = windup;
             finishing = true;
@@ -200,6 +201,14 @@ namespace DarkRealms
                 casting ? -strike * 14f : direction * strike * Mathf.Lerp(62f, -69f, progress));
             float lift = 0f;
             float forward = 0f;
+            if (unarmed && progress < 1f)
+            {
+                float punch = strike * Mathf.SmoothStep(0f, 1f, progress * 2.5f);
+                torso = new Vector3(15f * punch, direction * Mathf.Lerp(-28f, 31f, progress) * strike, 0f);
+                left = new Vector3(-swing * .65f - strike * 43f - (reverseSwing ? punch * 49f : 0f), 0f, -strike * 13f);
+                right = new Vector3(swing * .65f - strike * 43f - (reverseSwing ? 0f : punch * 49f), 0f, strike * 13f);
+                forward = punch * .16f;
+            }
             if (enemyMotion != EnemyMotion.None && progress < 1f)
             {
                 EnemyTiming(elapsed, out float load, out float release, out float recovery);
@@ -223,7 +232,8 @@ namespace DarkRealms
                 {
                     case HeroClass.Warrior:
                         torso += new Vector3(Mathf.Lerp(-19f, 35f, release), Mathf.Lerp(-30f, 38f, release), 0f) * weight;
-                        right += new Vector3(Mathf.Lerp(-95f, 53f, release), 0f, Mathf.Lerp(25f, -48f, release)) * weight;
+                        right += unarmed ? new Vector3(Mathf.Lerp(34f, -46f, release), 0f, 12f) * weight :
+                            new Vector3(Mathf.Lerp(-95f, 53f, release), 0f, Mathf.Lerp(25f, -48f, release)) * weight;
                         lift = -.16f * weight;
                         break;
                     case HeroClass.Sorcerer:

@@ -21,6 +21,11 @@ namespace DarkRealms.Editor
             if (oldRig)
                 UnityEngine.Object.DestroyImmediate(oldRig.gameObject);
             AddWarAxeToScene();
+            var gear = CreateMerchantGear();
+            var world = new SerializedObject(UnityEngine.Object.FindAnyObjectByType<WorldJourney>());
+            AppendDefinitions(world.FindProperty("items"), gear);
+            world.ApplyModifiedPropertiesWithoutUndo();
+            AddMerchantDrops(gear);
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("The updated hero scene could not be saved.");
@@ -43,6 +48,8 @@ namespace DarkRealms.Editor
             var cloth = MaterialAt("Veilmarked Slate Wool", "#394963");
             var suede = MaterialAt("Veilmarked Warm Suede", "#76513e");
             var thread = MaterialAt("Veilmarked Russet Thread", "#c89a64");
+            var lapel = MaterialAt("Veilmarked Wool Edging", "#536580");
+            var shadowCloth = MaterialAt("Veilmarked Wool Shadow", "#283548");
             var linen = MaterialAt("Kael Shirt Linen", "#c4b397");
             var skin = MaterialAt("Veilmarked Skin", "#bd896d");
             var rig = Group("Pose", actor.transform, Vector3.zero);
@@ -74,6 +81,19 @@ namespace DarkRealms.Editor
             });
             var chest = MeshPart("Travel vest", rig, new Vector3(0, 1.12f, .065f), new Vector3(.83f, .70f, .55f), vestMesh, cloth);
             var embroidery = Group("Vest embroidery", rig, new Vector3(0, 1.07f, .28f));
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Bar("Folded collar edge", embroidery, new Vector3(0, .235f, -.002f),
+                    new Vector3(side * .145f, .392f, -.074f), .042f, lapel);
+                for (int row = 0; row < 6; row++)
+                {
+                    float y = .015f + row * .047f;
+                    Bar("Quilted running seam", embroidery, new Vector3(side * .065f, y, .002f),
+                        new Vector3(side * .206f, y + .021f, -.035f), .013f, row % 2 == 0 ? lapel : shadowCloth);
+                }
+                Part("Strap rivet", embroidery, new Vector3(side * .224f, .207f, -.022f),
+                    Vector3.one * .039f, gold, PrimitiveType.Sphere);
+            }
             for (int i = 0; i < 5; i++)
             {
                 float height = i * .052f;
@@ -106,12 +126,8 @@ namespace DarkRealms.Editor
             var necromancer = BuildBareHead(rig, HeroClass.Necromancer, MaterialAt("Veilmarked Ash Skin", "#a99b97"),
                 MaterialAt("Veilmarked Ash Hair", "#746f79"), MaterialAt("Veilmarked Silver Hair", "#b8b2bc"), soul);
 
-            var shield = Group("Kite Shield", leftArm, new Vector3(-.15f, -.31f, .16f));
+            var shield = Group("Shield mount", leftArm, new Vector3(-.118f, -.40f, .171f));
             shield.localRotation = Quaternion.Euler(7f, -31f, 8f);
-            MeshPart("Kite gilding", shield, Vector3.zero, new Vector3(.60f, .77f, .27f), shieldShape, gold);
-            MeshPart("Kite enamel", shield, new Vector3(0, .005f, .047f), new Vector3(.50f, .66f, .20f), shieldShape, crimson);
-            MeshPart("Shield sigil", shield, new Vector3(0, .016f, .106f), new Vector3(.20f, .33f, .15f), crystal, gold);
-            Part("Shield boss", shield, new Vector3(0, .035f, .15f), new Vector3(.09f, .09f, .08f), edge, PrimitiveType.Sphere);
 
             var sword = Group("Longsword", rightArm, new Vector3(.025f, -.425f, .14f));
             sword.localRotation = Quaternion.Euler(-14f, 0, -23f);
@@ -143,12 +159,13 @@ namespace DarkRealms.Editor
             var gear = actor.GetComponent<GearAppearance>();
             gear.Configure(blade, chest);
             gear.ConfigureClassAppearance(knight.gameObject, mage.gameObject, necromancer.gameObject,
-                shield.gameObject, staffShaft, sickleBlade);
+                shield, staffShaft, sickleBlade);
             ConfigureStarterArmor(gear, rig);
             mage.gameObject.SetActive(false);
             necromancer.gameObject.SetActive(false);
             staff.gameObject.SetActive(false);
             sickle.gameObject.SetActive(false);
+            sword.gameObject.SetActive(false);
 
             Transform Leg(float side)
             {
@@ -168,10 +185,24 @@ namespace DarkRealms.Editor
             {
                 var arm = Group("Arm pivot", rig, new Vector3(side, 1.39f, 0));
                 Part("Wool sleeve", arm, new Vector3(0, -.13f, 0), new Vector3(.255f, .387f, .262f), cloth, PrimitiveType.Capsule);
+                for (int row = 0; row < 3; row++)
+                {
+                    var fold = Part("Sleeve pleat", arm, new Vector3(side * .013f, -.088f - row * .056f, .072f),
+                        new Vector3(.192f - row * .014f, .044f, .093f), row == 1 ? shadowCloth : lapel, PrimitiveType.Sphere);
+                    fold.transform.localRotation = Quaternion.Euler(0, 0, side * (13f - row * 8f));
+                }
                 MeshPart("Leather wrist wrap", arm, new Vector3(0, -.29f, .058f), new Vector3(.21f, .24f, .18f), square, suede);
                 Bar("Wrist seam", arm, new Vector3(-.079f, -.284f, .131f), new Vector3(.079f, -.262f, .138f), .023f, thread);
-                Part("Hand", arm, new Vector3(0, -.414f, .075f), new Vector3(.153f, .157f, .154f), skin, PrimitiveType.Sphere);
-                Part("Thumb", arm, new Vector3(-side * .058f, -.393f, .132f), new Vector3(.067f, .087f, .079f), skin, PrimitiveType.Sphere);
+                Part("Hand", arm, new Vector3(0, -.409f, .092f), new Vector3(.131f, .127f, .123f), skin, PrimitiveType.Sphere);
+                for (int finger = 0; finger < 4; finger++)
+                {
+                    float x = side * (-.043f + finger * .028f);
+                    Part("Curled finger", arm, new Vector3(x, -.461f + Mathf.Abs(finger - 1) * .007f, .121f),
+                        new Vector3(.033f, .074f, .062f), skin, PrimitiveType.Sphere);
+                }
+                var thumb = Part("Thumb", arm, new Vector3(-side * .058f, -.414f, .135f),
+                    new Vector3(.043f, .083f, .061f), skin, PrimitiveType.Sphere);
+                thumb.transform.localRotation = Quaternion.Euler(0, 0, -side * 27f);
                 return arm;
             }
         }
@@ -189,11 +220,13 @@ namespace DarkRealms.Editor
                 new Vector3(.355f, .194f, .331f), hair, PrimitiveType.Sphere);
             Part("Nape of hair", head, new Vector3(0, .133f, -.12f),
                 new Vector3(.284f, .22f, .195f), hair, PrimitiveType.Sphere);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 7; i++)
             {
-                var lockPart = Part("Swept hair lock", head, new Vector3(-.098f + i * .056f, .287f, .038f - i * .023f),
-                    new Vector3(.113f, .112f, .242f), i % 2 == 0 ? highlights : hair, PrimitiveType.Sphere);
-                lockPart.transform.localRotation = Quaternion.Euler(12f, -23f, -14f);
+                float t = i / 6f;
+                var lockPart = Part("Swept hair lock", head, new Vector3(Mathf.Lerp(-.121f, .127f, t),
+                    .272f + .036f * Mathf.Sin(t * Mathf.PI), Mathf.Lerp(.064f, -.061f, t)),
+                    new Vector3(.074f, .083f, .239f), i % 3 == 0 ? highlights : hair, PrimitiveType.Sphere);
+                lockPart.transform.localRotation = Quaternion.Euler(7f + 20f * t, -28f + 17f * t, -8f - 18f * t);
             }
 
             var detail = Ornament();
