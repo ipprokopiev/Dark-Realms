@@ -5,7 +5,8 @@ namespace DarkRealms.Editor
 {
     public static partial class RavenwatchSceneBuilder
     {
-        private static LootRewards CreateLoot(PlayerMotor player, CombatEncounter encounter, Transform parent)
+        private static LootRewards CreateLoot(PlayerMotor player, CombatEncounter encounter, RavenwatchEnemy[] guards,
+            Transform parent, out ItemDefinition[] catalog)
         {
             var blueSteel = MaterialAt("Pale Valenor Steel", "#99b7c1");
             var copper = MaterialAt("Watchman Copper", "#be784c");
@@ -19,6 +20,7 @@ namespace DarkRealms.Editor
                 new Vector2Int(2, 2), new ItemBonuses { Armor = 3, Health = 10 }, slate, new Vector3(1.05f, 1.15f, 1.1f));
             var plate = CreateItem("crypt_ward_plate", "Crypt Ward Plate", EquipmentSlot.Armor,
                 new Vector2Int(2, 3), new ItemBonuses { Armor = 5, Health = 14 }, verdigris, new Vector3(1.15f, 1.18f, 1.2f));
+            catalog = new[] { blade, cleaver, coat, plate };
 
             var weapons = CreateLootTable("Crypt Weapons", 10, 52, blade);
             var armor = CreateLootTable("Crypt Armor", 12, 55, coat);
@@ -46,7 +48,9 @@ namespace DarkRealms.Editor
             {
                 new LootRewards.Reward { Enemy = encounter.Guardians[0], Experience = 35, Table = weapons },
                 new LootRewards.Reward { Enemy = encounter.Guardians[1], Experience = 35, Table = armor },
-                new LootRewards.Reward { Enemy = encounter.Guardians[2], Experience = 65, Table = elite }
+                new LootRewards.Reward { Enemy = encounter.Guardians[2], Experience = 65, Table = elite },
+                new LootRewards.Reward { Enemy = guards[0], Experience = 40, Table = weapons },
+                new LootRewards.Reward { Enemy = guards[1], Experience = 55, Table = elite }
             }, drop, rarity);
             return loot;
         }

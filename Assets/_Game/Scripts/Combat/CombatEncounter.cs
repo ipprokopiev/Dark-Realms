@@ -6,6 +6,7 @@ namespace DarkRealms
     public sealed class CombatEncounter : MonoBehaviour
     {
         [SerializeField] private RavenwatchEnemy[] enemies;
+        [SerializeField] private RavenwatchEnemy[] additional;
         public IReadOnlyList<RavenwatchEnemy> Guardians => enemies;
         public int Total => enemies.Length;
         public int Remaining
@@ -21,12 +22,20 @@ namespace DarkRealms
         }
 
         public void Configure(RavenwatchEnemy[] guardians) => enemies = guardians;
+        public void SetAdditional(RavenwatchEnemy[] guardians) => additional = guardians;
 
         public void HitArea(Vector3 center, float radius, int damage, LayerMask obstacles)
         {
-            foreach (var enemy in enemies)
-                if (enemy.Vitals.IsAlive && CombatTargeting.CanReach(center, enemy.transform.position, radius, obstacles))
-                    enemy.ReceiveHit(damage);
+            HitGroup(enemies);
+            HitGroup(additional);
+
+            void HitGroup(RavenwatchEnemy[] group)
+            {
+                foreach (var enemy in group)
+                    if (enemy.isActiveAndEnabled && enemy.Vitals.IsAlive &&
+                        CombatTargeting.CanReach(center, enemy.transform.position, radius, obstacles))
+                        enemy.ReceiveHit(damage);
+            }
         }
 
         public void ResetEnemies()

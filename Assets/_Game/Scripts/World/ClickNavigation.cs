@@ -8,28 +8,30 @@ namespace DarkRealms
     {
         [SerializeField] private PlayerMotor player;
         [SerializeField] private PlayerCombat combat;
-        [SerializeField] private WatchstoneRoute route;
         [SerializeField] private CharacterSheet sheet;
         [SerializeField] private LootRewards loot;
+        [SerializeField] private WorldJourney world;
         [SerializeField] private Camera view;
         [SerializeField] private CinemachineCamera followCamera;
         [SerializeField] private GameObject marker;
         [SerializeField] private LayerMask walkableSurfaces;
         [SerializeField] private LayerMask targetSurfaces;
         [SerializeField] private LayerMask lootSurfaces;
+        [SerializeField] private LayerMask siteSurfaces;
         private InputAction move, skill, zoom, reset, exit, inventory;
         private GroundLoot pickup;
+        private WorldSite visit;
         public GroundLoot HoveredLoot { get; private set; }
+        public WorldSite HoveredSite { get; private set; }
         private int moveFrame = -1;
         private float zoomTarget;
 
         public void Configure(PlayerMotor motor, Camera output, CinemachineCamera source,
-            GameObject destinationMarker, WatchstoneRoute objective, LayerMask ground, LayerMask targets,
-            CharacterSheet characterSheet, LootRewards rewards, LayerMask itemLayer)
+            GameObject destinationMarker, LayerMask ground, LayerMask targets,
+            CharacterSheet characterSheet, LootRewards rewards, LayerMask itemLayer, WorldJourney journey, LayerMask siteLayer)
         {
             player = motor;
             combat = motor.GetComponent<PlayerCombat>();
-            route = objective;
             sheet = characterSheet;
             loot = rewards;
             view = output;
@@ -38,6 +40,8 @@ namespace DarkRealms
             walkableSurfaces = ground;
             targetSurfaces = targets;
             lootSurfaces = itemLayer;
+            world = journey;
+            siteSurfaces = siteLayer;
         }
 
         private void Awake()
@@ -86,31 +90,40 @@ namespace DarkRealms
 
         private void Update()
         {
-            if (inventory.WasPressedThisFrame())
+            if (inventory.WasPressedThisFrame() && !world.Talking)
                 sheet.Toggle();
             if (exit.WasPressedThisFrame())
             {
-                if (sheet.IsOpen)
+                if (world.Talking)
+                    world.CloseDialogue();
+                else if (sheet.IsOpen)
                     sheet.Close();
                 else
                     Application.Quit();
             }
-            if (sheet.IsOpen)
+            if (sheet.IsOpen || world.Talking)
             {
                 HoveredLoot = null;
+                HoveredSite = null;
                 return;
             }
 
             if (reset.WasPressedThisFrame())
             {
-                combat.Restart();
-                route.ResetDiscovery();
-                loot.Clear();
-                pickup = null;
-                HideMarker();
+                world.RestartArea();
+                CancelPickup();
             }
 
             HoveredLoot = Mouse.current != null ? GroundLootAt(Mouse.current.position.ReadValue()) : null;
+            HoveredSite = Mouse.current != null ? SiteAt(Mouse.current.position.ReadValue()) : null;
+            if (visit && combat.CanMove && world.InReach(visit))
+            {
+                player.Stop();
+                var destination = visit;
+                visit = null;
+                world.Interact(destination);
+                HideMarker();
+            }
             if (pickup && combat.CanMove && loot.CanReach(pickup, player.transform.position))
             {
                 player.Stop();
@@ -132,9 +145,21 @@ namespace DarkRealms
 
         private void OnClick(InputAction.CallbackContext context)
         {
-            if (sheet.IsOpen || context.control.device is not Mouse mouse)
+            if (sheet.IsOpen || world.Talking || context.control.device is not Mouse mouse)
                 return;
             Vector2 point = mouse.position.ReadValue();
+            var site = SiteAt(point);
+            if (site)
+            {
+                if (combat.CanMove && (world.InReach(site) || player.TryMove(site.transform.position, out _)))
+                {
+                    combat.CancelAttack();
+                    pickup = null;
+                    visit = site;
+                    HideMarker();
+                }
+                return;
+            }
             var item = GroundLootAt(point);
             if (item)
             {
@@ -143,6 +168,7 @@ namespace DarkRealms
                 {
                     combat.CancelAttack();
                     pickup = item;
+                    visit = null;
                     HideMarker();
                 }
                 return;
@@ -153,6 +179,7 @@ namespace DarkRealms
                 if (combat.SelectTarget(target))
                 {
                     pickup = null;
+                    visit = null;
                     HideMarker();
                 }
             }
@@ -162,7 +189,7 @@ namespace DarkRealms
 
         private void OnSkill(InputAction.CallbackContext context)
         {
-            if (sheet.IsOpen || context.control.device is not Mouse mouse)
+            if (sheet.IsOpen || world.Talking || context.control.device is not Mouse mouse)
                 return;
             Vector2 point = mouse.position.ReadValue();
             var target = EnemyAt(point);
@@ -185,6 +212,18 @@ namespace DarkRealms
             return null;
         }
 
+        private WorldSite SiteAt(Vector2 point)
+        {
+            var ray = view.ScreenPointToRay(point);
+            if (Physics.Raycast(ray, out var hit, view.farClipPlane, targetSurfaces.value | siteSurfaces.value,
+                    QueryTriggerInteraction.Ignore))
+            {
+                var site = hit.collider.GetComponentInParent<WorldSite>();
+                return site && site.Area == world.Area ? site : null;
+            }
+            return null;
+        }
+
         private RavenwatchEnemy EnemyAt(Vector2 point)
         {
             var ray = view.ScreenPointToRay(point);
@@ -202,24 +241,26 @@ namespace DarkRealms
         private void CancelPickup()
         {
             pickup = null;
+            visit = null;
             HideMarker();
         }
 
         private void OnScroll(InputAction.CallbackContext context)
         {
-            if (!sheet.IsOpen)
+            if (!sheet.IsOpen && !world.Talking)
                 zoomTarget = Mathf.Clamp(zoomTarget - context.ReadValue<float>() * .8f, 6.5f, 15f);
         }
 
         public bool TryMoveAtScreenPoint(Vector2 screenPoint)
         {
             Ray ray = view.ScreenPointToRay(screenPoint);
-            if (sheet.IsOpen || !combat.CanMove || !Physics.Raycast(ray, out var hit, view.farClipPlane, walkableSurfaces)
+            if (sheet.IsOpen || world.Talking || !combat.CanMove || !Physics.Raycast(ray, out var hit, view.farClipPlane, walkableSurfaces)
                 || !player.TryMove(hit.point, out var destination))
                 return false;
 
             combat.CancelAttack();
             pickup = null;
+            visit = null;
             marker.transform.position = destination + Vector3.up * .05f;
             marker.SetActive(true);
             moveFrame = Time.frameCount;

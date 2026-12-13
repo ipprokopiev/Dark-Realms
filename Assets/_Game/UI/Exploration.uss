@@ -176,3 +176,42 @@
 }
 .inventory-item:hover, .inventory-item.selected { background-color: #425461; border-color: #c6a575; }
 .item-detail { font-size: 12px; min-height: 53px; margin: 8px 0 3px; white-space: normal; }
+.world-panel {
+    position: absolute;
+    top: 105px;
+    left: 30px;
+    width: 170px;
+    background-color: rgba(15, 20, 23, .95);
+    padding: 8px 12px 10px;
+    border-left-width: 1px;
+    border-left-color: #9e8557;
+    color: #ead9b5;
+}
+.world-map {
+    position: relative;
+    width: 144px;
+    height: 126px;
+    overflow: hidden;
+    background-color: #111820;
+    margin: 5px 0;
+}
+.world-quest { font-size: 13px; -unity-font-style: bold; white-space: normal; }
+.world-objective { font-size: 11px; color: #c9c4b8; white-space: normal; }
+.world-hint {
+    display: none;
+    position: absolute;
+    bottom: 150px;
+    align-self: center;
+    background-color: rgba(15, 20, 23, .95);
+    color: #e6d4ad;
+    padding: 5px 12px;
+}
+.dialogue-card {
+    width: 470px;
+    padding: 18px 22px;
+    background-color: #171d23;
+    border-top-width: 3px;
+    border-top-color: #8d7551;
+    color: #ead9b5;
+}
+.dialogue-message { white-space: normal; font-size: 15px; margin: 12px 0 15px; }

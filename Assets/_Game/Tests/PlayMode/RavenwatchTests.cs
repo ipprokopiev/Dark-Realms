@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.AI;
@@ -18,16 +19,24 @@ namespace DarkRealms.Tests
         private PlayerCombat combat;
         private Mouse mouse;
         private Keyboard keyboard;
+        private string saveFolder, previousSaveFolder;
         private InputSettings.EditorInputBehaviorInPlayMode previousEditorInput;
         private InputSettings.BackgroundBehavior previousBackgroundInput;
 
         [UnitySetUp]
         public IEnumerator OpenPrototype()
         {
+            previousSaveFolder = System.Environment.GetEnvironmentVariable("DARK_REALMS_SAVE_DIR");
+            saveFolder = Path.Combine(Path.GetTempPath(), "RavenwatchTests-" + System.Guid.NewGuid().ToString("N"));
+            System.Environment.SetEnvironmentVariable("DARK_REALMS_SAVE_DIR", saveFolder);
             yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
             yield return null;
             player = Object.FindAnyObjectByType<PlayerMotor>();
             combat = player.GetComponent<PlayerCombat>();
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Area, Is.EqualTo(WorldArea.Camp));
+            Assert.That(world.Travel(WorldArea.Outskirts), Is.True);
+            yield return null;
             var inputSettings = InputSystem.settings;
             previousEditorInput = inputSettings.editorInputBehaviorInPlayMode;
             previousBackgroundInput = inputSettings.backgroundBehavior;
@@ -41,10 +50,18 @@ namespace DarkRealms.Tests
         public void RemoveVirtualDevices()
         {
             Object.FindAnyObjectByType<CharacterSheet>()?.Close();
+            Object.FindAnyObjectByType<WorldJourney>()?.CloseDialogue();
             InputSystem.RemoveDevice(mouse);
             InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
             InputSystem.settings.backgroundBehavior = previousBackgroundInput;
+            System.Environment.SetEnvironmentVariable("DARK_REALMS_SAVE_DIR", previousSaveFolder);
+            if (Directory.Exists(saveFolder))
+            {
+                foreach (string file in new[] { "ravenwatch.json", "ravenwatch.json.bak", "ravenwatch.json.tmp" })
+                    File.Delete(Path.Combine(saveFolder, file));
+                Directory.Delete(saveFolder);
+            }
         }
 
         [UnityTest]
@@ -254,6 +271,100 @@ namespace DarkRealms.Tests
             combat.Vitals.TakeDamage(20);
             Assert.That(combat.Vitals.Health, Is.EqualTo(health - 20 + Mathf.Min(10, armor.Bonuses.Armor)));
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator KaelQuestOpensConnectedCryptAndAcceptsReturnedSeal()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var agent = player.GetComponent<NavMeshAgent>();
+            var kael = world.MapSites.Single(site => site.Action == SiteAction.Talk);
+            Assert.That(world.Travel(WorldArea.Crypt), Is.False);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            yield return null;
+            yield return Click(kael.transform.position + Vector3.up, MouseButton.Left);
+            yield return Until(() => world.Talking);
+            Assert.That(Time.timeScale, Is.Zero);
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Submit(hud.Q<Button>("dialogue-confirm"));
+            Assert.That(world.Stage, Is.EqualTo(QuestStage.ClearWatchstone));
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+
+            var road = world.MapSites.Single(site => site.Area == WorldArea.Camp && site.Action == SiteAction.Travel);
+            Assert.That(agent.Warp(road.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(road), Is.True);
+            var encounter = Object.FindAnyObjectByType<CombatEncounter>();
+            foreach (var guard in encounter.Guardians)
+                guard.ReceiveHit(guard.Vitals.Health);
+            Assert.That(agent.Warp(new Vector3(0, .05f, 11.6f)), Is.True);
+            yield return Until(() => world.Stage == QuestStage.ExploreCrypt);
+
+            var portal = world.MapSites.Single(site => site.Destination == WorldArea.Crypt && site.Action == SiteAction.Travel);
+            Assert.That(agent.Warp(portal.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(portal), Is.True);
+            yield return null;
+            var crypt = world.Crypt;
+            var path = new NavMeshPath();
+            Vector3 vault = crypt.At(crypt.Layout.Vault);
+            Assert.That(agent.CalculatePath(vault, path) && path.status == NavMeshPathStatus.PathComplete, Is.True);
+            Assert.That(path.corners.Length, Is.GreaterThan(2));
+            Assert.That(crypt.Layout.Rooms, Is.EqualTo(DungeonLayout.Generate(world.Seed).Rooms));
+            Assert.That(crypt.Layout.Rooms, Has.Count.GreaterThanOrEqualTo(6));
+            Assert.That(agent.Warp(vault), Is.True);
+            var seal = world.MapSites.Single(site => site.Action == SiteAction.ClaimSeal);
+            Assert.That(world.Interact(seal), Is.False);
+            foreach (var guard in Object.FindObjectsByType<RavenwatchEnemy>().Where(enemy => enemy.name.StartsWith("Crypt ")))
+                guard.ReceiveHit(guard.Vitals.Health);
+            Assert.That(world.Interact(seal), Is.True);
+            Assert.That(world.Stage, Is.EqualTo(QuestStage.ReturnSeal));
+
+            var exit = world.MapSites.Single(site => site.Area == WorldArea.Crypt && site.Action == SiteAction.Travel);
+            Assert.That(agent.Warp(exit.transform.position + Vector3.forward), Is.True);
+            Assert.That(world.Interact(exit), Is.True);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            Assert.That(agent.Warp(kael.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(kael), Is.True);
+            Submit(hud.Q<Button>("dialogue-confirm"));
+            Assert.That(world.Stage, Is.EqualTo(QuestStage.Complete));
+        }
+
+        [UnityTest]
+        public IEnumerator CheckpointRestoresQuestEquipmentAndRolledStatsAcrossSceneReload()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var kael = world.MapSites.Single(site => site.Action == SiteAction.Talk);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            Assert.That(player.GetComponent<NavMeshAgent>().Warp(kael.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(kael), Is.True);
+            world.ConfirmDialogue();
+            var progression = player.GetComponent<HeroProgression>();
+            progression.GrantExperience(70);
+            progression.SpendAttribute(HeroAttribute.Strength);
+            var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(source => source.name == "Crypt Weapons");
+            var item = table.Generate(new System.Random(5));
+            var inventory = player.GetComponent<HeroInventory>();
+            Assert.That(inventory.Store(item) && inventory.Equip(item), Is.True);
+            Assert.That(world.Travel(WorldArea.Outskirts), Is.True);
+            int damage = player.GetComponent<HeroStats>().MeleeDamage;
+            int seed = world.Seed;
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.level == 2);
+
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var restored = Object.FindAnyObjectByType<WorldJourney>();
+            var actor = Object.FindAnyObjectByType<PlayerMotor>();
+            Assert.That(restored.Area, Is.EqualTo(WorldArea.Outskirts));
+            Assert.That(restored.Stage, Is.EqualTo(QuestStage.ClearWatchstone));
+            Assert.That(restored.Seed, Is.EqualTo(seed));
+            Assert.That(actor.GetComponent<HeroProgression>().Attribute(HeroAttribute.Strength), Is.EqualTo(1));
+            Assert.That(actor.GetComponent<HeroStats>().MeleeDamage, Is.EqualTo(damage));
+            Assert.That(actor.GetComponent<HeroInventory>().Equipped(EquipmentSlot.Weapon).DisplayName, Is.EqualTo(item.DisplayName));
+
+            var earlier = store.Load();
+            store.Write(earlier);
+            File.WriteAllText(Path.Combine(saveFolder, "ravenwatch.json"), "{truncated");
+            Assert.That(store.Load()?.level, Is.EqualTo(2));
         }
 
         private (CharacterSheet sheet, VisualElement hud) OpenCharacterSheet()

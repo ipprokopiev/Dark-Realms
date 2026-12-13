@@ -1,0 +1,23 @@
+using UnityEngine;
+
+namespace DarkRealms
+{
+    public enum WorldArea { Camp, Outskirts, Crypt }
+    public enum SiteAction { Talk, Travel, ClaimSeal }
+
+    public sealed class WorldSite : MonoBehaviour
+    {
+        [field: SerializeField] public string Label { get; private set; }
+        [field: SerializeField] public WorldArea Area { get; private set; }
+        [field: SerializeField] public SiteAction Action { get; private set; }
+        [field: SerializeField] public WorldArea Destination { get; private set; }
+
+        public void Configure(string label, WorldArea area, SiteAction action, WorldArea destination)
+        {
+            Label = label;
+            Area = area;
+            Action = action;
+            Destination = destination;
+        }
+    }
+}

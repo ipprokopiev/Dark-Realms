@@ -60,6 +60,15 @@ namespace DarkRealms
                 agent.ResetPath();
         }
 
+        public bool ChangeCheckpoint(Vector3 position)
+        {
+            if (!agent.Warp(position))
+                return false;
+            spawn = transform.position;
+            agent.ResetPath();
+            return true;
+        }
+
         public void Stop()
         {
             if (agent.isOnNavMesh && (agent.hasPath || agent.pathPending))

@@ -22,6 +22,7 @@ namespace DarkRealms.Editor
         private const int GroundLayer = 8;
         private const int EnemyLayer = 9;
         private const int LootLayer = 10;
+        private const int SiteLayer = 11;
         private const int CombatObstacles = (1 << GroundLayer) | 1;
 
         [MenuItem("Dark Realms/Create Ravenwatch Prototype")]
@@ -47,6 +48,7 @@ namespace DarkRealms.Editor
             layers.FindProperty("layers").GetArrayElementAtIndex(GroundLayer).stringValue = "Walkable Ground";
             layers.FindProperty("layers").GetArrayElementAtIndex(EnemyLayer).stringValue = "Combat Target";
             layers.FindProperty("layers").GetArrayElementAtIndex(LootLayer).stringValue = "Ground Loot";
+            layers.FindProperty("layers").GetArrayElementAtIndex(SiteLayer).stringValue = "World Interaction";
             layers.ApplyModifiedPropertiesWithoutUndo();
             ConfigureEnvironment();
 
@@ -54,11 +56,23 @@ namespace DarkRealms.Editor
             var environment = new GameObject("Ravenwatch | Outskirts");
             var target = builder.Build(environment.transform, GroundLayer);
 
-            var nav = environment.AddComponent<NavMeshSurface>();
+            BakeSurface(environment, "Ravenwatch Navigation");
+            var player = CreatePlayer();
+            CreateGameplay(player, target);
+
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        private static void BakeSurface(GameObject root, string name)
+        {
+            var nav = root.AddComponent<NavMeshSurface>();
             nav.collectObjects = CollectObjects.Children;
             nav.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             nav.BuildNavMesh();
-            string meshPath = SceneFolder + "/Ravenwatch Navigation.asset";
+            string meshPath = SceneFolder + "/" + name + ".asset";
             var previousMesh = AssetDatabase.LoadAssetAtPath<NavMeshData>(meshPath);
             if (previousMesh)
             {
@@ -70,14 +84,6 @@ namespace DarkRealms.Editor
             }
             else
                 AssetDatabase.CreateAsset(nav.navMeshData, meshPath);
-
-            var player = CreatePlayer();
-            CreateGameplay(player, target);
-
-            AssetDatabase.SaveAssets();
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
         public static void BuildWindows()
@@ -213,9 +219,14 @@ namespace DarkRealms.Editor
             marker.SetActive(false);
             var gameplay = new GameObject("Exploration");
             var encounter = CreateCombat(player, gameplay.transform);
-            var loot = CreateLoot(player, encounter, gameplay.transform);
+            var zones = CreateZones(player, encounter);
+            var loot = CreateLoot(player, encounter, zones.Guards, gameplay.transform, out var catalog);
             var route = gameplay.AddComponent<WatchstoneRoute>();
             route.Configure(player, target);
+            var world = gameplay.AddComponent<WorldJourney>();
+            world.Configure(player, virtualCamera, zones.Camp, zones.Road, zones.Crypt, zones.Return,
+                route, encounter, loot, zones.Dungeon, LoadOrCreate<RavenwatchQuest>(Settings + "/Ravenwatch Quest.asset"),
+                catalog, zones.Sites);
 
             var hud = new GameObject("Exploration HUD");
             var panel = LoadOrCreate<PanelSettings>(Settings + "/Exploration Panel.asset");
@@ -229,9 +240,10 @@ namespace DarkRealms.Editor
             var sheet = hud.AddComponent<CharacterSheet>();
             sheet.Configure(player.gameObject, loot);
             var navigation = gameplay.AddComponent<ClickNavigation>();
-            navigation.Configure(player, camera, virtualCamera, marker, route, 1 << GroundLayer,
-                CombatObstacles | (1 << EnemyLayer), sheet, loot, 1 << LootLayer);
+            navigation.Configure(player, camera, virtualCamera, marker, 1 << GroundLayer,
+                CombatObstacles | (1 << EnemyLayer), sheet, loot, 1 << LootLayer, world, 1 << SiteLayer);
             hud.AddComponent<ExplorationHud>().Configure(route, player.GetComponent<PlayerCombat>(), encounter, loot, navigation);
+            hud.AddComponent<WorldHud>().Configure(world, player, navigation);
         }
 
         internal static void Ring(string name, Transform parent, Vector3 position, float radius, float width,

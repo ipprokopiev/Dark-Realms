@@ -21,6 +21,28 @@ namespace DarkRealms
         public void Configure(ProgressionRules source) => rules = source;
         public int Attribute(HeroAttribute attribute) => attributes[(int)attribute];
 
+        public void Record(CampaignSave save)
+        {
+            save.level = Level;
+            save.experience = Experience;
+            save.attributePoints = AttributePoints;
+            save.skillPoints = SkillPoints;
+            save.veilBurstRank = VeilBurstRank;
+            save.attributes = (int[])attributes.Clone();
+        }
+
+        public void Restore(CampaignSave save)
+        {
+            Level = Mathf.Clamp(save.level, 1, rules.LevelCap);
+            Experience = Mathf.Clamp(save.experience, 0, Mathf.Max(0, ExperienceToLevel - 1));
+            AttributePoints = Mathf.Clamp(save.attributePoints, 0, (Level - 1) * rules.AttributesPerLevel);
+            SkillPoints = Mathf.Clamp(save.skillPoints, 0, (Level - 1) * rules.SkillPointsPerLevel);
+            VeilBurstRank = Mathf.Clamp(save.veilBurstRank, 1, rules.MaxVeilBurstRank);
+            for (int i = 0; i < attributes.Length; i++)
+                attributes[i] = Mathf.Clamp(save.attributes[i], 0, (Level - 1) * rules.AttributesPerLevel);
+            Changed?.Invoke();
+        }
+
         public void GrantExperience(int amount)
         {
             if (amount <= 0 || ExperienceToLevel == 0)

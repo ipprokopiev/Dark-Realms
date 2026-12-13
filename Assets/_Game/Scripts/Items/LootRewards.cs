@@ -44,14 +44,15 @@ namespace DarkRealms
             {
                 Action handler = () => Drop(reward);
                 handlers.Add(handler);
-                reward.Enemy.Vitals.Died += handler;
+                reward.Enemy.GetComponent<CombatVitals>().Died += handler;
             }
         }
 
         private void OnDestroy()
         {
             for (int i = 0; i < handlers.Count; i++)
-                rewards[i].Enemy.Vitals.Died -= handlers[i];
+                if (rewards[i].Enemy)
+                    rewards[i].Enemy.GetComponent<CombatVitals>().Died -= handlers[i];
         }
 
         private void Update()

@@ -37,11 +37,15 @@ namespace DarkRealms
         public ItemRarity Rarity { get; }
         public ItemBonuses Bonuses { get; }
         public string DisplayName { get; }
+        public string Prefix { get; }
+        public ItemBonuses Affix { get; }
 
         internal ItemRoll(ItemDefinition definition, ItemRarity rarity, string prefix, ItemBonuses bonus)
         {
             Definition = definition;
             Rarity = rarity;
+            Prefix = prefix;
+            Affix = bonus;
             Bonuses = definition.BaseBonuses + bonus;
             DisplayName = string.IsNullOrEmpty(prefix) ? definition.DisplayName : $"{prefix} {definition.DisplayName}";
         }

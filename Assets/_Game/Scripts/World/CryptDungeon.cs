@@ -1,0 +1,138 @@
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace DarkRealms
+{
+    [RequireComponent(typeof(NavMeshSurface))]
+    public sealed class CryptDungeon : MonoBehaviour
+    {
+        private static readonly Vector2Int[] Directions = { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down };
+        [SerializeField] private Material floor, flagstone, wall, trim;
+        [SerializeField] private WorldSite seal;
+        [SerializeField] private RavenwatchEnemy[] guards;
+        [SerializeField] private int groundLayer;
+        public DungeonLayout Layout { get; private set; }
+        public int Remaining
+        {
+            get
+            {
+                int alive = 0;
+                foreach (var guard in guards)
+                    if (guard.isActiveAndEnabled && guard.Vitals.IsAlive)
+                        alive++;
+                return alive;
+            }
+        }
+
+        public void Configure(Material foundation, Material tiles, Material masonry, Material banding,
+            WorldSite relic, RavenwatchEnemy[] guardians, int layer)
+        {
+            floor = foundation;
+            flagstone = tiles;
+            wall = masonry;
+            trim = banding;
+            seal = relic;
+            guards = guardians;
+            groundLayer = layer;
+        }
+
+        public void Prepare(int seed)
+        {
+            if (Layout != null)
+                return;
+            Layout = DungeonLayout.Generate(seed);
+            foreach (var cell in Layout.Rooms)
+                BuildRoom(cell);
+
+            var surface = GetComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.Children;
+            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            Physics.SyncTransforms();
+            surface.BuildNavMesh();
+            seal.transform.position = At(Layout.Vault) + Vector3.forward * 1.65f;
+            seal.gameObject.SetActive(true);
+            for (int i = 0; i < guards.Length; i++)
+            {
+                guards[i].transform.position = At(Layout.Rooms[i + 2]) + new Vector3(.8f, .05f, .7f);
+                guards[i].gameObject.SetActive(true);
+            }
+        }
+
+        public Vector3 At(Vector2Int cell) => transform.position + DungeonLayout.Position(cell);
+
+        public void ResetGuards()
+        {
+            if (Layout == null)
+                return;
+            foreach (var guard in guards)
+                guard.ResetEnemy();
+        }
+
+        private void BuildRoom(Vector2Int cell)
+        {
+            Vector3 center = DungeonLayout.Position(cell);
+            float side = DungeonLayout.RoomSide;
+            float opening = DungeonLayout.CorridorWidth;
+            Cube("Crypt foundation", center + Vector3.down * .17f, new Vector3(side, .36f, side), floor, groundLayer);
+            for (int x = -2; x <= 2; x++)
+            for (int z = -2; z <= 2; z++)
+            {
+                var tile = new Vector3(x * 1.11f, .027f, z * 1.11f);
+                Cube("Flagstone", center + tile, new Vector3(1.05f, .048f, 1.05f), flagstone, -1);
+            }
+
+            foreach (var direction in Directions)
+            {
+                Vector3 normal = new(direction.x, 0, direction.y);
+                Vector3 tangent = new(direction.y, 0, direction.x);
+                bool open = Layout.Contains(cell + direction);
+                Vector3 edge = center + normal * (side * .5f) + Vector3.up * .74f;
+                if (!open)
+                    Wall(edge, tangent, side);
+                else
+                {
+                    float flank = (side - opening) * .5f;
+                    Wall(edge - tangent * ((opening + flank) * .5f), tangent, flank);
+                    Wall(edge + tangent * ((opening + flank) * .5f), tangent, flank);
+                    if (direction.x > 0 || direction.y > 0)
+                    {
+                        Vector3 corridor = center + normal * (DungeonLayout.Spacing * .5f);
+                        float length = DungeonLayout.Spacing - side + .28f;
+                        Vector3 size = direction.x != 0 ? new Vector3(length, .36f, opening) : new Vector3(opening, .36f, length);
+                        Cube("Passage", corridor + Vector3.down * .17f, size, floor, groundLayer);
+                    }
+                }
+            }
+
+            var light = new GameObject("Crypt lamp").AddComponent<Light>();
+            light.transform.SetParent(transform, false);
+            light.transform.localPosition = center + new Vector3(-1.9f, 2f, -1.6f);
+            light.type = LightType.Point;
+            light.range = 7f;
+            light.color = cell == Layout.Vault ? new Color(.41f, .85f, .78f) : new Color(.91f, .66f, .36f);
+            light.intensity = 5f;
+        }
+
+        private void Wall(Vector3 edge, Vector3 tangent, float length)
+        {
+            Vector3 size = tangent.x != 0 ? new Vector3(length, 1.48f, .27f) : new Vector3(.27f, 1.48f, length);
+            Cube("Crypt wall", edge, size, wall, 0);
+            Cube("Coping", edge + Vector3.up * .71f, new Vector3(size.x + .06f, .13f, size.z + .06f), trim, -1);
+        }
+
+        private void Cube(string label, Vector3 center, Vector3 size, Material material, int layer)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = label;
+            part.transform.SetParent(transform, false);
+            part.transform.localPosition = center;
+            part.transform.localScale = size;
+            part.GetComponent<MeshRenderer>().sharedMaterial = material;
+            if (layer >= 0)
+                part.layer = layer;
+            else
+                part.GetComponent<Collider>().enabled = false;
+        }
+    }
+}

@@ -1,0 +1,41 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DarkRealms
+{
+    public sealed class DungeonLayout
+    {
+        public const float Spacing = 8f;
+        public const float RoomSide = 5.8f;
+        public const float CorridorWidth = 2.45f;
+        private readonly List<Vector2Int> rooms = new();
+        public IReadOnlyList<Vector2Int> Rooms => rooms;
+        public Vector2Int Entrance => rooms[0];
+        public Vector2Int Vault => rooms[4];
+
+        public static DungeonLayout Generate(int seed)
+        {
+            var rng = new System.Random(seed);
+            int bend = rng.Next(2) == 0 ? -1 : 1;
+            bool upperBranch = rng.Next(2) != 0;
+            var map = new DungeonLayout();
+            map.rooms.Add(new Vector2Int(0, 0));
+            map.rooms.Add(new Vector2Int(0, 1));
+            map.rooms.Add(new Vector2Int(bend, 1));
+            map.rooms.Add(new Vector2Int(bend, 2));
+            // The vault always has a door from the previous chamber.
+            map.rooms.Add(new Vector2Int(bend, 3));
+            map.rooms.Add(new Vector2Int(-bend, upperBranch ? 2 : 1));
+            if (upperBranch)
+                map.rooms.Add(new Vector2Int(0, 2));
+            if (rng.Next(2) == 0)
+                map.rooms.Add(new Vector2Int(bend * 2, 2));
+            return map;
+        }
+
+        public bool Contains(Vector2Int cell) => rooms.Contains(cell);
+
+        public static Vector3 Position(Vector2Int cell) => new(cell.x * Spacing, 0, cell.y * Spacing);
+    }
+}

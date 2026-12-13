@@ -130,7 +130,7 @@ namespace DarkRealms
             strikeTarget = null;
         }
 
-        public void Restart()
+        public void RecoverAtCheckpoint()
         {
             CancelAttack();
             casting = false;
@@ -138,7 +138,6 @@ namespace DarkRealms
             Vitals.Restore();
             pose.SetFallen(false);
             motor.ResetToSpawn();
-            encounter.ResetEnemies();
             feedback.Clear();
         }
 

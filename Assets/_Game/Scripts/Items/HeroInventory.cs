@@ -26,6 +26,42 @@ namespace DarkRealms
         public ItemBonuses Bonuses => (gear[0]?.Bonuses ?? default) + (gear[1]?.Bonuses ?? default);
         public event Action Changed;
 
+        public SavedItem[] Record()
+        {
+            var items = new List<SavedItem>();
+            foreach (var entry in entries)
+                items.Add(new SavedItem(entry.Item, entry.Position, false));
+            foreach (var item in gear)
+                if (item != null)
+                    items.Add(new SavedItem(item, default, true));
+            return items.ToArray();
+        }
+
+        public void Restore(SavedItem[] items, ItemDefinition[] catalog)
+        {
+            entries.Clear();
+            Array.Clear(gear, 0, gear.Length);
+            foreach (var record in items)
+            {
+                if (record == null || !Enum.IsDefined(typeof(ItemRarity), record.rarity))
+                    continue;
+                var definition = Array.Find(catalog, item => item.Id == record.id);
+                if (!definition)
+                    continue;
+                var item = new ItemRoll(definition, record.rarity, record.prefix, record.affix);
+                int slot = (int)definition.Slot;
+                if (record.equipped && gear[slot] == null)
+                {
+                    gear[slot] = item;
+                    continue;
+                }
+                var cell = record.position;
+                if (Fits(new RectInt(cell, definition.Size), null) || FindSpace(definition.Size, null, out cell))
+                    entries.Add(new Entry(item, cell));
+            }
+            Changed?.Invoke();
+        }
+
         public bool Store(ItemRoll item)
         {
             if (item == null || entries.Exists(entry => entry.Item == item) || Array.IndexOf(gear, item) >= 0
@@ -86,13 +122,18 @@ namespace DarkRealms
             for (int x = 0; x <= grid.x - size.x; x++)
             {
                 var area = new RectInt(new Vector2Int(x, y), size);
-                if (entries.Exists(entry => entry != ignore &&
-                    area.Overlaps(new RectInt(entry.Position, entry.Item.Definition.Size))))
+                if (!Fits(area, ignore))
                     continue;
                 position = area.position;
                 return true;
             }
             return false;
         }
+
+        private bool Fits(RectInt area, Entry ignore) =>
+            area.width > 0 && area.height > 0 && area.xMin >= 0 && area.yMin >= 0 &&
+            area.xMax <= grid.x && area.yMax <= grid.y &&
+            !entries.Exists(entry => entry != ignore &&
+                area.Overlaps(new RectInt(entry.Position, entry.Item.Definition.Size)));
     }
 }
