@@ -19,6 +19,7 @@ namespace DarkRealms
         private readonly Label[] skillTimers = new Label[ActiveSkills.SlotCount];
         private readonly List<DamageNumber> damageNumbers = new();
         private Label level, lootText, dodge, combo, potionCooldown;
+        private Label controls, defeatedHelp;
         private Label potionHoverName, potionHoverRecovery, potionHoverCurrent;
         private Button inventoryButton, nearbyButton, lifePotions, manaPotions;
         private Meter health, mana, foeHealth;
@@ -78,6 +79,9 @@ namespace DarkRealms
             combat.Feedback.Cleared += ClearDamage;
             inventoryButton = root.Q<Button>("open-inventory");
             nearbyButton = root.Q<Button>("pickup-nearby");
+            controls = root.Q<Label>("input-controls");
+            defeatedHelp = root.Q<Label>(className: "defeated-help");
+            inventoryButton.focusable = nearbyButton.focusable = lifePotions.focusable = manaPotions.focusable = false;
             inventoryButton.clicked += navigation.ToggleInventory;
             nearbyButton.clicked += navigation.PickUpNearby;
             navigation.SetHudHitTest(IsHudButton);
@@ -126,7 +130,8 @@ namespace DarkRealms
         {
             var panel = potionHover.panel;
             var mouse = Mouse.current;
-            if (panel == null || mouse == null || !navigation.CanUsePotionControls || !combat.Vitals.IsAlive)
+            if (panel == null || mouse == null || navigation.UsingGamepad ||
+                !navigation.CanUsePotionControls || !combat.Vitals.IsAlive)
             {
                 potionHover.style.visibility = Visibility.Hidden;
                 return;
@@ -166,6 +171,10 @@ namespace DarkRealms
 
         private void Update()
         {
+            bool pad = navigation.UsingGamepad;
+            controls.text = pad ? "LS  Move  ·  RS  Aim  ·  X  Attack  ·  A  Interact" : "LMB  Move / Attack  ·  F  Loot";
+            inventoryButton.text = pad ? "Inventory [View]" : "Inventory [I]";
+            defeatedHelp.text = pad ? "Press A to return to Ravenwatch" : "Press R to return to Ravenwatch";
             var vitals = combat.Vitals;
             health.Refresh(vitals.Health, vitals.MaxHealth);
             mana.Refresh(Mathf.FloorToInt(vitals.Mana), vitals.MaxMana);
@@ -178,12 +187,14 @@ namespace DarkRealms
             nearbyButton.style.display = nearby && nearby.gameObject.activeSelf ? DisplayStyle.Flex : DisplayStyle.None;
             if (nearby && nearby.gameObject.activeSelf)
             {
-                nearbyButton.text = $"[F]  Pick up {nearby.DisplayName}";
+                nearbyButton.text = $"[{(pad ? "A" : "F")}]  Pick up {nearby.DisplayName}";
+                if (pad && navigation.NearbySite)
+                    nearbyButton.style.display = DisplayStyle.None;
                 nearbyButton.style.color = LootColor(nearby);
             }
             if (loot.Notice == "Inventory full")
             {
-                lootText.text = "Inventory full · [I] Make room";
+                lootText.text = pad ? "Inventory full · [View] Make room" : "Inventory full · [I] Make room";
                 lootText.style.color = CharacterSheet.RarityColor(ItemRarity.Common);
             }
             else if (hovered && hovered.gameObject.activeSelf && hovered != nearby)
@@ -212,7 +223,7 @@ namespace DarkRealms
                 ActiveSkill skill = progression.SkillAt(slot);
                 var label = skillLabels[i];
                 float cooldown = combat.CooldownRemaining(skill);
-                string text = $"{ActiveSkills.Key(slot)}  {ActiveSkills.Name(skill)}";
+                string text = $"{(pad ? ClickNavigation.GamepadSkillKey(slot) : ActiveSkills.Key(slot))}  {ActiveSkills.Name(skill)}";
                 if (label.text != text)
                     label.text = text;
                 var timer = skillTimers[i];
@@ -224,11 +235,12 @@ namespace DarkRealms
                 label.parent.EnableInClassList("unavailable", !ready);
             }
             float dodgeCooldown = combat.CooldownRemaining(ActiveSkill.VeilStep);
-            dodge.text = combat.IsBuffered(ActiveSkill.VeilStep) ? "SPACE  Dodge  ·  Next" :
-                dodgeCooldown > 0f ? $"SPACE  Dodge  {Mathf.Ceil(dodgeCooldown * 10f) * .1f:0.0}s" : "SPACE  Dodge";
+            string dodgeKey = pad ? "B" : "SPACE";
+            dodge.text = combat.IsBuffered(ActiveSkill.VeilStep) ? $"{dodgeKey}  Dodge  ·  Next" :
+                dodgeCooldown > 0f ? $"{dodgeKey}  Dodge  {Mathf.Ceil(dodgeCooldown * 10f) * .1f:0.0}s" : $"{dodgeKey}  Dodge";
             dodge.EnableInClassList("unavailable", !combat.StepReady);
-            RefreshPotionSlot(lifePotions, PotionKind.Life, "1  Life");
-            RefreshPotionSlot(manaPotions, PotionKind.Mana, "2  Mana");
+            RefreshPotionSlot(lifePotions, PotionKind.Life, pad ? "D-pad Up  Life" : "1  Life");
+            RefreshPotionSlot(manaPotions, PotionKind.Mana, pad ? "D-pad Down  Mana" : "2  Mana");
             RefreshPotionStatus();
             int comboHits = combat.ComboHits;
             combo.text = comboHits switch

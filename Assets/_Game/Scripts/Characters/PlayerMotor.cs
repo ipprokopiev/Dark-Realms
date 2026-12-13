@@ -10,6 +10,7 @@ namespace DarkRealms
         private NavMeshAgent agent;
         private Vector3 spawn;
         private NavMeshPath path;
+        internal float StickSpeed { get; private set; }
 
         public bool IsNavigating => agent != null && agent.isOnNavMesh &&
             (agent.pathPending || (agent.hasPath && agent.remainingDistance > agent.stoppingDistance));
@@ -94,6 +95,19 @@ namespace DarkRealms
         {
             if (agent.isOnNavMesh && (agent.hasPath || agent.pathPending))
                 agent.ResetPath();
+        }
+
+        internal void MoveWithStick(Vector3 direction)
+        {
+            StickSpeed = 0f;
+            if (!agent.isOnNavMesh || direction.sqrMagnitude < .001f)
+                return;
+            Stop();
+            var start = transform.position;
+            agent.Move(direction * (agent.speed * Time.deltaTime));
+            CombatTargeting.Face(transform, start + direction);
+            StickSpeed = Time.deltaTime > 0f
+                ? (agent.nextPosition - start).magnitude / Time.deltaTime : 0f;
         }
     }
 }

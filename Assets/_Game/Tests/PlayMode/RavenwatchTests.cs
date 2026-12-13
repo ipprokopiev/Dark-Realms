@@ -66,6 +66,62 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator GamepadMovesAndOperatesTheInventoryWithoutAMouseClick()
+        {
+            var pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                var sheet = Object.FindAnyObjectByType<CharacterSheet>();
+                var navigation = Object.FindAnyObjectByType<ClickNavigation>();
+                var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+                var inventory = player.GetComponent<HeroInventory>();
+                var weapons = Resources.FindObjectsOfTypeAll<LootTable>().Single(table => table.name == "Crypt Weapons");
+                var weapon = weapons.Generate(new System.Random(42));
+                Assert.That(inventory.Store(weapon), Is.True);
+                Vector3 start = player.transform.position;
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up });
+                yield return Until(() => Vector3.Distance(start, player.transform.position) > .3f, "Left stick moves the hero.");
+                Assert.That(navigation.UsingGamepad, Is.True);
+
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.Select));
+                yield return Until(() => sheet.IsOpen, "View opens inventory.");
+                var close = root.Q<Button>("close-sheet");
+                var item = root.Q("inventory-board").Q<Button>();
+                yield return Until(() => item.focusController.focusedElement == item, "Inventory focuses its first item.");
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.West));
+                yield return Until(() => inventory.Equipped(EquipmentSlot.Weapon) == weapon, "X equips the focused weapon.");
+                yield return Until(() => close.focusController.focusedElement == close, "Focus survives an equipment change.");
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadDown));
+                yield return Until(() => close.focusController.focusedElement is Button focused && focused != close,
+                    "D-pad moves focus off the Close button.");
+                close.Focus();
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.South));
+                yield return Until(() => !sheet.IsOpen, "A activates the focused Close button.");
+
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.Select));
+                yield return Until(() => sheet.IsOpen);
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+                yield return Until(() => !sheet.IsOpen);
+
+                var world = Object.FindAnyObjectByType<WorldJourney>();
+                Assert.That(world.Travel(WorldArea.Camp), Is.True);
+                yield return null;
+                var merchant = world.MapSites.Single(site => site.Action == SiteAction.Trade);
+                Assert.That(player.GetComponent<NavMeshAgent>().Warp(merchant.transform.position), Is.True);
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.South));
+                yield return Until(() => world.Merchant == merchant, "A opens the nearby merchant.");
+                var buy = root.Q<Button>("merchant-buy-tab");
+                yield return Until(() => buy.focusController.focusedElement == buy, "The Buy tab receives focus.");
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+                yield return Until(() => !world.Talking);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(pad);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator HudInventoryAndJournalResolveToBakedTextOnStartup()
         {
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
@@ -1596,12 +1652,12 @@ namespace DarkRealms.Tests
                 Screen.height - point.y * Screen.height / bottomRight.y);
         }
 
-        private static IEnumerator Until(System.Func<bool> condition)
+        private static IEnumerator Until(System.Func<bool> condition, string message = "Timed out waiting for the prototype state.")
         {
             float deadline = Time.realtimeSinceStartup + 15f;
             while (!condition() && Time.realtimeSinceStartup < deadline)
                 yield return null;
-            Assert.That(condition(), Is.True, "Timed out waiting for the prototype state.");
+            Assert.That(condition(), Is.True, message);
         }
     }
 }

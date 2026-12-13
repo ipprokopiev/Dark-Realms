@@ -42,6 +42,8 @@ namespace DarkRealms
         public bool StepReady => CanMove && Time.time >= nextStep;
         public float PotionCooldown => Mathf.Max(0f, nextPotion - Time.time);
         public int PotionCount(PotionKind kind) => inventory.PotionCount(kind);
+        internal bool CanAimAt(Vector3 point, float range) =>
+            CombatTargeting.CanReach(transform.position, point, range, obstacles);
 
         public void Configure(CombatFeedback effects, CombatEncounter battle, LayerMask obstructionMask)
         {

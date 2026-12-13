@@ -34,6 +34,8 @@ namespace DarkRealms
         private CharacterPreview preview;
         private string actionNote;
         private float timeScaleBeforeOpen;
+        private bool gamepadMode;
+        private Label previewHint;
         public bool IsOpen { get; private set; }
 
         public void Configure(GameObject hero, LootRewards rewards, WorldJourney journey)
@@ -51,6 +53,7 @@ namespace DarkRealms
             var root = GetComponent<UIDocument>().rootVisualElement;
             sheet = root.Q("character-sheet");
             board = root.Q("inventory-board");
+            previewHint = root.Q<Label>("preview-controls");
             heading = root.Q<Label>("character-heading");
             summary = root.Q<Label>("character-summary");
             attributePoints = root.Q<Label>("attribute-points");
@@ -173,6 +176,40 @@ namespace DarkRealms
             sheet.style.display = DisplayStyle.None;
         }
 
+        internal void SetGamepadMode(bool enabled)
+        {
+            if (gamepadMode != enabled)
+            {
+                gamepadMode = enabled;
+                previewHint.text = enabled ? "RS  Rotate  ·  LT / RT  Zoom" : "Drag to rotate  ·  Scroll to zoom";
+                close.text = enabled ? "Close [B]" : "Close  [I]";
+                RefreshSkillSlots();
+                RefreshSelection();
+            }
+            if (!enabled)
+                return;
+            var focused = sheet.focusController?.focusedElement as VisualElement;
+            if (focused == null || !sheet.Contains(focused))
+                (board.Q<Button>() ?? close).Focus();
+        }
+
+        internal void EquipWithGamepad()
+        {
+            if (sheet.focusController?.focusedElement is Button button)
+            {
+                if (button.userData is ItemRoll item)
+                    Select(item);
+                else
+                    for (int i = 0; i < gearButtons.Length; i++)
+                        if (button == gearButtons[i])
+                            Select(inventory.Equipped((EquipmentSlot)i));
+            }
+            EquipSelected();
+        }
+
+        internal void SortWithGamepad() => SortInventory();
+        internal void AdjustPreview(Vector2 stick, float zoom) => preview.AdjustWithGamepad(stick, zoom);
+
         private void RefreshIfOpen()
         {
             if (IsOpen)
@@ -187,7 +224,7 @@ namespace DarkRealms
             preview.Refresh();
             var panel = sheet.panel;
             var mouse = Mouse.current;
-            if (inventoryDrag.IsDragging || panel == null || mouse == null)
+            if (gamepadMode || inventoryDrag.IsDragging || panel == null || mouse == null)
             {
                 ShowHover(null);
                 return;
@@ -363,7 +400,7 @@ namespace DarkRealms
             var item = selected;
             if (item == null)
             {
-                detail.text = actionNote ?? "Hover over an item to see its stats.";
+                detail.text = actionNote ?? (gamepadMode ? "A  Select  ·  X  Equip  ·  Y  Sort" : "Hover over an item to see its stats.");
                 detail.style.color = RarityColor(ItemRarity.Common);
                 itemStats.style.display = itemComparison.style.display = DisplayStyle.None;
                 detailPortrait.sprite = null;
@@ -450,7 +487,8 @@ namespace DarkRealms
             for (int i = 0; i < slotButtons.Length; i++)
             {
                 var slot = (SkillSlot)i;
-                slotButtons[i].text = $"{ActiveSkills.Key(slot)}  ·  {ActiveSkills.Name(progression.SkillAt(slot))}";
+                string key = gamepadMode ? ClickNavigation.GamepadSkillKey(slot) : ActiveSkills.Key(slot);
+                slotButtons[i].text = $"{key}  ·  {ActiveSkills.Name(progression.SkillAt(slot))}";
             }
         }
         private void Train() => progression.TrainVeilBurst();

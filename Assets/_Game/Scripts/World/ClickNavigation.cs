@@ -27,10 +27,21 @@ namespace DarkRealms
         public GroundLoot HoveredLoot { get; private set; }
         public GroundLoot NearbyLoot { get; private set; }
         public WorldSite HoveredSite { get; private set; }
+        public WorldSite NearbySite { get; private set; }
+        public bool UsingGamepad { get; private set; }
+        internal static string GamepadSkillKey(SkillSlot slot) => slot switch
+        {
+            SkillSlot.RightMouse => "RT",
+            SkillSlot.Q => "LB",
+            SkillSlot.W => "RB",
+            _ => "Y"
+        };
         internal bool CanUsePotionControls => !sheet.IsOpen && !world.Talking;
         internal event System.Action<PotionKind, PotionUseBlock> PotionRejected;
         private int moveFrame = -1;
         private float zoomTarget;
+        private float attackSteeringUntil;
+        private bool modalWasOpen;
 
         public void Configure(PlayerMotor motor, Camera output, CinemachineCamera source,
             GameObject destinationMarker, LayerMask ground, LayerMask targets,
@@ -152,6 +163,16 @@ namespace DarkRealms
 
         private void Update()
         {
+            player.MoveWithStick(Vector3.zero);
+            var pad = Gamepad.current;
+            if (pad == null || Mouse.current?.delta.ReadValue().sqrMagnitude > 1f ||
+                Mouse.current?.leftButton.wasPressedThisFrame == true || Keyboard.current?.anyKey.wasPressedThisFrame == true)
+                UsingGamepad = false;
+            if (pad != null)
+                UpdateGamepad(pad);
+            if (!UsingGamepad)
+                NearbySite = null;
+
             if (inventory.WasPressedThisFrame())
                 ToggleInventory();
             if (exit.WasPressedThisFrame())
@@ -163,11 +184,15 @@ namespace DarkRealms
                 else
                     Application.Quit();
             }
-            if (sheet.IsOpen || world.Talking)
+            modalWasOpen = sheet.IsOpen || world.Talking;
+            if (sheet.IsOpen)
+                sheet.SetGamepadMode(UsingGamepad);
+            if (modalWasOpen)
             {
                 HoveredLoot = null;
                 NearbyLoot = null;
                 HoveredSite = null;
+                NearbySite = null;
                 return;
             }
 
@@ -181,8 +206,8 @@ namespace DarkRealms
             if (grab.WasPressedThisFrame())
                 PickUpNearby();
 
-            HoveredLoot = Mouse.current != null ? GroundLootAt(Mouse.current.position.ReadValue()) : null;
-            HoveredSite = Mouse.current != null ? SiteAt(Mouse.current.position.ReadValue()) : null;
+            HoveredLoot = !UsingGamepad && Mouse.current != null ? GroundLootAt(Mouse.current.position.ReadValue()) : null;
+            HoveredSite = !UsingGamepad && Mouse.current != null ? SiteAt(Mouse.current.position.ReadValue()) : null;
             NearbyLoot = combat.CanMove ? loot.NearestReachable(player.transform.position) : null;
             if (visit && combat.CanMove && world.InReach(visit))
             {
@@ -209,6 +234,174 @@ namespace DarkRealms
             var lens = followCamera.Lens;
             lens.OrthographicSize = Mathf.Lerp(lens.OrthographicSize, zoomTarget, 1f - Mathf.Exp(-10f * Time.deltaTime));
             followCamera.Lens = lens;
+        }
+
+        private void UpdateGamepad(Gamepad pad)
+        {
+            Vector2 stick = pad.leftStick.ReadValue();
+            Vector2 aim = pad.rightStick.ReadValue();
+            if (stick.sqrMagnitude > .025f || aim.sqrMagnitude > .025f || pad.dpad.IsActuated() ||
+                pad.buttonSouth.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame ||
+                pad.buttonWest.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame ||
+                pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame ||
+                pad.rightTrigger.wasPressedThisFrame || pad.leftTrigger.wasPressedThisFrame ||
+                pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame)
+                UsingGamepad = true;
+
+            if (pad.selectButton.wasPressedThisFrame)
+            {
+                ToggleInventory();
+                return;
+            }
+            if (world.Talking || sheet.IsOpen)
+            {
+                if (pad.buttonEast.wasPressedThisFrame)
+                {
+                    if (world.Talking)
+                        world.CloseDialogue();
+                    else
+                        sheet.Close();
+                }
+                if (sheet.IsOpen && UsingGamepad)
+                {
+                    sheet.SetGamepadMode(UsingGamepad);
+                    if (pad.buttonWest.wasPressedThisFrame)
+                        sheet.EquipWithGamepad();
+                    if (pad.buttonNorth.wasPressedThisFrame)
+                        sheet.SortWithGamepad();
+                    sheet.AdjustPreview(aim, pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue());
+                }
+                return;
+            }
+            if (!UsingGamepad)
+                return;
+            if (!combat.Vitals.IsAlive)
+            {
+                if (pad.buttonSouth.wasPressedThisFrame)
+                {
+                    world.RestartArea();
+                    CancelPickup();
+                }
+                return;
+            }
+
+            Vector3 position = player.transform.position;
+            Vector3 movement = CameraDirection(stick);
+            Vector3 facing = aim.sqrMagnitude > .025f ? CameraDirection(aim).normalized :
+                movement.sqrMagnitude > .025f ? movement.normalized : player.transform.forward;
+            bool directionalAim = aim.sqrMagnitude > .025f;
+            NearbySite = NearestSite(position);
+            if (pad.buttonSouth.wasPressedThisFrame && combat.CanMove && !modalWasOpen)
+            {
+                if (NearbySite)
+                {
+                    combat.CancelAttack();
+                    player.Stop();
+                    CancelPickup();
+                    world.Interact(NearbySite);
+                    return;
+                }
+                PickUpNearby();
+            }
+            if (pad.dpad.up.wasPressedThisFrame)
+                DrinkPotion(PotionKind.Life);
+            if (pad.dpad.down.wasPressedThisFrame)
+                DrinkPotion(PotionKind.Mana);
+            if (pad.dpad.left.wasPressedThisFrame)
+                zoomTarget = Mathf.Min(15f, zoomTarget + .8f);
+            if (pad.dpad.right.wasPressedThisFrame)
+                zoomTarget = Mathf.Max(4f, zoomTarget - .8f);
+            if (pad.buttonEast.wasPressedThisFrame)
+            {
+                if (combat.RequestSkill(ActiveSkill.VeilStep, position + facing * 8f))
+                    CancelPickup();
+                return;
+            }
+            if (pad.buttonWest.wasPressedThisFrame)
+            {
+                var target = PadTarget(position, facing, 8f, directionalAim);
+                if (target && combat.SelectTarget(target))
+                {
+                    attackSteeringUntil = Time.time + .32f;
+                    CancelPickup();
+                }
+            }
+            if (pad.rightTrigger.wasPressedThisFrame)
+                UsePadSkill(SkillSlot.RightMouse, position, facing, directionalAim);
+            if (pad.leftShoulder.wasPressedThisFrame)
+                UsePadSkill(SkillSlot.Q, position, facing, directionalAim);
+            if (pad.rightShoulder.wasPressedThisFrame)
+                UsePadSkill(SkillSlot.W, position, facing, directionalAim);
+            if (pad.buttonNorth.wasPressedThisFrame)
+                UsePadSkill(SkillSlot.E, position, facing, directionalAim);
+
+            if (!combat.CanMove || (combat.Target && (pad.buttonWest.isPressed || Time.time < attackSteeringUntil)) ||
+                movement.sqrMagnitude <= .025f)
+                return;
+            combat.CancelAttack();
+            CancelPickup();
+            player.MoveWithStick(movement);
+        }
+
+        private Vector3 CameraDirection(Vector2 stick)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(view.transform.forward, Vector3.up).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            return right * stick.x + forward * stick.y;
+        }
+
+        private WorldSite NearestSite(Vector3 origin)
+        {
+            WorldSite result = null;
+            float nearest = float.PositiveInfinity;
+            foreach (var site in world.MapSites)
+            {
+                if (!site || !site.gameObject.activeInHierarchy || !world.InReach(site))
+                    continue;
+                float distance = (site.transform.position - origin).sqrMagnitude;
+                if (distance >= nearest)
+                    continue;
+                result = site;
+                nearest = distance;
+            }
+            return result;
+        }
+
+        private RavenwatchEnemy PadTarget(Vector3 origin, Vector3 facing, float range, bool directional)
+        {
+            RavenwatchEnemy result = null;
+            float best = float.PositiveInfinity;
+            foreach (var enemy in FindObjectsByType<RavenwatchEnemy>(FindObjectsSortMode.None))
+            {
+                if (enemy.Vitals == null || !enemy.Vitals.IsAlive)
+                    continue;
+                Vector3 offset = Vector3.ProjectOnPlane(enemy.transform.position - origin, Vector3.up);
+                float distance = offset.magnitude;
+                float alignment = Vector3.Dot(offset.normalized, facing);
+                if (distance > range || (directional && alignment < .55f) || !combat.CanAimAt(enemy.transform.position, range))
+                    continue;
+                float score = distance + (1f - alignment) * (directional ? 6f : 2f);
+                if (score >= best)
+                    continue;
+                result = enemy;
+                best = score;
+            }
+            return result;
+        }
+
+        private void UsePadSkill(SkillSlot slot, Vector3 origin, Vector3 facing, bool directional)
+        {
+            var skill = progression.SkillAt(slot);
+            if (skill == ActiveSkill.Empty)
+                return;
+            float range = skill == ActiveSkill.VeilBurst ? combat.Vitals.Profile.Skill.Range :
+                skill == ActiveSkill.VeilStep ? 8f : ClassSkills.Get(skill).Range;
+            bool stepSkill = skill == ActiveSkill.VeilStep ||
+                (ClassSkills.IsClassSkill(skill) && ClassSkills.Get(skill).Effect == SkillEffect.Step);
+            var target = !stepSkill && range > 0f ? PadTarget(origin, facing, range, directional) : null;
+            Vector3 point = target ? target.transform.position : origin + facing * range * .75f;
+            if (combat.RequestSkill(skill, point))
+                CancelPickup();
         }
 
         private void OnClick(InputAction.CallbackContext context)

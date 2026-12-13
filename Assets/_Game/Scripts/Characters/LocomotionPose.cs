@@ -17,6 +17,7 @@ namespace DarkRealms
         private bool fallen, casting, reverseSwing, finishing;
         private EnemyMotion enemyMotion;
         private float enemyWindup;
+        private PlayerMotor playerMotor;
         internal Transform VisualRig => body;
 
         internal enum EnemyMotion
@@ -68,7 +69,11 @@ namespace DarkRealms
             quadrupedTail = tail;
         }
 
-        private void Awake() => restPosition = body.localPosition;
+        private void Awake()
+        {
+            restPosition = body.localPosition;
+            TryGetComponent(out playerMotor);
+        }
 
         public void PlayAttack(float duration, bool cast = false, bool reverse = false)
         {
@@ -175,7 +180,8 @@ namespace DarkRealms
                 return;
             }
 
-            float speedFraction = agent.enabled ? Mathf.Clamp01(agent.velocity.magnitude / agent.speed) : 0f;
+            float speed = Mathf.Max(agent.velocity.magnitude, playerMotor ? playerMotor.StickSpeed : 0f);
+            float speedFraction = agent.enabled ? Mathf.Clamp01(speed / agent.speed) : 0f;
             blend = Mathf.MoveTowards(blend, speedFraction, Time.deltaTime * 5f);
             stride += Time.deltaTime * Mathf.Lerp(4f, 13f, blend);
             float swing = Mathf.Sin(stride) * 31f * blend;

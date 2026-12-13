@@ -52,7 +52,7 @@
                 <ui:Label name="combo-status" class="combo-status" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement class="controls" picking-mode="Ignore">
-                <ui:Label text="LMB  Move / Attack  ·  F  Loot" picking-mode="Ignore" />
+                <ui:Label name="input-controls" text="LMB  Move / Attack  ·  F  Loot" picking-mode="Ignore" />
                 <ui:VisualElement class="potion-belt" picking-mode="Ignore">
                     <ui:Button name="life-potions" class="potion-slot life-potion" />
                     <ui:Button name="mana-potions" class="potion-slot mana-potion" />
@@ -100,7 +100,7 @@
                     <ui:Label text="APPEARANCE" class="armory-section" />
                     <ui:Image name="character-preview-image" class="character-preview-image" scale-mode="ScaleToFit" />
                     <ui:VisualElement class="character-preview-controls">
-                        <ui:Label text="Drag to rotate  ·  Scroll to zoom" class="equipment-hint" />
+                        <ui:Label name="preview-controls" text="Drag to rotate  ·  Scroll to zoom" class="equipment-hint" />
                         <ui:Button name="character-preview-reset" text="Reset view" class="sheet-button close-sheet" />
                     </ui:VisualElement>
                 </ui:VisualElement>

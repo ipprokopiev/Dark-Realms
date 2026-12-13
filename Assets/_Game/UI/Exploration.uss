@@ -433,3 +433,10 @@
 .boss-track { height: 8px; background-color: #34303d; margin: 5px 0 3px; }
 .boss-fill { background-color: #a64e58; }
 .boss-phase { color: #d3b59b; font-size: 12px; -unity-text-align: middle-center; }
+.sheet-button:focus, .inventory-item:focus {
+    border-left-color: #e4c078;
+    border-right-color: #e4c078;
+    border-top-color: #e4c078;
+    border-bottom-color: #e4c078;
+    background-color: #46505a;
+}

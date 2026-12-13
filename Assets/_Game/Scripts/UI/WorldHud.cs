@@ -80,6 +80,7 @@ namespace DarkRealms
             lastWards = 0;
             missions = root.Q<Label>("mission-journal");
             journalToggle = new InputAction(binding: "<Keyboard>/j", type: InputActionType.Button);
+            journalToggle.AddBinding("<Gamepad>/start");
             journalToggle.Enable();
             missions.style.display = DisplayStyle.None;
             lastMissions = -1;
@@ -133,7 +134,7 @@ namespace DarkRealms
                         journalText.Append("  ·  ").Append(ExpeditionMissions.Objectives[i]);
                     journalText.AppendLine();
                 }
-                journalText.Append("\nJ  Close journal");
+                journalText.Append("\nJ / Menu  Close journal");
                 missions.text = journalText.ToString();
                 title.text = world.Quest.Title;
                 objective.text = world.Quest.Objective(lastStage);
@@ -152,7 +153,20 @@ namespace DarkRealms
             dialogue.style.display = world.Talking && !world.Merchant ? DisplayStyle.Flex : DisplayStyle.None;
             if (shownMerchant != world.Merchant)
                 RenderMerchant();
-            string text = world.Notice ?? (navigation.HoveredSite ? $"LMB  {navigation.HoveredSite.Label}" : null);
+            if (world.Talking && navigation.UsingGamepad)
+            {
+                var active = world.Merchant ? merchantPanel : dialogue;
+                var focused = active.focusController?.focusedElement as VisualElement;
+                if (focused == null || !active.Contains(focused))
+                {
+                    var first = world.Merchant ? merchantBuy : confirm;
+                    first.schedule.Execute(() => { if (world.Talking) first.Focus(); });
+                }
+            }
+            string interactHint = navigation.UsingGamepad
+                ? (navigation.NearbySite ? $"A  {navigation.NearbySite.Label}" : null)
+                : (navigation.HoveredSite ? $"LMB  {navigation.HoveredSite.Label}" : null);
+            string text = world.Notice ?? interactHint;
             if (hint.text != text)
                 hint.text = text;
             hint.style.display = string.IsNullOrEmpty(text) || world.Talking ? DisplayStyle.None : DisplayStyle.Flex;
@@ -279,6 +293,7 @@ namespace DarkRealms
             name.style.color = color;
             button.AddToClassList("sheet-button");
             button.AddToClassList("merchant-sell");
+            button.RegisterCallback<FocusInEvent>(_ => merchantItems.ScrollTo(button));
             row.Add(portrait);
             row.Add(name);
             row.Add(button);

@@ -186,6 +186,17 @@ namespace DarkRealms
             camera.orthographicSize = fittedSize * zoom;
         }
 
+        internal void AdjustWithGamepad(Vector2 stick, float zoomInput)
+        {
+            if (!studio || (stick.sqrMagnitude < .025f && Mathf.Abs(zoomInput) < .1f))
+                return;
+            float time = Time.unscaledDeltaTime;
+            yaw = Mathf.Repeat(yaw - stick.x * 105f * time, 360f);
+            pitch = Mathf.Clamp(pitch + stick.y * 45f * time, -12f, 36f);
+            zoom = Mathf.Clamp(zoom * Mathf.Exp(-zoomInput * time), .45f, 1.55f);
+            ApplyView();
+        }
+
         private void BeginRotation(PointerDownEvent evt)
         {
             if (!studio || evt.button != 0 || pointer >= 0)
