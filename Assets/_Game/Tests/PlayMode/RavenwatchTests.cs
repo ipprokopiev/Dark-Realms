@@ -939,6 +939,8 @@ namespace DarkRealms.Tests
             yield return Until(() => sheet.IsOpen);
             yield return ClickButton(hud.Q<Button>("class-Sorcerer"));
             Assert.That(progression.Class, Is.EqualTo(HeroClass.Sorcerer));
+            Assert.That(player.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == "Staff shaft"), Is.True);
+            Assert.That(player.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == "Blade"), Is.False);
             Assert.That(progression.SkillAt(SkillSlot.RightMouse), Is.EqualTo(ActiveSkill.Ember));
             Assert.That(stats.PrimaryRange, Is.GreaterThan(8));
             Assert.That(hud.Q<Button>("choose-Meteor").enabledSelf, Is.False);
@@ -958,6 +960,7 @@ namespace DarkRealms.Tests
             var restored = Object.FindAnyObjectByType<HeroProgression>();
             Assert.That(restored.Class, Is.EqualTo(HeroClass.Necromancer));
             Assert.That(restored.SkillAt(SkillSlot.RightMouse), Is.EqualTo(ActiveSkill.GraveBolt));
+            Assert.That(restored.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == "Sickle edge"), Is.True);
         }
 
         [UnityTest]

@@ -138,60 +138,12 @@ namespace DarkRealms.Editor
             var motor = actor.AddComponent<PlayerMotor>();
             motor.Configure(LoadOrCreate<MovementSettings>(Settings + "/Ironborn Movement.asset"));
 
-            var iron = MaterialAt("Ironborn Steel", "#66717d");
-            var leather = MaterialAt("Ironborn Leather", "#302628");
-            var cloth = MaterialAt("Ironborn Cloak", "#792d38");
-            var trim = MaterialAt("Ironborn Brass", "#c5a366");
-            var face = MaterialAt("Ironborn Skin", "#c49271");
-            var rig = Group("Pose", actor.transform, Vector3.zero);
-
-            Part("Tunic", rig, new Vector3(0, 1.09f, 0), new Vector3(.69f, .78f, .44f), leather, PrimitiveType.Capsule);
-            var plate = Part("Breastplate", rig, new Vector3(0, 1.18f, .095f), new Vector3(.64f, .53f, .36f), iron);
-            Part("Belt", rig, new Vector3(0, .9f, .03f), new Vector3(.66f, .11f, .46f), trim);
-            var cape = Part("Cloak", rig, new Vector3(0, .91f, -.26f), new Vector3(.67f, 1.13f, .13f), cloth);
-            cape.transform.localRotation = Quaternion.Euler(12, 0, 0);
-            Part("Head", rig, new Vector3(0, 1.63f, .035f), Vector3.one * .36f, face, PrimitiveType.Sphere);
-            Part("Helm", rig, new Vector3(0, 1.75f, 0), new Vector3(.43f, .32f, .41f), iron, PrimitiveType.Sphere);
-            Part("Nasal guard", rig, new Vector3(0, 1.66f, .217f), new Vector3(.06f, .25f, .065f), trim);
-
-            var leftLeg = Leg(-.19f);
-            var rightLeg = Leg(.19f);
-            var leftArm = Arm(-.39f);
-            var rightArm = Arm(.39f);
-            var shield = Part("Shield", leftArm, new Vector3(-.14f, -.31f, .15f),
-                new Vector3(.44f, .65f, .16f), cloth, PrimitiveType.Sphere);
-            shield.transform.localRotation = Quaternion.Euler(4, -28, 8);
-            Part("Shield boss", leftArm, new Vector3(-.16f, -.29f, .25f),
-                new Vector3(.16f, .16f, .1f), trim, PrimitiveType.Sphere);
-            var blade = Group("Sword", rightArm, new Vector3(.03f, -.42f, .17f));
-            blade.localRotation = Quaternion.Euler(-16f, 0, -26f);
-            var edge = Part("Blade", blade, Vector3.down * .36f, new Vector3(.12f, .66f, .055f), iron);
-            Part("Crossguard", blade, Vector3.down * .08f, new Vector3(.29f, .07f, .09f), trim);
-
-            actor.AddComponent<LocomotionPose>().Configure(agent, rig, leftLeg, rightLeg, leftArm, rightArm);
+            actor.AddComponent<LocomotionPose>();
             actor.AddComponent<HeroProgression>().Configure(LoadOrCreate<ProgressionRules>(Settings + "/Ironborn Progression.asset"));
             actor.AddComponent<HeroInventory>();
-            var gear = actor.AddComponent<GearAppearance>();
-            gear.Configure(edge.GetComponent<MeshRenderer>(), plate.GetComponent<MeshRenderer>());
-            gear.ConfigureClassMantles(cape.GetComponent<MeshRenderer>(), MaterialAt("Arcane Scholar Mantle", "#3c69a5"),
-                MaterialAt("Soulkeeper Mantle", "#326b65"));
+            actor.AddComponent<GearAppearance>();
+            BuildHeroVisual(actor, agent);
             return motor;
-
-            Transform Leg(float x)
-            {
-                var leg = Group("Leg pivot", rig, new Vector3(x, .84f, 0));
-                Part("Boot", leg, new Vector3(0, -.62f, .065f), new Vector3(.23f, .35f, .31f), leather);
-                Part("Leg", leg, new Vector3(0, -.29f, 0), new Vector3(.24f, .61f, .26f), iron);
-                return leg;
-            }
-
-            Transform Arm(float x)
-            {
-                var arm = Group("Arm pivot", rig, new Vector3(x, 1.37f, 0));
-                Part("Pauldron", arm, Vector3.zero, new Vector3(.32f, .28f, .43f), iron, PrimitiveType.Sphere);
-                Part("Bracer", arm, new Vector3(0, -.275f, .07f), new Vector3(.21f, .46f, .22f), leather);
-                return arm;
-            }
         }
 
         private static void CreateGameplay(PlayerMotor player, Transform target)
