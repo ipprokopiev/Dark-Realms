@@ -117,6 +117,7 @@
     position: absolute; left: 32%; right: 32%; top: 0;
     color: #f0c482; -unity-font-style: bold; -unity-text-align: middle-center;
 }
+.potion-cooldown.potion-notice { color: #ffc0ab; }
 .combo-status { color: #f0c482; -unity-font-style: bold; }
 .combo-status.arcane-combo { color: #a4e7fc; }
 .combo-status.siphon-combo { color: #c1eaa6; }

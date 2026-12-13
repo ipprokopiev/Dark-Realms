@@ -27,6 +27,7 @@ namespace DarkRealms
         public GroundLoot HoveredLoot { get; private set; }
         public GroundLoot NearbyLoot { get; private set; }
         public WorldSite HoveredSite { get; private set; }
+        internal event System.Action<PotionKind, PotionUseBlock> PotionRejected;
         private int moveFrame = -1;
         private float zoomTarget;
 
@@ -120,8 +121,8 @@ namespace DarkRealms
 
         public void DrinkPotion(PotionKind kind)
         {
-            if (!sheet.IsOpen && !world.Talking)
-                combat.TryDrinkPotion(kind);
+            if (!sheet.IsOpen && !world.Talking && !combat.TryDrinkPotion(kind))
+                PotionRejected?.Invoke(kind, combat.PotionBlock(kind));
         }
 
         public void SetHudHitTest(System.Func<Vector2, bool> hitTest) => isHudButton = hitTest;

@@ -510,7 +510,7 @@ namespace DarkRealms.Tests
 
             yield return Tap(Key.Digit1);
             Assert.That(bag.PotionCount(PotionKind.Life), Is.EqualTo(1), "Full life must not consume a potion.");
-            Assert.That(potionCooldown.text, Is.Empty);
+            Assert.That(potionCooldown.text, Is.EqualTo("Life is full"));
             Assert.That(vitals.TakeDamage(70), Is.True);
             int wounded = vitals.Health;
             Assert.That(combat.TryCast(player.transform.position), Is.True);
@@ -524,6 +524,8 @@ namespace DarkRealms.Tests
             yield return Until(() => combat.PotionCooldown == 0f);
             yield return null;
             Assert.That(potionCooldown.text, Is.Empty);
+            yield return ClickButton(lifePotion);
+            Assert.That(potionCooldown.text, Is.EqualTo("No life potions"));
             yield return Tap(Key.Digit2);
             Assert.That(vitals.Mana, Is.EqualTo(vitals.MaxMana));
             Assert.That(bag.PotionCount(PotionKind.Mana), Is.Zero);

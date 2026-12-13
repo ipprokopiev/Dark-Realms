@@ -3,6 +3,7 @@ using UnityEngine;
 namespace DarkRealms
 {
     public enum PotionKind { Life, Mana }
+    internal enum PotionUseBlock { None, Defeated, Cooldown, Empty, Full }
 
     internal static class Potions
     {

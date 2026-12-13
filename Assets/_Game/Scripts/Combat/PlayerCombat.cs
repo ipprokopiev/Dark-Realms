@@ -389,8 +389,19 @@ namespace DarkRealms
             feedback.Clear();
         }
 
-        public bool CanDrinkPotion(PotionKind kind) => Vitals.IsAlive && PotionCooldown == 0f && PotionCount(kind) > 0 &&
-            (kind == PotionKind.Life ? Vitals.Health < Vitals.MaxHealth : Vitals.Mana < Vitals.MaxMana);
+        public bool CanDrinkPotion(PotionKind kind) => PotionBlock(kind) == PotionUseBlock.None;
+
+        internal PotionUseBlock PotionBlock(PotionKind kind)
+        {
+            if (!Vitals.IsAlive)
+                return PotionUseBlock.Defeated;
+            if (PotionCooldown > 0f)
+                return PotionUseBlock.Cooldown;
+            if (PotionCount(kind) == 0)
+                return PotionUseBlock.Empty;
+            bool full = kind == PotionKind.Life ? Vitals.Health >= Vitals.MaxHealth : Vitals.Mana >= Vitals.MaxMana;
+            return full ? PotionUseBlock.Full : PotionUseBlock.None;
+        }
 
         public bool TryDrinkPotion(PotionKind kind)
         {

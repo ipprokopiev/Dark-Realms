@@ -24,6 +24,8 @@ namespace DarkRealms
         private VisualElement foePanel, defeated, damageLayer;
         private int lastDistance, lastRemaining;
         private bool reached;
+        private string potionNotice;
+        private float potionNoticeUntil;
 
         public void Configure(WatchstoneRoute watchstoneRoute, PlayerCombat player, CombatEncounter battle,
             LootRewards rewards, ClickNavigation input)
@@ -63,6 +65,8 @@ namespace DarkRealms
             lifePotions.clicked += DrinkLifePotion;
             manaPotions.clicked += DrinkManaPotion;
             potionCooldown = root.Q<Label>("potion-cooldown");
+            potionNoticeUntil = 0f;
+            navigation.PotionRejected += ShowPotionNotice;
             damageLayer = root.Q("damage-numbers");
             combat.Feedback.NumberShown += ShowNumber;
             combat.Feedback.Cleared += ClearDamage;
@@ -90,6 +94,7 @@ namespace DarkRealms
             nearbyButton.clicked -= navigation.PickUpNearby;
             lifePotions.clicked -= DrinkLifePotion;
             manaPotions.clicked -= DrinkManaPotion;
+            navigation.PotionRejected -= ShowPotionNotice;
             navigation.SetHudHitTest(null);
             combat.Feedback.NumberShown -= ShowNumber;
             combat.Feedback.Cleared -= ClearDamage;
@@ -176,10 +181,7 @@ namespace DarkRealms
             dodge.EnableInClassList("unavailable", !combat.StepReady);
             RefreshPotionSlot(lifePotions, PotionKind.Life, "1  Life");
             RefreshPotionSlot(manaPotions, PotionKind.Mana, "2  Mana");
-            float potionWait = combat.PotionCooldown;
-            string potionCountdown = potionWait > 0f ? $"Potions  {Mathf.Ceil(potionWait * 10f) * .1f:0.0}s" : "";
-            if (potionCooldown.text != potionCountdown)
-                potionCooldown.text = potionCountdown;
+            RefreshPotionStatus();
             int comboHits = combat.ComboHits;
             combo.text = comboHits switch
             {
@@ -218,6 +220,33 @@ namespace DarkRealms
 
         private static Color LootColor(GroundLoot drop) => drop.Potion is { } kind
             ? Potions.LabelColor(kind) : CharacterSheet.RarityColor(drop.Item.Rarity);
+
+        private void ShowPotionNotice(PotionKind kind, PotionUseBlock reason)
+        {
+            string message = reason switch
+            {
+                PotionUseBlock.Empty => kind == PotionKind.Life ? "No life potions" : "No mana potions",
+                PotionUseBlock.Full => kind == PotionKind.Life ? "Life is full" : "Mana is full",
+                _ => null
+            };
+            if (message == null)
+                return;
+            potionNotice = message;
+            potionNoticeUntil = Time.unscaledTime + 1.6f;
+        }
+
+        private void RefreshPotionStatus()
+        {
+            float wait = combat.PotionCooldown;
+            if (wait > 0f)
+                potionNoticeUntil = 0f;
+            bool showNotice = Time.unscaledTime < potionNoticeUntil;
+            string text = showNotice ? potionNotice :
+                wait > 0f ? $"Potions  {Mathf.Ceil(wait * 10f) * .1f:0.0}s" : "";
+            if (potionCooldown.text != text)
+                potionCooldown.text = text;
+            potionCooldown.EnableInClassList("potion-notice", showNotice);
+        }
 
         private void RefreshPotionSlot(Button button, PotionKind kind, string key)
         {
