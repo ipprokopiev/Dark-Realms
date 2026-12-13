@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using System.Collections.Generic;
 
@@ -24,7 +25,7 @@ namespace DarkRealms
         private readonly Button[] classButtons = new Button[3];
         private VisualElement skillChoiceRow;
         private ActiveSkill selectedSkill = ActiveSkill.VeilBurst;
-        private ItemRoll selected;
+        private ItemRoll selected, hovered;
         private InventoryDrag inventoryDrag;
         private string actionNote;
         private float timeScaleBeforeOpen;
@@ -146,6 +147,7 @@ namespace DarkRealms
             if (!IsOpen)
                 return;
             inventoryDrag.Cancel();
+            hovered = null;
             IsOpen = false;
             Time.timeScale = timeScaleBeforeOpen;
             sheet.style.display = DisplayStyle.None;
@@ -155,6 +157,26 @@ namespace DarkRealms
         {
             if (IsOpen)
                 Refresh();
+        }
+
+        private void LateUpdate()
+        {
+            if (!IsOpen || inventoryDrag.IsDragging)
+                return;
+
+            var panel = sheet.panel;
+            var mouse = Mouse.current;
+            ItemRoll item = null;
+            if (panel != null && mouse != null)
+            {
+                var screen = mouse.position.ReadValue();
+                var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
+                item = panel.Pick(point)?.userData as ItemRoll;
+            }
+            if (item == hovered)
+                return;
+            hovered = item;
+            RefreshInspection();
         }
 
         private void Refresh()
@@ -254,6 +276,7 @@ namespace DarkRealms
         private void ShowGear(Button button, EquipmentSlot slot, string fallback)
         {
             var item = inventory.Equipped(slot);
+            button.userData = item;
             var label = button.Q<Label>("gear-name");
             label.text = item?.DisplayName ?? fallback;
             label.style.color = RarityColor(item?.Rarity ?? ItemRarity.Common);
@@ -265,19 +288,26 @@ namespace DarkRealms
 
         private void RefreshSelection()
         {
-            if (selected == null)
+            bool wearing = selected != null && inventory.Equipped(selected.Definition.Slot) == selected;
+            equipButton.text = wearing ? "Unequip" : "Equip";
+            equipButton.SetEnabled(selected != null);
+            dropButton.SetEnabled(selected != null && !wearing);
+            RefreshInspection();
+        }
+
+        private void RefreshInspection()
+        {
+            var item = hovered ?? selected;
+            if (item == null)
             {
-                detail.text = "Select an item to inspect it.";
+                detail.text = "Hover over an item to see its stats.";
                 detail.style.color = RarityColor(ItemRarity.Common);
                 itemStats.style.display = itemComparison.style.display = DisplayStyle.None;
                 detailPortrait.sprite = null;
                 detailPortrait.style.display = DisplayStyle.None;
-                equipButton.SetEnabled(false);
-                dropButton.SetEnabled(false);
                 return;
             }
 
-            var item = selected;
             ItemPortraits.Show(detailPortrait, item.Definition, item.Definition.Slot);
             detailPortrait.style.display = DisplayStyle.Flex;
             var equipped = inventory.Equipped(item.Definition.Slot);
@@ -288,11 +318,9 @@ namespace DarkRealms
             detail.style.color = RarityColor(item.Rarity);
             itemStats.text = DescribeBonuses(item.Definition.Slot, bonus);
             itemStats.style.display = DisplayStyle.Flex;
-            itemComparison.text = actionNote ?? (wearing ? "Equipped" : Compare(bonus, baseline));
+            string note = item == selected ? actionNote : null;
+            itemComparison.text = note ?? (wearing ? "Equipped" : Compare(bonus, baseline));
             itemComparison.style.display = DisplayStyle.Flex;
-            equipButton.text = wearing ? "Unequip" : "Equip";
-            equipButton.SetEnabled(true);
-            dropButton.SetEnabled(!wearing);
         }
 
         private void Select(ItemRoll item)

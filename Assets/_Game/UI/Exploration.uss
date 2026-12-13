@@ -265,7 +265,7 @@
 .inventory-drop-invalid { background-color: rgba(119, 62, 51, .75); border-color: #e58b77; }
 .item-inspection {
     flex-direction: row; align-items: center;
-    min-height: 64px; margin: 7px 0 1px; padding: 3px 6px;
+    height: 74px; flex-shrink: 0; margin: 7px 0 1px; padding: 3px 6px;
     background-color: #1c2226; border-left-width: 1px; border-left-color: #7d6546;
 }
 .detail-portrait { width: 49px; height: 52px; margin-right: 6px; flex-shrink: 0; }

@@ -326,13 +326,30 @@ namespace DarkRealms.Tests
             Assert.That(second.Q<Label>("item-compact-stats").text, Does.Contain($"HP +{baseLife + 6}"));
             Assert.That(stats.resolvedStyle.unityFontDefinition.fontAsset?.name, Is.EqualTo("Inter UI"));
 
-            yield return ClickButton(first);
+            var equip = hud.Q<Button>("equip-item");
+            var drop = hud.Q<Button>("drop-item");
+            var equippedBefore = inventory.Equipped(EquipmentSlot.Armor);
+            yield return PointAt(first);
             Assert.That(stats.text, Does.Contain($"Armor +{baseArmor + 2}").And.Contain($"Life +{baseLife}"));
             Assert.That(comparison.text, Does.Contain("Armor +2"));
-            yield return ClickButton(second);
+            Assert.That(equip.enabledSelf || drop.enabledSelf, Is.False);
+            yield return PointAt(second);
             Assert.That(stats.text, Does.Contain($"Armor +{baseArmor}").And.Contain($"Life +{baseLife + 6}"));
             Assert.That(comparison.text, Does.Contain("Life +6"));
-            yield return ClickButton(hud.Q<Button>("equip-item"));
+            Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.SameAs(equippedBefore));
+            yield return PointAt(hud.Q<Button>("armor-slot"));
+            Assert.That(comparison.text, Is.EqualTo("Equipped"));
+            yield return PointAt(hud.Q<Button>("close-sheet"));
+            Assert.That(hud.Q<Label>("item-detail").text, Does.StartWith("Hover over"));
+
+            var secondRoll = inventory.Entries.Single(entry => entry.Position == new Vector2Int(2, 0)).Item;
+            yield return ClickButton(second);
+            yield return PointAt(first);
+            Assert.That(comparison.text, Does.Contain("Armor +2"));
+            yield return PointAt(equip);
+            Assert.That(comparison.text, Does.Contain("Life +6"));
+            yield return ClickButton(equip);
+            Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.SameAs(secondRoll));
             Assert.That(comparison.text, Is.EqualTo("Equipped"));
             yield return ClickButton(hud.Q<Button>("item-2-0"));
             Assert.That(comparison.text, Does.Contain("Life -6"));
@@ -854,6 +871,14 @@ namespace DarkRealms.Tests
             yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(key));
             yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
+            yield return null;
+            yield return null;
+        }
+
+        private IEnumerator PointAt(VisualElement element)
+        {
+            var position = PanelToScreen(element.panel, element.worldBound.center);
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
             yield return null;
             yield return null;

@@ -21,6 +21,7 @@ namespace DarkRealms
         private Vector2 pressPoint, grabOffset;
         private int pointer = -1;
         private bool dragging;
+        public bool IsDragging => dragging;
 
         public InventoryDrag(HeroInventory inventory, VisualElement sheet, VisualElement board, Button weapon,
             Button armor, int cellSize, Action<ItemRoll> select, Action<EquipmentSlot> selectGear, Action<string> showNote)
