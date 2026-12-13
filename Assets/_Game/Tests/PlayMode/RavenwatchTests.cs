@@ -724,6 +724,43 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator GamepadFocusShowsColoredEquipmentComparisonWithoutSelecting()
+        {
+            var pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                var inventory = player.GetComponent<HeroInventory>();
+                var armor = Resources.FindObjectsOfTypeAll<LootTable>().Single(table => table.name == "Crypt Armor");
+                var coat = armor.Generate(new System.Random(12));
+                inventory.Restore(new[]
+                {
+                    new SavedItem(coat, Vector2Int.zero, false) { affix = new ItemBonuses { Armor = 3 } },
+                    new SavedItem(coat, new Vector2Int(2, 0), false) { affix = new ItemBonuses { Health = 6 } },
+                    new SavedItem(coat, Vector2Int.zero, true) { affix = new ItemBonuses { Armor = 1 } }
+                }, armor.Items);
+                var equipped = inventory.Equipped(EquipmentSlot.Armor);
+                var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+                var popup = hud.Q("item-hover");
+                var comparison = popup.Q<Label>("hover-comparison");
+
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.Select));
+                yield return Until(() => popup.resolvedStyle.visibility == Visibility.Visible &&
+                    comparison.text.Contains("<color=#9de0a7>Armor +2</color>"), "Opening inventory previews the first focused item.");
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadRight));
+                yield return Until(() => comparison.text.Contains("<color=#9de0a7>Life +6</color>"),
+                    "Moving focus to the next item updates its comparison.");
+                Assert.That(comparison.text, Does.Contain("<color=#ff9b94>Armor -1</color>"));
+                Assert.That(popup.Q<Label>("hover-stats").text, Does.Contain($"Life +{coat.Definition.BaseBonuses.Health + 6}"));
+                Assert.That(hud.Q<Button>("equip-item").enabledSelf, Is.False);
+                Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.SameAs(equipped));
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(pad);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator IdenticalArmorPortraitsShowTheirOwnRollsAndCompareAgainstEquippedArmor()
         {
             var inventory = player.GetComponent<HeroInventory>();

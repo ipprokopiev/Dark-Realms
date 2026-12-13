@@ -223,31 +223,51 @@ namespace DarkRealms
 
             preview.Refresh();
             var panel = sheet.panel;
-            var mouse = Mouse.current;
-            if (gamepadMode || inventoryDrag.IsDragging || panel == null || mouse == null)
+            if (inventoryDrag.IsDragging || panel == null)
             {
                 ShowHover(null);
                 return;
             }
 
+            if (gamepadMode)
+            {
+                var focused = sheet.focusController?.focusedElement as VisualElement;
+                bool inSheet = focused != null && sheet.Contains(focused);
+                ShowHover(inSheet ? focused.userData as ItemRoll : null);
+                if (hovered != null)
+                    PositionHover(sheet.WorldToLocal(focused.worldBound.min), sheet.WorldToLocal(focused.worldBound.max));
+                return;
+            }
+
+            var mouse = Mouse.current;
+            if (mouse == null)
+            {
+                ShowHover(null);
+                return;
+            }
             var screen = mouse.position.ReadValue();
             var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
             ShowHover(panel.Pick(point)?.userData as ItemRoll);
-            if (hovered == null)
-                return;
-
-            var cursor = sheet.WorldToLocal(point);
-            var size = itemHover.layout.size;
-            var bounds = sheet.contentRect;
-            itemHover.style.left = HoverPosition(cursor.x, size.x, bounds.width);
-            itemHover.style.top = HoverPosition(cursor.y, size.y, bounds.height);
+            if (hovered != null)
+            {
+                var cursor = sheet.WorldToLocal(point);
+                PositionHover(cursor, cursor);
+            }
         }
 
-        private static float HoverPosition(float cursor, float size, float available)
+        private void PositionHover(Vector2 start, Vector2 end)
         {
-            float position = cursor + HoverGap;
+            var size = itemHover.layout.size;
+            var bounds = sheet.contentRect;
+            itemHover.style.left = HoverPosition(start.x, end.x, size.x, bounds.width);
+            itemHover.style.top = HoverPosition(start.y, start.y, size.y, bounds.height);
+        }
+
+        private static float HoverPosition(float near, float far, float size, float available)
+        {
+            float position = far + HoverGap;
             if (position + size > available)
-                position = cursor - size - HoverGap;
+                position = near - size - HoverGap;
             return Mathf.Clamp(position, 0f, Mathf.Max(0f, available - size));
         }
 
@@ -400,7 +420,7 @@ namespace DarkRealms
             var item = selected;
             if (item == null)
             {
-                detail.text = actionNote ?? (gamepadMode ? "A  Select  ·  X  Equip  ·  Y  Sort" : "Hover over an item to see its stats.");
+                detail.text = actionNote ?? (gamepadMode ? "D-pad  Compare  ·  X  Equip  ·  Y  Sort" : "Hover over an item to see its stats.");
                 detail.style.color = RarityColor(ItemRarity.Common);
                 itemStats.style.display = itemComparison.style.display = DisplayStyle.None;
                 detailPortrait.sprite = null;
