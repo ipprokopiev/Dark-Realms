@@ -52,13 +52,7 @@ namespace DarkRealms.Editor
 
             var captain = CreateSite("Kael Draven", camp, new Vector3(2.65f, .03f, .8f), WorldArea.Camp,
                 SiteAction.Talk, WorldArea.Camp, warm);
-            var coat = MaterialAt("Kael Mantle", "#5d3938");
-            Part("Kael's coat", captain.transform, Vector3.up * .86f, new Vector3(.58f, .74f, .51f),
-                coat, PrimitiveType.Capsule);
-            Part("Kael's head", captain.transform, Vector3.up * 1.61f, new Vector3(.38f, .46f, .37f),
-                MaterialAt("Ironborn Skin", "#c49271"), PrimitiveType.Sphere);
-            Part("Kael's mail", captain.transform, new Vector3(0, 1.18f, .075f),
-                new Vector3(.52f, .53f, .37f), masonry);
+            BuildKaelVisual(captain.transform, player.transform);
             var roadGate = CreateSite("Valenor Road", camp, new Vector3(0, .03f, 8.65f), WorldArea.Camp,
                 SiteAction.Travel, WorldArea.Outskirts, teal);
             var royalGate = CreateSite("Royal Catacombs", camp, new Vector3(7.7f, .03f, -2.15f), WorldArea.Camp,
