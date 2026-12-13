@@ -376,6 +376,24 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator HeavyAttackWarningExpandsAndCancelsWithItsOwner()
+        {
+            var feedback = Object.FindFirstObjectByType<CombatFeedback>();
+            var boss = Object.FindObjectsByType<BossCombat>(FindObjectsInactive.Include).First();
+            feedback.Clear();
+            var move = new BossMove("Test lane", BossShape.Lane, 5f, 1f, 2f, 1f, 25);
+            feedback.BossMark(move, Vector3.zero, Vector3.forward, move.Windup, false, boss.transform);
+            var lines = feedback.GetComponentsInChildren<LineRenderer>().Where(line => line.enabled)
+                .OrderBy(line => line.GetPosition(1).z).ToArray();
+            Assert.That(lines, Has.Length.EqualTo(2));
+            Assert.That(lines[1].GetPosition(1).z, Is.EqualTo(move.Reach));
+            float start = lines[0].GetPosition(1).z;
+            yield return Until(() => lines[0].GetPosition(1).z > start + .15f);
+            feedback.CancelWarning(boss.transform);
+            Assert.That(lines.All(line => !line.enabled), Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator GuardiansPursueAndAttackAndRestartRestoresTheEncounter()
         {
             var enemy = WestGuardian();

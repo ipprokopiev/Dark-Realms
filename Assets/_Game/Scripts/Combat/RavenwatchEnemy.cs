@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using static DarkRealms.LocomotionPose.EnemyMotion;
 
 namespace DarkRealms
 {
@@ -20,6 +21,8 @@ namespace DarkRealms
         private float nextPath, hitAt, nextStrike;
         private float slowedUntil;
         private State state;
+        private LocomotionPose.EnemyMotion attackMotion;
+        private const float ArrowHalfWidth = .55f;
         public CombatVitals Vitals { get; private set; }
 
         public void Configure(CombatVitals player, CombatFeedback effects, Collider target, LayerMask obstructionMask)
@@ -36,6 +39,22 @@ namespace DarkRealms
             agent = GetComponent<NavMeshAgent>();
             pose = GetComponent<LocomotionPose>();
             boss = GetComponent<BossCombat>();
+            attackMotion = name switch
+            {
+                "Fallen Watchman" or "Crypt Castellan" => Cleave,
+                "Crypt Sentry" => Thrust,
+                "Grave Warden" => GuardBash,
+                "Tomb Archer" => Bow,
+                "Penitent Monk" => Hammer,
+                "Bellkeeper" => Bell,
+                "Blight Stalker" => Hooks,
+                "Hollow Marauder" => Crosscut,
+                "Cinder Acolyte" => EmberCast,
+                "Ember Revenant" => Revenant,
+                "Ash Hound" => Pounce,
+                "Cinder Hound" => Maul,
+                _ => Claw
+            };
             home = transform.position;
             homeRotation = transform.rotation;
             agent.speed = Vitals.Profile.MoveSpeed;
@@ -64,6 +83,11 @@ namespace DarkRealms
             Vector3 playerPosition = hero.transform.position;
             if (!hero.IsAlive || !CombatTargeting.InRange(home, playerPosition, Vitals.Profile.LeashRange))
             {
+                if (state == State.Windup)
+                {
+                    pose.CancelAttack();
+                    feedback.CancelWarning(transform);
+                }
                 if (state != State.Idle)
                     state = State.Return;
             }
@@ -90,8 +114,11 @@ namespace DarkRealms
                             hitAt = Time.time + primary.Windup;
                             strikeOrigin = transform.position;
                             strikeForward = transform.forward;
-                            pose.PlayAttack(primary.Windup + .22f);
-                            feedback.MeleeWarning(strikeOrigin, strikeForward, primary.Range, primary.Windup);
+                            pose.PlayEnemyAttack(attackMotion, primary.Windup);
+                            if (attackMotion == Bow)
+                                feedback.ArrowWarning(transform, strikeOrigin, strikeForward, primary.Range, ArrowHalfWidth, primary.Windup);
+                            else
+                                feedback.MeleeWarning(strikeOrigin, strikeForward, primary.Range, primary.Windup, transform);
                             state = State.Windup;
                         }
                     }
@@ -101,8 +128,19 @@ namespace DarkRealms
                 case State.Windup:
                     if (Time.time >= hitAt)
                     {
-                        feedback.Swing(strikeOrigin, strikeForward, primary.Range, false);
-                        if (CombatTargeting.InMeleeArc(strikeOrigin, strikeForward, playerPosition) &&
+                        bool inAttack;
+                        if (attackMotion == Bow)
+                        {
+                            feedback.Arrow(strikeOrigin, strikeForward, primary.Range, obstacles);
+                            var lane = new BossMove(null, BossShape.Lane, primary.Range, ArrowHalfWidth, 0f, 0f, 0);
+                            inAttack = lane.Contains(strikeOrigin, strikeForward, playerPosition);
+                        }
+                        else
+                        {
+                            feedback.Swing(strikeOrigin, strikeForward, primary.Range, false);
+                            inAttack = CombatTargeting.InMeleeArc(strikeOrigin, strikeForward, playerPosition);
+                        }
+                        if (inAttack &&
                             CombatTargeting.CanReach(strikeOrigin, playerPosition, primary.Range, obstacles) &&
                             hero.TakeDamage(primary.Damage, out int dealt))
                             feedback.Hit(playerPosition, dealt, hero: true);
@@ -146,6 +184,7 @@ namespace DarkRealms
 
         public void ResetEnemy()
         {
+            feedback.CancelWarning(transform);
             agent.enabled = false;
             transform.SetPositionAndRotation(home, homeRotation);
             Vitals.Restore();
@@ -170,6 +209,7 @@ namespace DarkRealms
 
         private void Die()
         {
+            feedback.CancelWarning(transform);
             agent.enabled = false;
             targetCollider.enabled = false;
             pose.SetFallen(true);

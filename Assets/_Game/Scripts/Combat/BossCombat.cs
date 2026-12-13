@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using static DarkRealms.LocomotionPose.EnemyMotion;
 
 namespace DarkRealms
 {
@@ -72,6 +73,8 @@ namespace DarkRealms
             {
                 if (Engaged)
                 {
+                    pose.CancelAttack();
+                    feedback.CancelWarning(transform);
                     windingUp = false;
                     Engaged = false;
                     if (agent.isOnNavMesh)
@@ -166,8 +169,19 @@ namespace DarkRealms
             direction = transform.forward;
             windingUp = true;
             due = Time.time + attack.Windup;
-            pose.PlayAttack(attack.Windup + .23f, attack.Shape == BossShape.AtTarget);
-            feedback.BossMark(attack, origin, direction, attack.Windup, false);
+            var motion = (name == "Queen Elara", attack.Shape) switch
+            {
+                (true, BossShape.AroundCaster) => RoyalSweep,
+                (true, BossShape.AtTarget) => RoyalCast,
+                (true, _) => RoyalDrive,
+                (_, BossShape.AroundCaster) => BossSweep,
+                (_, BossShape.AtTarget) => BossCast,
+                _ => BossDrive
+            };
+            if (attack.Name is "Funeral Toll" or "Last Toll")
+                motion = Bell;
+            pose.PlayEnemyAttack(motion, attack.Windup);
+            feedback.BossMark(attack, origin, direction, attack.Windup, false, transform);
         }
 
         private void Strike(Vector3 target)

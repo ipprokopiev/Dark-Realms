@@ -14,6 +14,10 @@ namespace DarkRealms
         {
             public LineRenderer Line;
             public float Ends, Duration, Width;
+            public Transform Owner;
+            public bool Charging, Steady;
+            public Vector3 ChargeOrigin;
+            public Vector3[] ChargeOutline;
         }
 
         [SerializeField] private Material steel, danger, veil, impact;
@@ -58,15 +62,29 @@ namespace DarkRealms
                 float fraction = (trace.Ends - Time.time) / trace.Duration;
                 if (fraction <= 0f)
                     trace.Line.enabled = false;
-                else
+                else if (trace.Charging)
+                {
+                    float progress = Mathf.Clamp01(1f - fraction);
+                    trace.Line.widthMultiplier = Mathf.Lerp(trace.Width * .45f, trace.Width, progress);
+                    for (int i = 0; i < trace.ChargeOutline.Length; i++)
+                        trace.Line.SetPosition(i, Vector3.Lerp(trace.ChargeOrigin, trace.ChargeOutline[i], .15f + .85f * progress));
+                }
+                else if (!trace.Steady)
                     trace.Line.widthMultiplier = Mathf.Lerp(.012f, trace.Width, fraction);
             }
         }
 
-        public void MeleeWarning(Vector3 origin, Vector3 forward, float range, float duration)
+        public void CancelWarning(Transform owner)
+        {
+            foreach (var trace in traces)
+                if (trace.Owner == owner)
+                    trace.Line.enabled = false;
+        }
+
+        public void MeleeWarning(Vector3 origin, Vector3 forward, float range, float duration, Transform owner)
         {
             var center = origin + Vector3.up * .09f;
-            var line = BeginTrace(danger, duration, .10f, 19);
+            var line = BeginTrace(danger, duration, .10f, 19, owner);
             line.SetPosition(0, center);
             for (int i = 0; i <= 16; i++)
             {
@@ -79,29 +97,63 @@ namespace DarkRealms
         public void Channel(Vector3 center, float radius, float duration) =>
             Draw(center + Vector3.up * .11f, radius, Vector3.forward, 360f, veil, duration, .065f);
 
-        public void BossMark(BossMove move, Vector3 origin, Vector3 forward, float duration, bool struck)
+        public void ArrowWarning(Transform owner, Vector3 origin, Vector3 forward, float range, float width, float duration) =>
+            Lane(origin + Vector3.up * .11f, forward, range, width, danger, duration, .085f, owner);
+
+        public void Arrow(Vector3 origin, Vector3 forward, float range, LayerMask obstacles)
+        {
+            var start = origin + Vector3.up * .95f;
+            float length = Physics.Raycast(start, forward, out var hit, range, obstacles, QueryTriggerInteraction.Ignore)
+                ? hit.distance : range;
+            var line = BeginTrace(steel, .17f, .09f, 2);
+            line.SetPosition(0, start);
+            line.SetPosition(1, start + forward * length);
+            speaker.PlayOneShot(blade, .24f);
+        }
+
+        public void BossMark(BossMove move, Vector3 origin, Vector3 forward, float duration, bool struck, Transform owner = null)
         {
             origin += Vector3.up * .16f;
             var material = struck ? impact : danger;
-            float width = struck ? .22f : .11f;
+            float width = struck ? .24f : .17f;
+            LineRenderer outline;
             if (move.Shape == BossShape.Lane)
             {
-                var line = BeginTrace(material, duration, width, 5);
-                var side = Vector3.Cross(Vector3.up, forward) * move.Size;
-                var end = origin + forward * move.Reach;
-                line.SetPosition(0, origin - side);
-                line.SetPosition(1, end - side);
-                line.SetPosition(2, end + side);
-                line.SetPosition(3, origin + side);
-                line.SetPosition(4, origin - side);
+                outline = Lane(origin, forward, move.Reach, move.Size, material, duration, width, owner);
             }
             else
             {
-                Draw(origin, move.Size, Vector3.forward, 360f, material, duration, width);
-                Draw(origin, move.Size * .84f, Vector3.forward, 360f, material, duration, width * .62f);
+                outline = Draw(origin, move.Size, Vector3.forward, 360f, material, duration, width, owner);
             }
             if (struck)
                 speaker.PlayOneShot(arcane, .58f);
+            else if (outline)
+            {
+                traces.Find(entry => entry.Line == outline).Steady = true;
+                var line = BeginTrace(steel, duration, width * .72f, outline.positionCount, owner);
+                var trace = traces.Find(entry => entry.Line == line);
+                trace.Charging = true;
+                trace.ChargeOrigin = origin;
+                trace.ChargeOutline = new Vector3[outline.positionCount];
+                outline.GetPositions(trace.ChargeOutline);
+                for (int i = 0; i < trace.ChargeOutline.Length; i++)
+                    line.SetPosition(i, Vector3.Lerp(origin, trace.ChargeOutline[i], .15f));
+                speaker.PlayOneShot(blow, .32f);
+            }
+        }
+
+        private LineRenderer Lane(Vector3 origin, Vector3 forward, float length, float halfWidth,
+            Material material, float duration, float width, Transform owner)
+        {
+            var line = BeginTrace(material, duration, width, 5, owner);
+            var side = Vector3.Cross(Vector3.up, forward) * halfWidth;
+            var end = origin + forward * length;
+            line.SetPosition(0, origin - side);
+            line.SetPosition(1, end - side);
+            line.SetPosition(2, end + side);
+            line.SetPosition(3, origin + side);
+            line.SetPosition(4, origin - side);
+            return line;
         }
 
         public void Swing(Vector3 position, Vector3 facing, float radius, bool hero, bool finisher = false)
@@ -217,20 +269,21 @@ namespace DarkRealms
             Cleared?.Invoke();
         }
 
-        private void Draw(Vector3 center, float radius, Vector3 direction, float arc, Material material,
-            float duration, float width)
+        private LineRenderer Draw(Vector3 center, float radius, Vector3 direction, float arc, Material material,
+            float duration, float width, Transform owner = null)
         {
             if (duration <= 0f)
-                return;
-            var path = BeginTrace(material, duration, width, arc >= 360f ? 37 : 15);
+                return null;
+            var path = BeginTrace(material, duration, width, arc >= 360f ? 37 : 15, owner);
             for (int i = 0; i < path.positionCount; i++)
             {
                 float angle = arc * (i / (path.positionCount - 1f) - .5f);
                 path.SetPosition(i, center + Quaternion.AngleAxis(angle, Vector3.up) * direction * radius);
             }
+            return path;
         }
 
-        private LineRenderer BeginTrace(Material material, float duration, float width, int positions)
+        private LineRenderer BeginTrace(Material material, float duration, float width, int positions, Transform owner = null)
         {
             var trace = traces.Find(entry => !entry.Line.enabled);
             if (trace == null)
@@ -251,6 +304,10 @@ namespace DarkRealms
             trace.Duration = duration;
             trace.Ends = Time.time + duration;
             trace.Width = width;
+            trace.Owner = owner;
+            trace.Charging = false;
+            trace.Steady = false;
+            trace.ChargeOutline = null;
             return path;
         }
 
