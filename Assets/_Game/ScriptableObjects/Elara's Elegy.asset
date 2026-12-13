@@ -20,6 +20,7 @@ MonoBehaviour:
     Damage: 17
     Health: 12
     Armor: 0
+    LifeRegeneration: 0.4
   <Material>k__BackingField: {fileID: 2100000, guid: 6cece78d39057a6489efcf21f7412e3e, type: 2}
   <VisualScale>k__BackingField: {x: 1.7, y: 1.4, z: 1.16}
   <Model>k__BackingField: {fileID: 2957569327581322970, guid: 2e4209a149e49aa4f86afebdeab30df6, type: 3}

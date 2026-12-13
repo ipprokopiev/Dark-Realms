@@ -318,6 +318,31 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator HeroRegeneratesOnlyAfterLeavingCombat()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var enemy = WestGuardian();
+            var agent = enemy.GetComponent<NavMeshAgent>();
+            var vitals = combat.Vitals;
+            var rules = player.GetComponent<HeroProgression>().Rules;
+            Assert.That(vitals.LifeRegeneration, Is.EqualTo(1f).Within(.001f));
+
+            yield return WarpToCourtyard();
+            agent.isStopped = true;
+            Assert.That(vitals.TakeDamage(12), Is.True);
+            int wounded = vitals.Health;
+            vitals.Protect(rules.LifeRegenerationDelay + 3f);
+            yield return new WaitForSeconds(rules.LifeRegenerationDelay + 1.1f);
+            Assert.That(vitals.Health, Is.EqualTo(wounded), "A pursuing guard should prevent recovery.");
+
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            yield return new WaitForSeconds(rules.LifeRegenerationDelay - .2f);
+            Assert.That(vitals.Health, Is.EqualTo(wounded));
+            yield return Until(() => vitals.Health > wounded);
+            Assert.That(vitals.Health, Is.EqualTo(wounded + 1));
+        }
+
+        [UnityTest]
         public IEnumerator RewardsGrantOneLevelAndCharacterSheetSpendsItsPoints()
         {
             var progression = player.GetComponent<HeroProgression>();
@@ -338,6 +363,7 @@ namespace DarkRealms.Tests
             Assert.That(hud.Q<Label>("character-heading").text, Does.Contain("Level 2"));
             int baseDamage = stats.MeleeDamage;
             int baseHealth = combat.Vitals.MaxHealth;
+            float baseRecovery = combat.Vitals.LifeRegeneration;
             int baseSkill = stats.SkillDamage;
             Submit(hud.Q<Button>("spend-Strength"));
             Submit(hud.Q<Button>("spend-Vitality"));
@@ -348,6 +374,8 @@ namespace DarkRealms.Tests
             Assert.That(progression.VeilBurstRank, Is.EqualTo(2));
             Assert.That(stats.MeleeDamage, Is.EqualTo(baseDamage + progression.Rules.DamagePerStrength));
             Assert.That(combat.Vitals.MaxHealth, Is.EqualTo(baseHealth + progression.Rules.HealthPerVitality));
+            Assert.That(combat.Vitals.LifeRegeneration, Is.EqualTo(baseRecovery + .15f).Within(.001f));
+            Assert.That(hud.Q<Label>("character-summary").text, Does.Contain("Life regen"));
             Assert.That(stats.SkillDamage, Is.EqualTo(baseSkill + progression.Rules.DamagePerSkillRank));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
@@ -533,18 +561,22 @@ namespace DarkRealms.Tests
             var starter = player.GetComponentsInChildren<MeshRenderer>().Single(renderer => renderer.name == "Breastplate");
 
             Assert.That(inventory.Store(coat) && inventory.Store(plate), Is.True);
+            float baseRecovery = combat.Vitals.LifeRegeneration;
             Assert.That(inventory.Equip(coat), Is.True);
+            Assert.That(combat.Vitals.LifeRegeneration, Is.EqualTo(baseRecovery + .6f).Within(.001f));
             Assert.That(starter.enabled, Is.False);
             var coatModel = player.GetComponentInChildren<EquipmentModel>();
             var coatMesh = coatModel.GetComponentInChildren<MeshFilter>().sharedMesh;
             Assert.That(coatModel.name, Is.EqualTo("Scale Coat"));
 
             Assert.That(inventory.Equip(plate), Is.True);
+            Assert.That(combat.Vitals.LifeRegeneration, Is.EqualTo(baseRecovery + .9f).Within(.001f));
             Assert.That(coatModel.gameObject.activeInHierarchy, Is.False);
             var plateModel = player.GetComponentInChildren<EquipmentModel>();
             Assert.That(plateModel.name, Is.EqualTo("Crypt Ward Plate"));
             Assert.That(plateModel.GetComponentInChildren<MeshFilter>().sharedMesh, Is.Not.SameAs(coatMesh));
             Assert.That(inventory.Unequip(EquipmentSlot.Armor), Is.True);
+            Assert.That(combat.Vitals.LifeRegeneration, Is.EqualTo(baseRecovery).Within(.001f));
             Assert.That(starter.enabled, Is.True);
             Assert.That(player.GetComponentInChildren<EquipmentModel>(), Is.Null);
             yield return null;

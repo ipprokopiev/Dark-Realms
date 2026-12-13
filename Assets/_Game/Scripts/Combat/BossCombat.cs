@@ -88,6 +88,7 @@ namespace DarkRealms
                 ready = Time.time + 1.05f;
             }
 
+            hero.MarkCombatActivity();
             if (windingUp)
             {
                 if (Time.time >= due)

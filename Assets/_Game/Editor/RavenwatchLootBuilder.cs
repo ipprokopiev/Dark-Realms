@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -28,6 +29,7 @@ namespace DarkRealms.Editor
             var supplies = GenerateExpeditionItems();
             catalog = new[] { blade, cleaver, coat, plate, royal }.Concat(supplies).ToArray();
             AssignEquipmentModels(catalog);
+            ApplyLifeRegeneration(catalog);
 
             var weapons = CreateLootTable("Crypt Weapons", 10, 52, blade);
             var armor = CreateLootTable("Crypt Armor", 12, 55, coat);
@@ -91,6 +93,45 @@ namespace DarkRealms.Editor
             return item;
         }
 
+        public static void UpdateRecoveryItems()
+        {
+            EditorSceneManager.OpenScene(ScenePath);
+            ApplyLifeRegeneration(ReadSceneCatalog());
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void ApplyLifeRegeneration(ItemDefinition[] catalog)
+        {
+            foreach (var item in catalog)
+            {
+                var data = new SerializedObject(item);
+                var bonus = Field(data, nameof(ItemDefinition.BaseBonuses)).FindPropertyRelative(nameof(ItemBonuses.LifeRegeneration));
+                bonus.floatValue = RecoveryBonus(item.Id);
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private static float RecoveryBonus(string id)
+        {
+            switch (id)
+            {
+                case "valenor_scale_coat": return .6f;
+                case "crypt_ward_plate": return .9f;
+                case "elara_elegy": return .4f;
+            }
+            var parts = id.Split('_');
+            if (parts.Length != 3 || parts[0] != "expedition" ||
+                !int.TryParse(parts[1], out int family) || !int.TryParse(parts[2], out int tier))
+                return 0f;
+            return family switch
+            {
+                5 => .2f + .05f * tier,               // Ritual daggers
+                10 or 15 => .3f + .1f * tier,         // Coats and hauberks
+                16 or 18 => .4f + .15f * tier,        // Scale vests and pilgrim mantles
+                _ => 0f
+            };
+        }
+
         private static void SetItem(ItemDefinition item, string id, string name, EquipmentSlot slot, Vector2Int size,
             ItemBonuses bonuses, Material material, Vector3 scale)
         {
@@ -103,6 +144,7 @@ namespace DarkRealms.Editor
             stats.FindPropertyRelative(nameof(ItemBonuses.Damage)).intValue = bonuses.Damage;
             stats.FindPropertyRelative(nameof(ItemBonuses.Health)).intValue = bonuses.Health;
             stats.FindPropertyRelative(nameof(ItemBonuses.Armor)).intValue = bonuses.Armor;
+            stats.FindPropertyRelative(nameof(ItemBonuses.LifeRegeneration)).floatValue = bonuses.LifeRegeneration;
             Field(data, nameof(ItemDefinition.Material)).objectReferenceValue = material;
             Field(data, nameof(ItemDefinition.VisualScale)).vector3Value = scale;
             data.ApplyModifiedPropertiesWithoutUndo();

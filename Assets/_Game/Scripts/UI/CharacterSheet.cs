@@ -217,7 +217,8 @@ namespace DarkRealms
         {
             heading.text = $"{ClassSkills.Name(progression.Class)}  /  Level {progression.Level}";
             summary.text = $"Life {vitals.MaxHealth}  ·  Mana {vitals.MaxMana}  ·  Armor {stats.Armor}\n" +
-                $"Attack {stats.MeleeDamage} damage  ·  Veil Burst {stats.SkillDamage} damage";
+                $"Attack {stats.MeleeDamage} damage  ·  Veil Burst {stats.SkillDamage} damage\n" +
+                $"Life regen {vitals.LifeRegeneration:0.##}/s outside combat";
             attributePoints.text = $"Attributes  ·  {progression.AttributePoints} points";
             skillPoints.text = $"Skill  ·  {progression.SkillPoints} points";
 
@@ -471,13 +472,15 @@ namespace DarkRealms
 
         private static string DescribeBonuses(EquipmentSlot slot, ItemBonuses bonus)
         {
-            var values = new List<string>(3);
+            var values = new List<string>(4);
             if (slot == EquipmentSlot.Weapon || bonus.Damage != 0)
                 values.Add($"Damage {Delta(bonus.Damage)}");
             if (slot == EquipmentSlot.Armor || bonus.Armor != 0)
                 values.Add($"Armor {Delta(bonus.Armor)}");
             if (bonus.Health != 0)
                 values.Add($"Life {Delta(bonus.Health)}");
+            if (Mathf.Abs(bonus.LifeRegeneration) >= .005f)
+                values.Add($"Regen {bonus.LifeRegeneration:+0.##;-0.##}/s");
             return string.Join("  ·  ", values);
         }
 
@@ -490,18 +493,24 @@ namespace DarkRealms
             var candidate = item.Bonuses;
             var baseline = equipped?.Bonuses ?? default;
             string reference = equipped == null ? "starter gear" : "equipped";
-            var changes = new List<string>(3);
+            var changes = new List<string>(4);
             if (candidate.Damage != baseline.Damage)
                 changes.Add(ColoredChange("Damage", candidate.Damage - baseline.Damage));
             if (candidate.Armor != baseline.Armor)
                 changes.Add(ColoredChange("Armor", candidate.Armor - baseline.Armor));
             if (candidate.Health != baseline.Health)
                 changes.Add(ColoredChange("Life", candidate.Health - baseline.Health));
+            float recoveryChange = candidate.LifeRegeneration - baseline.LifeRegeneration;
+            if (Mathf.Abs(recoveryChange) >= .005f)
+                changes.Add(ColoredChange($"Regen {recoveryChange:+0.##;-0.##}/s", recoveryChange > 0f));
             return changes.Count == 0 ? $"Same stats as {reference}" : $"vs. {reference}  ·  {string.Join("  /  ", changes)}";
         }
 
         private static string ColoredChange(string stat, int change) =>
-            $"<color={(change > 0 ? "#9de0a7" : "#ff9b94")}>{stat} {Delta(change)}</color>";
+            ColoredChange($"{stat} {Delta(change)}", change > 0);
+
+        private static string ColoredChange(string text, bool gain) =>
+            $"<color={(gain ? "#9de0a7" : "#ff9b94")}>{text}</color>";
 
         private static string Delta(int number) => number > 0 ? $"+{number}" : number.ToString();
 

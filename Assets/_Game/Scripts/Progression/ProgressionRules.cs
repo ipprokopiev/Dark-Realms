@@ -12,6 +12,9 @@ namespace DarkRealms
         [field: SerializeField, Min(1)] public int SkillPointsPerLevel { get; private set; } = 1;
         [field: SerializeField, Min(1)] public int MaxVeilBurstRank { get; private set; } = 5;
         [field: SerializeField, Min(1)] public int HealthPerVitality { get; private set; } = 5;
+        [field: SerializeField, Min(0f)] public float BaseLifeRegeneration { get; private set; } = 1f;
+        [field: SerializeField, Min(0f)] public float LifeRegenerationPerVitality { get; private set; } = .15f;
+        [field: SerializeField, Min(0f)] public float LifeRegenerationDelay { get; private set; } = 5f;
         [field: SerializeField, Min(1)] public int ManaPerIntelligence { get; private set; } = 3;
         [field: SerializeField, Min(1)] public int DamagePerStrength { get; private set; } = 2;
         [field: SerializeField, Min(1)] public int DamagePerSkillRank { get; private set; } = 8;

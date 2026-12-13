@@ -10,12 +10,14 @@ namespace DarkRealms
     public struct ItemBonuses
     {
         public int Damage, Health, Armor;
+        public float LifeRegeneration;
 
         public static ItemBonuses operator +(ItemBonuses a, ItemBonuses b) => new()
         {
             Damage = a.Damage + b.Damage,
             Health = a.Health + b.Health,
-            Armor = a.Armor + b.Armor
+            Armor = a.Armor + b.Armor,
+            LifeRegeneration = a.LifeRegeneration + b.LifeRegeneration
         };
     }
 

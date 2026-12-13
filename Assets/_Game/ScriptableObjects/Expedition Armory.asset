@@ -20,6 +20,7 @@ MonoBehaviour:
     Damage: 0
     Health: 22
     Armor: 5
+    LifeRegeneration: 0.70000005
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 6118891907667461006, guid: c381a4aade695434fbf3979c0a0b3d6b, type: 3}
@@ -44,6 +45,7 @@ MonoBehaviour:
     Damage: 0
     Health: 12
     Armor: 4
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 5281420986750804168, guid: 2eea6b947042a4f47b5ac7ed6bc2f7d2, type: 3}
@@ -68,6 +70,7 @@ MonoBehaviour:
     Damage: 0
     Health: 14
     Armor: 3
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 8880913071469677048, guid: 94819f876044b3049aa3700bfb6fb396, type: 3}
@@ -92,6 +95,7 @@ MonoBehaviour:
     Damage: 9
     Health: 2
     Armor: 0
+    LifeRegeneration: 0.3
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 4344668380259629354, guid: c37189291fb02eb4b91a9c847caf06b4, type: 3}
@@ -116,6 +120,7 @@ MonoBehaviour:
     Damage: 7
     Health: 1
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 3294111619457880074, guid: 347a14be646203a4aa5f0e34a894a797, type: 3}
@@ -140,6 +145,7 @@ MonoBehaviour:
     Damage: 11
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 338200098615000883, guid: b7161cdea6eb0384baf8296d20949e54, type: 3}
@@ -164,6 +170,7 @@ MonoBehaviour:
     Damage: 0
     Health: 20
     Armor: 4
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 1617351657322552949, guid: f781f1af8fe1c62459fb3ce9d5d4a190, type: 3}
@@ -188,6 +195,7 @@ MonoBehaviour:
     Damage: 0
     Health: 22
     Armor: 4
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 4514706404637530552, guid: f431881fe24694049aeaa6979641edb4, type: 3}
@@ -212,6 +220,7 @@ MonoBehaviour:
     Damage: 15
     Health: 3
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 5718427710856111420, guid: 2cf2821df7738584abbe60c7b7895ba9, type: 3}
@@ -236,6 +245,7 @@ MonoBehaviour:
     Damage: 12
     Health: 3
     Armor: 0
+    LifeRegeneration: 0.35
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 4344668380259629354, guid: c37189291fb02eb4b91a9c847caf06b4, type: 3}
@@ -260,6 +270,7 @@ MonoBehaviour:
     Damage: 12
     Health: 2
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 5718427710856111420, guid: 2cf2821df7738584abbe60c7b7895ba9, type: 3}
@@ -284,6 +295,7 @@ MonoBehaviour:
     Damage: 4
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 7378101483162705864, guid: b13be67f3f9e08c4198c813dca973ac3, type: 3}
@@ -308,6 +320,7 @@ MonoBehaviour:
     Damage: 13
     Health: 3
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 3294111619457880074, guid: 347a14be646203a4aa5f0e34a894a797, type: 3}
@@ -332,6 +345,7 @@ MonoBehaviour:
     Damage: 0
     Health: 26
     Armor: 5
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 4514706404637530552, guid: f431881fe24694049aeaa6979641edb4, type: 3}
@@ -356,6 +370,7 @@ MonoBehaviour:
     Damage: 0
     Health: 20
     Armor: 6
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 5281420986750804168, guid: 2eea6b947042a4f47b5ac7ed6bc2f7d2, type: 3}
@@ -380,6 +395,7 @@ MonoBehaviour:
     Damage: 0
     Health: 24
     Armor: 7
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 5281420986750804168, guid: 2eea6b947042a4f47b5ac7ed6bc2f7d2, type: 3}
@@ -404,6 +420,7 @@ MonoBehaviour:
     Damage: 0
     Health: 12
     Armor: 3
+    LifeRegeneration: 0.55
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 1354983026017442564, guid: f84f1c57552c3784fa1b768397b58a34, type: 3}
@@ -428,6 +445,7 @@ MonoBehaviour:
     Damage: 7
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 7378101483162705864, guid: b13be67f3f9e08c4198c813dca973ac3, type: 3}
@@ -452,6 +470,7 @@ MonoBehaviour:
     Damage: 12
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 9042255715551385251, guid: ddefed8a636e2c4438d6aa5a8f395a0c, type: 3}
@@ -476,6 +495,7 @@ MonoBehaviour:
     Damage: 0
     Health: 24
     Armor: 5
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 1617351657322552949, guid: f781f1af8fe1c62459fb3ce9d5d4a190, type: 3}
@@ -500,6 +520,7 @@ MonoBehaviour:
     Damage: 7
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 3101225441232097692, guid: 9318b189aa03ad84c88a357b9263447c, type: 3}
@@ -524,6 +545,7 @@ MonoBehaviour:
     Damage: 18
     Health: 4
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 5718427710856111420, guid: 2cf2821df7738584abbe60c7b7895ba9, type: 3}
@@ -548,6 +570,7 @@ MonoBehaviour:
     Damage: 14
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 338200098615000883, guid: b7161cdea6eb0384baf8296d20949e54, type: 3}
@@ -572,6 +595,7 @@ MonoBehaviour:
     Damage: 3
     Health: 0
     Armor: 0
+    LifeRegeneration: 0.2
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 4344668380259629354, guid: c37189291fb02eb4b91a9c847caf06b4, type: 3}
@@ -596,6 +620,7 @@ MonoBehaviour:
     Damage: 13
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 7378101483162705864, guid: b13be67f3f9e08c4198c813dca973ac3, type: 3}
@@ -620,6 +645,7 @@ MonoBehaviour:
     Damage: 0
     Health: 20
     Armor: 5
+    LifeRegeneration: 0.85
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 1354983026017442564, guid: f84f1c57552c3784fa1b768397b58a34, type: 3}
@@ -644,6 +670,7 @@ MonoBehaviour:
     Damage: 5
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 8940084722836812109, guid: 64b0e670cc8a5a743b531c80545cbb04, type: 3}
@@ -668,6 +695,7 @@ MonoBehaviour:
     Damage: 0
     Health: 20
     Armor: 3
+    LifeRegeneration: 0.70000005
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 5415249021157045449, guid: e939a13f65d15724e8786b07d21a92ad, type: 3}
@@ -692,6 +720,7 @@ MonoBehaviour:
     Damage: 0
     Health: 18
     Armor: 4
+    LifeRegeneration: 0.6
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 6118891907667461006, guid: c381a4aade695434fbf3979c0a0b3d6b, type: 3}
@@ -716,6 +745,7 @@ MonoBehaviour:
     Damage: 0
     Health: 8
     Armor: 2
+    LifeRegeneration: 0.4
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 1354983026017442564, guid: f84f1c57552c3784fa1b768397b58a34, type: 3}
@@ -740,6 +770,7 @@ MonoBehaviour:
     Damage: 0
     Health: 18
     Armor: 3
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 4514706404637530552, guid: f431881fe24694049aeaa6979641edb4, type: 3}
@@ -764,6 +795,7 @@ MonoBehaviour:
     Damage: 7
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 5903265313511561515, guid: c7b1402184010274bac5e3c3acabb111, type: 3}
@@ -788,6 +820,7 @@ MonoBehaviour:
     Damage: 19
     Health: 4
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 5903265313511561515, guid: c7b1402184010274bac5e3c3acabb111, type: 3}
@@ -812,6 +845,7 @@ MonoBehaviour:
     Damage: 0
     Health: 12
     Armor: 1
+    LifeRegeneration: 0.4
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 5415249021157045449, guid: e939a13f65d15724e8786b07d21a92ad, type: 3}
@@ -836,6 +870,7 @@ MonoBehaviour:
     Damage: 15
     Health: 4
     Armor: 0
+    LifeRegeneration: 0.4
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 4344668380259629354, guid: c37189291fb02eb4b91a9c847caf06b4, type: 3}
@@ -860,6 +895,7 @@ MonoBehaviour:
     Damage: 10
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 3101225441232097692, guid: 9318b189aa03ad84c88a357b9263447c, type: 3}
@@ -884,6 +920,7 @@ MonoBehaviour:
     Damage: 15
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 9042255715551385251, guid: ddefed8a636e2c4438d6aa5a8f395a0c, type: 3}
@@ -908,6 +945,7 @@ MonoBehaviour:
     Damage: 0
     Health: 28
     Armor: 6
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 1617351657322552949, guid: f781f1af8fe1c62459fb3ce9d5d4a190, type: 3}
@@ -932,6 +970,7 @@ MonoBehaviour:
     Damage: 0
     Health: 16
     Armor: 4
+    LifeRegeneration: 0.70000005
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 1354983026017442564, guid: f84f1c57552c3784fa1b768397b58a34, type: 3}
@@ -1064,6 +1103,7 @@ MonoBehaviour:
     Damage: 0
     Health: 14
     Armor: 3
+    LifeRegeneration: 0.5
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 6118891907667461006, guid: c381a4aade695434fbf3979c0a0b3d6b, type: 3}
@@ -1088,6 +1128,7 @@ MonoBehaviour:
     Damage: 0
     Health: 16
     Armor: 5
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 5281420986750804168, guid: 2eea6b947042a4f47b5ac7ed6bc2f7d2, type: 3}
@@ -1112,6 +1153,7 @@ MonoBehaviour:
     Damage: 0
     Health: 24
     Armor: 6
+    LifeRegeneration: 1
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 1354983026017442564, guid: f84f1c57552c3784fa1b768397b58a34, type: 3}
@@ -1136,6 +1178,7 @@ MonoBehaviour:
     Damage: 8
     Health: 1
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 8940084722836812109, guid: 64b0e670cc8a5a743b531c80545cbb04, type: 3}
@@ -1160,6 +1203,7 @@ MonoBehaviour:
     Damage: 6
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 5718427710856111420, guid: 2cf2821df7738584abbe60c7b7895ba9, type: 3}
@@ -1184,6 +1228,7 @@ MonoBehaviour:
     Damage: 0
     Health: 12
     Armor: 2
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 1617351657322552949, guid: f781f1af8fe1c62459fb3ce9d5d4a190, type: 3}
@@ -1208,6 +1253,7 @@ MonoBehaviour:
     Damage: 16
     Health: 3
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 5903265313511561515, guid: c7b1402184010274bac5e3c3acabb111, type: 3}
@@ -1232,6 +1278,7 @@ MonoBehaviour:
     Damage: 0
     Health: 10
     Armor: 3
+    LifeRegeneration: 0.4
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 1582656818569165508, guid: 38be499f768d9664c87695fc6f9509ff, type: 3}
@@ -1256,6 +1303,7 @@ MonoBehaviour:
     Damage: 0
     Health: 6
     Armor: 1
+    LifeRegeneration: 0.3
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 6118891907667461006, guid: c381a4aade695434fbf3979c0a0b3d6b, type: 3}
@@ -1280,6 +1328,7 @@ MonoBehaviour:
     Damage: 0
     Health: 16
     Armor: 2
+    LifeRegeneration: 0.55
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 5415249021157045449, guid: e939a13f65d15724e8786b07d21a92ad, type: 3}
@@ -1304,6 +1353,7 @@ MonoBehaviour:
     Damage: 16
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 7378101483162705864, guid: b13be67f3f9e08c4198c813dca973ac3, type: 3}
@@ -1328,6 +1378,7 @@ MonoBehaviour:
     Damage: 0
     Health: 10
     Armor: 1
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 4514706404637530552, guid: f431881fe24694049aeaa6979641edb4, type: 3}
@@ -1352,6 +1403,7 @@ MonoBehaviour:
     Damage: 0
     Health: 26
     Armor: 6
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 8880913071469677048, guid: 94819f876044b3049aa3700bfb6fb396, type: 3}
@@ -1376,6 +1428,7 @@ MonoBehaviour:
     Damage: 3
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 4368983565358143428, guid: 81f6067aa1ed7324f9b09ff44f3d444f, type: 3}
@@ -1400,6 +1453,7 @@ MonoBehaviour:
     Damage: 19
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 3101225441232097692, guid: 9318b189aa03ad84c88a357b9263447c, type: 3}
@@ -1424,6 +1478,7 @@ MonoBehaviour:
     Damage: 0
     Health: 14
     Armor: 4
+    LifeRegeneration: 0.5
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 1582656818569165508, guid: 38be499f768d9664c87695fc6f9509ff, type: 3}
@@ -1448,6 +1503,7 @@ MonoBehaviour:
     Damage: 9
     Health: 1
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 5718427710856111420, guid: 2cf2821df7738584abbe60c7b7895ba9, type: 3}
@@ -1472,6 +1528,7 @@ MonoBehaviour:
     Damage: 17
     Health: 4
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 8940084722836812109, guid: 64b0e670cc8a5a743b531c80545cbb04, type: 3}
@@ -1496,6 +1553,7 @@ MonoBehaviour:
     Damage: 0
     Health: 26
     Armor: 7
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 1668096921732561935, guid: e7a976b03df22984d808208318e89aa9, type: 3}
@@ -1520,6 +1578,7 @@ MonoBehaviour:
     Damage: 8
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 338200098615000883, guid: b7161cdea6eb0384baf8296d20949e54, type: 3}
@@ -1544,6 +1603,7 @@ MonoBehaviour:
     Damage: 0
     Health: 22
     Armor: 5
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 8880913071469677048, guid: 94819f876044b3049aa3700bfb6fb396, type: 3}
@@ -1568,6 +1628,7 @@ MonoBehaviour:
     Damage: 15
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 4368983565358143428, guid: 81f6067aa1ed7324f9b09ff44f3d444f, type: 3}
@@ -1592,6 +1653,7 @@ MonoBehaviour:
     Damage: 0
     Health: 24
     Armor: 4
+    LifeRegeneration: 0.85
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 5415249021157045449, guid: e939a13f65d15724e8786b07d21a92ad, type: 3}
@@ -1616,6 +1678,7 @@ MonoBehaviour:
     Damage: 0
     Health: 16
     Armor: 3
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 1617351657322552949, guid: f781f1af8fe1c62459fb3ce9d5d4a190, type: 3}
@@ -1640,6 +1703,7 @@ MonoBehaviour:
     Damage: 9
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 9042255715551385251, guid: ddefed8a636e2c4438d6aa5a8f395a0c, type: 3}
@@ -1664,6 +1728,7 @@ MonoBehaviour:
     Damage: 16
     Health: 4
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 3294111619457880074, guid: 347a14be646203a4aa5f0e34a894a797, type: 3}
@@ -1688,6 +1753,7 @@ MonoBehaviour:
     Damage: 12
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 4368983565358143428, guid: 81f6067aa1ed7324f9b09ff44f3d444f, type: 3}
@@ -1712,6 +1778,7 @@ MonoBehaviour:
     Damage: 5
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 338200098615000883, guid: b7161cdea6eb0384baf8296d20949e54, type: 3}
@@ -1736,6 +1803,7 @@ MonoBehaviour:
     Damage: 9
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 4368983565358143428, guid: 81f6067aa1ed7324f9b09ff44f3d444f, type: 3}
@@ -1760,6 +1828,7 @@ MonoBehaviour:
     Damage: 0
     Health: 8
     Armor: 3
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 5281420986750804168, guid: 2eea6b947042a4f47b5ac7ed6bc2f7d2, type: 3}
@@ -1784,6 +1853,7 @@ MonoBehaviour:
     Damage: 0
     Health: 18
     Armor: 5
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 1668096921732561935, guid: e7a976b03df22984d808208318e89aa9, type: 3}
@@ -1808,6 +1878,7 @@ MonoBehaviour:
     Damage: 0
     Health: 18
     Armor: 4
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 8880913071469677048, guid: 94819f876044b3049aa3700bfb6fb396, type: 3}
@@ -1832,6 +1903,7 @@ MonoBehaviour:
     Damage: 0
     Health: 14
     Armor: 4
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 1668096921732561935, guid: e7a976b03df22984d808208318e89aa9, type: 3}
@@ -1856,6 +1928,7 @@ MonoBehaviour:
     Damage: 13
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 3101225441232097692, guid: 9318b189aa03ad84c88a357b9263447c, type: 3}
@@ -1880,6 +1953,7 @@ MonoBehaviour:
     Damage: 0
     Health: 6
     Armor: 2
+    LifeRegeneration: 0.3
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 1582656818569165508, guid: 38be499f768d9664c87695fc6f9509ff, type: 3}
@@ -1904,6 +1978,7 @@ MonoBehaviour:
     Damage: 4
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 3294111619457880074, guid: 347a14be646203a4aa5f0e34a894a797, type: 3}
@@ -1928,6 +2003,7 @@ MonoBehaviour:
     Damage: 11
     Health: 2
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 8940084722836812109, guid: 64b0e670cc8a5a743b531c80545cbb04, type: 3}
@@ -1952,6 +2028,7 @@ MonoBehaviour:
     Damage: 6
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 4368983565358143428, guid: 81f6067aa1ed7324f9b09ff44f3d444f, type: 3}
@@ -1976,6 +2053,7 @@ MonoBehaviour:
     Damage: 0
     Health: 18
     Armor: 5
+    LifeRegeneration: 0.6
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 1582656818569165508, guid: 38be499f768d9664c87695fc6f9509ff, type: 3}
@@ -2000,6 +2078,7 @@ MonoBehaviour:
     Damage: 13
     Health: 2
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 5903265313511561515, guid: c7b1402184010274bac5e3c3acabb111, type: 3}
@@ -2024,6 +2103,7 @@ MonoBehaviour:
     Damage: 0
     Health: 10
     Armor: 3
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 1668096921732561935, guid: e7a976b03df22984d808208318e89aa9, type: 3}
@@ -2048,6 +2128,7 @@ MonoBehaviour:
     Damage: 0
     Health: 22
     Armor: 6
+    LifeRegeneration: 0.70000005
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 1582656818569165508, guid: 38be499f768d9664c87695fc6f9509ff, type: 3}
@@ -2072,6 +2153,7 @@ MonoBehaviour:
     Damage: 0
     Health: 30
     Armor: 7
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 8880913071469677048, guid: 94819f876044b3049aa3700bfb6fb396, type: 3}
@@ -2096,6 +2178,7 @@ MonoBehaviour:
     Damage: 0
     Health: 10
     Armor: 2
+    LifeRegeneration: 0.4
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 6118891907667461006, guid: c381a4aade695434fbf3979c0a0b3d6b, type: 3}
@@ -2120,6 +2203,7 @@ MonoBehaviour:
     Damage: 6
     Health: 1
     Armor: 0
+    LifeRegeneration: 0.25
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 4344668380259629354, guid: c37189291fb02eb4b91a9c847caf06b4, type: 3}
@@ -2144,6 +2228,7 @@ MonoBehaviour:
     Damage: 14
     Health: 3
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 8940084722836812109, guid: 64b0e670cc8a5a743b531c80545cbb04, type: 3}
@@ -2168,6 +2253,7 @@ MonoBehaviour:
     Damage: 10
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 7378101483162705864, guid: b13be67f3f9e08c4198c813dca973ac3, type: 3}
@@ -2192,6 +2278,7 @@ MonoBehaviour:
     Damage: 17
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 338200098615000883, guid: b7161cdea6eb0384baf8296d20949e54, type: 3}
@@ -2216,6 +2303,7 @@ MonoBehaviour:
     Damage: 10
     Health: 1
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 5903265313511561515, guid: c7b1402184010274bac5e3c3acabb111, type: 3}
@@ -2240,6 +2328,7 @@ MonoBehaviour:
     Damage: 16
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.48, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 3101225441232097692, guid: 9318b189aa03ad84c88a357b9263447c, type: 3}
@@ -2264,6 +2353,7 @@ MonoBehaviour:
     Damage: 18
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 9042255715551385251, guid: ddefed8a636e2c4438d6aa5a8f395a0c, type: 3}
@@ -2288,6 +2378,7 @@ MonoBehaviour:
     Damage: 10
     Health: 2
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
   <VisualScale>k__BackingField: {x: 1.12, y: 1.0799999, z: 1.15}
   <Model>k__BackingField: {fileID: 3294111619457880074, guid: 347a14be646203a4aa5f0e34a894a797, type: 3}
@@ -2312,6 +2403,7 @@ MonoBehaviour:
     Damage: 6
     Health: 0
     Armor: 0
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 0.95, z: 1}
   <Model>k__BackingField: {fileID: 9042255715551385251, guid: ddefed8a636e2c4438d6aa5a8f395a0c, type: 3}
@@ -2336,6 +2428,7 @@ MonoBehaviour:
     Damage: 0
     Health: 22
     Armor: 6
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.145, z: 1.225}
   <Model>k__BackingField: {fileID: 1668096921732561935, guid: e7a976b03df22984d808208318e89aa9, type: 3}
@@ -2360,6 +2453,7 @@ MonoBehaviour:
     Damage: 0
     Health: 28
     Armor: 5
+    LifeRegeneration: 1
   <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
   <VisualScale>k__BackingField: {x: 1.36, y: 1.21, z: 1.3}
   <Model>k__BackingField: {fileID: 5415249021157045449, guid: e939a13f65d15724e8786b07d21a92ad, type: 3}
@@ -2384,6 +2478,7 @@ MonoBehaviour:
     Damage: 0
     Health: 14
     Armor: 2
+    LifeRegeneration: 0
   <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
   <VisualScale>k__BackingField: {x: 1.24, y: 1.015, z: 1.075}
   <Model>k__BackingField: {fileID: 4514706404637530552, guid: f431881fe24694049aeaa6979641edb4, type: 3}

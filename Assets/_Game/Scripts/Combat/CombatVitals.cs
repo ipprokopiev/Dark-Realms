@@ -12,9 +12,11 @@ namespace DarkRealms
         public bool IsAlive => Health > 0;
         public int MaxHealth => profile.Health + bonusHealth;
         public int MaxMana => profile.Mana + bonusMana;
+        public float LifeRegeneration { get; private set; }
         public event Action Died;
         private float recoverManaAt;
         private float invulnerableUntil;
+        private float lastCombatAt, lifeRecoveryDelay, fractionalLife;
         private int bonusHealth, bonusMana, armor;
 
         public void Configure(CombatProfile source) => profile = source;
@@ -25,6 +27,34 @@ namespace DarkRealms
         {
             if (IsAlive && Mana < MaxMana && Time.time >= recoverManaAt)
                 Mana = Mathf.Min(MaxMana, Mana + profile.ManaPerSecond * Time.deltaTime);
+        }
+
+        private void LateUpdate()
+        {
+            if (!IsAlive || LifeRegeneration <= 0f)
+                return;
+            if (Health >= MaxHealth)
+            {
+                fractionalLife = 0f;
+                return;
+            }
+
+            float eligibleTime = Mathf.Min(Time.deltaTime, Time.time - lastCombatAt - lifeRecoveryDelay);
+            if (eligibleTime <= 0f)
+                return;
+            fractionalLife += LifeRegeneration * eligibleTime;
+            int recovered = Mathf.FloorToInt(fractionalLife);
+            if (recovered > 0)
+            {
+                Heal(recovered);
+                fractionalLife -= recovered;
+            }
+        }
+
+        public void MarkCombatActivity()
+        {
+            lastCombatAt = Time.time;
+            fractionalLife = 0f;
         }
 
         public bool TrySpendMana(int amount)
@@ -41,7 +71,10 @@ namespace DarkRealms
         public bool TakeDamage(int amount, out int damage)
         {
             damage = 0;
-            if (!IsAlive || amount <= 0 || Time.time < invulnerableUntil)
+            if (!IsAlive || amount <= 0)
+                return false;
+            MarkCombatActivity();
+            if (Time.time < invulnerableUntil)
                 return false;
 
             damage = Mathf.Min(Health, amount - Mathf.Min(armor, amount / 2));
@@ -57,6 +90,8 @@ namespace DarkRealms
             Mana = MaxMana;
             recoverManaAt = 0f;
             invulnerableUntil = 0f;
+            lastCombatAt = float.NegativeInfinity;
+            fractionalLife = 0f;
         }
 
         public void Protect(float seconds) => invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
@@ -67,11 +102,13 @@ namespace DarkRealms
                 Health = Mathf.Min(MaxHealth, Health + amount);
         }
 
-        public void SetBonuses(int health, int mana, int damageReduction)
+        public void SetBonuses(int health, int mana, int damageReduction, float regeneration = 0f, float recoveryDelay = 0f)
         {
             bonusHealth = health;
             bonusMana = mana;
             armor = damageReduction;
+            LifeRegeneration = Mathf.Max(0f, regeneration);
+            lifeRecoveryDelay = Mathf.Max(0f, recoveryDelay);
             Health = Mathf.Min(Health, MaxHealth);
             Mana = Mathf.Min(Mana, MaxMana);
         }

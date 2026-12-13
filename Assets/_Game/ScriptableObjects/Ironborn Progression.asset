@@ -19,6 +19,9 @@ MonoBehaviour:
   <SkillPointsPerLevel>k__BackingField: 1
   <MaxVeilBurstRank>k__BackingField: 5
   <HealthPerVitality>k__BackingField: 5
+  <BaseLifeRegeneration>k__BackingField: 1
+  <LifeRegenerationPerVitality>k__BackingField: 0.15
+  <LifeRegenerationDelay>k__BackingField: 5
   <ManaPerIntelligence>k__BackingField: 3
   <DamagePerStrength>k__BackingField: 2
   <DamagePerSkillRank>k__BackingField: 8

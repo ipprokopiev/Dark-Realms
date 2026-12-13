@@ -36,16 +36,20 @@ namespace DarkRealms.Editor
         public static void UpdateEquipmentVisuals()
         {
             var scene = EditorSceneManager.OpenScene(ScenePath);
-            var world = UnityEngine.Object.FindAnyObjectByType<WorldJourney>();
-            var items = new SerializedObject(world).FindProperty("items");
-            var catalog = Enumerable.Range(0, items.arraySize)
-                .Select(index => (ItemDefinition)items.GetArrayElementAtIndex(index).objectReferenceValue).ToArray();
-            AssignEquipmentModels(catalog);
+            AssignEquipmentModels(ReadSceneCatalog());
             var hero = UnityEngine.Object.FindAnyObjectByType<GearAppearance>();
             ConfigureStarterArmor(hero, hero.transform.Find("Pose"));
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("The equipment scene could not be saved.");
+        }
+
+        private static ItemDefinition[] ReadSceneCatalog()
+        {
+            var world = UnityEngine.Object.FindAnyObjectByType<WorldJourney>();
+            var items = new SerializedObject(world).FindProperty("items");
+            return Enumerable.Range(0, items.arraySize)
+                .Select(index => (ItemDefinition)items.GetArrayElementAtIndex(index).objectReferenceValue).ToArray();
         }
 
         private static void ConfigureStarterArmor(GearAppearance gear, Transform rig)

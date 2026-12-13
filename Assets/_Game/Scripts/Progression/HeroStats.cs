@@ -41,7 +41,8 @@ namespace DarkRealms
             var gear = inventory.Bonuses;
             var profile = vitals.Profile;
             int intellect = progression.Attribute(HeroAttribute.Intelligence);
-            int health = gear.Health + progression.Attribute(HeroAttribute.Vitality) * rules.HealthPerVitality
+            int vitality = progression.Attribute(HeroAttribute.Vitality);
+            int health = gear.Health + vitality * rules.HealthPerVitality
                 - (progression.Class == HeroClass.Sorcerer ? 30 : progression.Class == HeroClass.Necromancer ? 15 : 0);
             int mana = intellect * rules.ManaPerIntelligence
                 + (progression.Class == HeroClass.Sorcerer ? 42 : progression.Class == HeroClass.Necromancer ? 27 : 0);
@@ -52,7 +53,8 @@ namespace DarkRealms
             SkillDamage = profile.Skill.Damage + intellect + (progression.VeilBurstRank - 1) * rules.DamagePerSkillRank;
             MeleeRecoveryFactor = Mathf.Max(.55f, 1f -
                 progression.Attribute(HeroAttribute.Dexterity) * rules.RecoveryPerDexterity);
-            vitals.SetBonuses(health, mana, gear.Armor);
+            float regeneration = rules.BaseLifeRegeneration + vitality * rules.LifeRegenerationPerVitality + gear.LifeRegeneration;
+            vitals.SetBonuses(health, mana, gear.Armor, regeneration, rules.LifeRegenerationDelay);
         }
     }
 }

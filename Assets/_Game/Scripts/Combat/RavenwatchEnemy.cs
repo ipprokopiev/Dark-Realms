@@ -67,13 +67,18 @@ namespace DarkRealms
                 if (state != State.Idle)
                     state = State.Return;
             }
+            if (state is State.Pursue or State.Windup)
+                hero.MarkCombatActivity();
 
             switch (state)
             {
                 case State.Idle:
                     if (hero.IsAlive && CombatTargeting.CanReach(transform.position, playerPosition,
                             Vitals.Profile.DetectionRange, obstacles))
+                    {
                         state = State.Pursue;
+                        hero.MarkCombatActivity();
+                    }
                     break;
                 case State.Pursue:
                     if (CombatTargeting.CanReach(transform.position, playerPosition, primary.Range, obstacles))

@@ -62,6 +62,8 @@ namespace DarkRealms
         {
             if (!Vitals.IsAlive || Time.deltaTime == 0f)
                 return;
+            if (Target || strikeTarget || casting)
+                Vitals.MarkCombatActivity();
 
             if (casting)
             {
