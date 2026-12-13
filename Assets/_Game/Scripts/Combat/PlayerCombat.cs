@@ -10,6 +10,7 @@ namespace DarkRealms
         [SerializeField] private LayerMask obstacles;
         private PlayerMotor motor;
         private LocomotionPose pose;
+        private HeroStats stats;
         private RavenwatchEnemy target, strikeTarget;
         private bool casting;
         private Vector3 castPoint;
@@ -30,6 +31,7 @@ namespace DarkRealms
         {
             motor = GetComponent<PlayerMotor>();
             pose = GetComponent<LocomotionPose>();
+            stats = GetComponent<HeroStats>();
             Vitals = GetComponent<CombatVitals>();
             Vitals.Died += Die;
         }
@@ -47,7 +49,7 @@ namespace DarkRealms
                 {
                     var skill = Vitals.Profile.Skill;
                     feedback.Burst(castPoint, skill.Radius);
-                    encounter.HitArea(castPoint, skill, obstacles);
+                    encounter.HitArea(castPoint, skill.Radius, stats.SkillDamage, obstacles);
                     casting = false;
                 }
                 return;
@@ -61,7 +63,7 @@ namespace DarkRealms
 
                 feedback.Swing(transform.position, transform.forward, primary.Range, true);
                 if (CanReach(strikeTarget, primary.Range))
-                    strikeTarget.ReceiveHit(primary.Damage);
+                    strikeTarget.ReceiveHit(stats.MeleeDamage);
                 strikeTarget = null;
             }
 
@@ -83,7 +85,7 @@ namespace DarkRealms
                 {
                     strikeTarget = target;
                     hitAt = Time.time + primary.Windup;
-                    readyAt = hitAt + primary.Recovery;
+                    readyAt = hitAt + primary.Recovery * stats.MeleeRecoveryFactor;
                     pose.PlayAttack(primary.Windup + .19f);
                 }
             }

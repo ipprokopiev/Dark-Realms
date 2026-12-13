@@ -10,8 +10,11 @@ namespace DarkRealms
         public int Health { get; private set; }
         public float Mana { get; private set; }
         public bool IsAlive => Health > 0;
+        public int MaxHealth => profile.Health + bonusHealth;
+        public int MaxMana => profile.Mana + bonusMana;
         public event Action Died;
         private float recoverManaAt;
+        private int bonusHealth, bonusMana, armor;
 
         public void Configure(CombatProfile source) => profile = source;
 
@@ -19,8 +22,8 @@ namespace DarkRealms
 
         private void Update()
         {
-            if (IsAlive && Mana < profile.Mana && Time.time >= recoverManaAt)
-                Mana = Mathf.Min(profile.Mana, Mana + profile.ManaPerSecond * Time.deltaTime);
+            if (IsAlive && Mana < MaxMana && Time.time >= recoverManaAt)
+                Mana = Mathf.Min(MaxMana, Mana + profile.ManaPerSecond * Time.deltaTime);
         }
 
         public bool TrySpendMana(int amount)
@@ -37,7 +40,7 @@ namespace DarkRealms
             if (!IsAlive || amount <= 0)
                 return false;
 
-            Health = Mathf.Max(0, Health - amount);
+            Health = Mathf.Max(0, Health - (amount - Mathf.Min(armor, amount / 2)));
             if (!IsAlive)
                 Died?.Invoke();
             return true;
@@ -45,9 +48,18 @@ namespace DarkRealms
 
         public void Restore()
         {
-            Health = profile.Health;
-            Mana = profile.Mana;
+            Health = MaxHealth;
+            Mana = MaxMana;
             recoverManaAt = 0f;
+        }
+
+        public void SetBonuses(int health, int mana, int damageReduction)
+        {
+            bonusHealth = health;
+            bonusMana = mana;
+            armor = damageReduction;
+            Health = Mathf.Min(Health, MaxHealth);
+            Mana = Mathf.Min(Mana, MaxMana);
         }
     }
 }

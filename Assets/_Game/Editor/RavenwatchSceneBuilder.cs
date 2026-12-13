@@ -21,6 +21,7 @@ namespace DarkRealms.Editor
         public const string ScenePath = SceneFolder + "/RavenwatchOutskirts.unity";
         private const int GroundLayer = 8;
         private const int EnemyLayer = 9;
+        private const int LootLayer = 10;
         private const int CombatObstacles = (1 << GroundLayer) | 1;
 
         [MenuItem("Dark Realms/Create Ravenwatch Prototype")]
@@ -45,6 +46,7 @@ namespace DarkRealms.Editor
             var layers = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
             layers.FindProperty("layers").GetArrayElementAtIndex(GroundLayer).stringValue = "Walkable Ground";
             layers.FindProperty("layers").GetArrayElementAtIndex(EnemyLayer).stringValue = "Combat Target";
+            layers.FindProperty("layers").GetArrayElementAtIndex(LootLayer).stringValue = "Ground Loot";
             layers.ApplyModifiedPropertiesWithoutUndo();
             ConfigureEnvironment();
 
@@ -132,7 +134,7 @@ namespace DarkRealms.Editor
             var rig = Group("Pose", actor.transform, Vector3.zero);
 
             Part("Tunic", rig, new Vector3(0, 1.09f, 0), new Vector3(.69f, .78f, .44f), leather, PrimitiveType.Capsule);
-            Part("Breastplate", rig, new Vector3(0, 1.18f, .095f), new Vector3(.64f, .53f, .36f), iron);
+            var plate = Part("Breastplate", rig, new Vector3(0, 1.18f, .095f), new Vector3(.64f, .53f, .36f), iron);
             Part("Belt", rig, new Vector3(0, .9f, .03f), new Vector3(.66f, .11f, .46f), trim);
             var cape = Part("Cloak", rig, new Vector3(0, .91f, -.26f), new Vector3(.67f, 1.13f, .13f), cloth);
             cape.transform.localRotation = Quaternion.Euler(12, 0, 0);
@@ -151,10 +153,13 @@ namespace DarkRealms.Editor
                 new Vector3(.16f, .16f, .1f), trim, PrimitiveType.Sphere);
             var blade = Group("Sword", rightArm, new Vector3(.03f, -.42f, .17f));
             blade.localRotation = Quaternion.Euler(-16f, 0, -26f);
-            Part("Blade", blade, Vector3.down * .36f, new Vector3(.12f, .66f, .055f), iron);
+            var edge = Part("Blade", blade, Vector3.down * .36f, new Vector3(.12f, .66f, .055f), iron);
             Part("Crossguard", blade, Vector3.down * .08f, new Vector3(.29f, .07f, .09f), trim);
 
             actor.AddComponent<LocomotionPose>().Configure(agent, rig, leftLeg, rightLeg, leftArm, rightArm);
+            actor.AddComponent<HeroProgression>().Configure(LoadOrCreate<ProgressionRules>(Settings + "/Ironborn Progression.asset"));
+            actor.AddComponent<HeroInventory>();
+            actor.AddComponent<GearAppearance>().Configure(edge.GetComponent<MeshRenderer>(), plate.GetComponent<MeshRenderer>());
             return motor;
 
             Transform Leg(float x)
@@ -208,10 +213,9 @@ namespace DarkRealms.Editor
             marker.SetActive(false);
             var gameplay = new GameObject("Exploration");
             var encounter = CreateCombat(player, gameplay.transform);
+            var loot = CreateLoot(player, encounter, gameplay.transform);
             var route = gameplay.AddComponent<WatchstoneRoute>();
             route.Configure(player, target);
-            gameplay.AddComponent<ClickNavigation>().Configure(player, camera, virtualCamera, marker, route,
-                1 << GroundLayer, CombatObstacles | (1 << EnemyLayer));
 
             var hud = new GameObject("Exploration HUD");
             var panel = LoadOrCreate<PanelSettings>(Settings + "/Exploration Panel.asset");
@@ -222,7 +226,12 @@ namespace DarkRealms.Editor
             var document = hud.AddComponent<UIDocument>();
             document.panelSettings = panel;
             document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Root + "/UI/Exploration.uxml");
-            hud.AddComponent<ExplorationHud>().Configure(route, player.GetComponent<PlayerCombat>(), encounter);
+            var sheet = hud.AddComponent<CharacterSheet>();
+            sheet.Configure(player.gameObject, loot);
+            var navigation = gameplay.AddComponent<ClickNavigation>();
+            navigation.Configure(player, camera, virtualCamera, marker, route, 1 << GroundLayer,
+                CombatObstacles | (1 << EnemyLayer), sheet, loot, 1 << LootLayer);
+            hud.AddComponent<ExplorationHud>().Configure(route, player.GetComponent<PlayerCombat>(), encounter, loot, navigation);
         }
 
         internal static void Ring(string name, Transform parent, Vector3 position, float radius, float width,

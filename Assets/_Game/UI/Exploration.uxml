@@ -19,6 +19,11 @@
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="footer" picking-mode="Ignore">
+        <ui:VisualElement class="meter xp-meter" picking-mode="Ignore">
+            <ui:VisualElement name="xp-fill" class="fill xp-fill" picking-mode="Ignore" />
+            <ui:Label name="level" text="LEVEL 1  ·  XP" class="meter-label" picking-mode="Ignore" />
+            <ui:Label name="xp-value" class="meter-value" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement class="resources" picking-mode="Ignore">
             <ui:VisualElement class="meter" picking-mode="Ignore">
                 <ui:VisualElement name="health-fill" class="fill health-fill" picking-mode="Ignore" />
@@ -32,15 +37,45 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="controls" picking-mode="Ignore">
-            <ui:Label text="LMB  Move / Attack" picking-mode="Ignore" />
+            <ui:Label text="LMB  Move / Attack / Loot" picking-mode="Ignore" />
             <ui:Label name="skill" class="skill" picking-mode="Ignore" />
-            <ui:Label text="Wheel  Zoom  ·  R  Restart  ·  Esc  Exit" picking-mode="Ignore" />
+            <ui:Label text="I  Character  ·  R  Restart  ·  Esc  Exit" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:Label name="loot-notice" class="loot-notice" picking-mode="Ignore" />
     <ui:VisualElement name="defeated" class="defeated" picking-mode="Ignore">
         <ui:VisualElement class="defeated-card" picking-mode="Ignore">
             <ui:Label text="THE VEILMARKED HAS FALLEN" class="defeated-title" picking-mode="Ignore" />
             <ui:Label text="Press R to return to Ravenwatch" class="defeated-help" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="character-sheet" class="sheet-overlay">
+        <ui:VisualElement class="character-card">
+            <ui:VisualElement class="sheet-header">
+                <ui:Label name="character-heading" class="sheet-title" />
+                <ui:Button name="close-sheet" text="Close  [I]" class="sheet-button close-sheet" />
+            </ui:VisualElement>
+            <ui:VisualElement class="sheet-columns">
+                <ui:VisualElement class="sheet-stats">
+                    <ui:Label name="character-summary" class="sheet-summary" />
+                    <ui:Label name="attribute-points" class="sheet-label" />
+                    <ui:VisualElement name="attributes" class="attribute-grid" />
+                    <ui:Label name="skill-points" class="sheet-label" />
+                    <ui:Button name="train-veil" class="sheet-button" />
+                    <ui:Label text="Equipped" class="sheet-label" />
+                    <ui:Button name="weapon-slot" class="sheet-button gear-slot" />
+                    <ui:Button name="armor-slot" class="sheet-button gear-slot" />
+                </ui:VisualElement>
+                <ui:VisualElement class="sheet-inventory">
+                    <ui:Label text="Inventory" class="sheet-label inventory-title" />
+                    <ui:VisualElement name="inventory-board" class="inventory-board" />
+                    <ui:Label name="item-detail" class="item-detail" />
+                    <ui:VisualElement class="inventory-actions">
+                        <ui:Button name="equip-item" text="Equip" class="sheet-button equip-item" />
+                        <ui:Button name="drop-item" text="Drop" class="sheet-button equip-item" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

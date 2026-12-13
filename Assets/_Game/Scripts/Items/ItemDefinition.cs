@@ -1,0 +1,49 @@
+using System;
+using UnityEngine;
+
+namespace DarkRealms
+{
+    public enum EquipmentSlot { Weapon, Armor }
+    public enum ItemRarity { Common, Magic, Rare }
+
+    [Serializable]
+    public struct ItemBonuses
+    {
+        public int Damage, Health, Armor;
+
+        public static ItemBonuses operator +(ItemBonuses a, ItemBonuses b) => new()
+        {
+            Damage = a.Damage + b.Damage,
+            Health = a.Health + b.Health,
+            Armor = a.Armor + b.Armor
+        };
+    }
+
+    [CreateAssetMenu(menuName = "Dark Realms/Item")]
+    public sealed class ItemDefinition : ScriptableObject
+    {
+        [field: SerializeField] public string Id { get; private set; }
+        [field: SerializeField] public string DisplayName { get; private set; }
+        [field: SerializeField] public EquipmentSlot Slot { get; private set; }
+        [field: SerializeField] public Vector2Int Size { get; private set; } = Vector2Int.one;
+        [field: SerializeField] public ItemBonuses BaseBonuses { get; private set; }
+        [field: SerializeField] public Material Material { get; private set; }
+        [field: SerializeField] public Vector3 VisualScale { get; private set; } = Vector3.one;
+    }
+
+    public sealed class ItemRoll
+    {
+        public ItemDefinition Definition { get; }
+        public ItemRarity Rarity { get; }
+        public ItemBonuses Bonuses { get; }
+        public string DisplayName { get; }
+
+        internal ItemRoll(ItemDefinition definition, ItemRarity rarity, string prefix, ItemBonuses bonus)
+        {
+            Definition = definition;
+            Rarity = rarity;
+            Bonuses = definition.BaseBonuses + bonus;
+            DisplayName = string.IsNullOrEmpty(prefix) ? definition.DisplayName : $"{prefix} {definition.DisplayName}";
+        }
+    }
+}

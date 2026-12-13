@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Watchman Cleaver
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: fallen_watchman_cleaver
+  <DisplayName>k__BackingField: Watchman Cleaver
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 10
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 2e4becc0a62407843964de19cc25c2c0, type: 2}
+  <VisualScale>k__BackingField: {x: 2, y: 0.94, z: 1.37}

@@ -9,17 +9,25 @@ namespace DarkRealms
         [SerializeField] private WatchstoneRoute route;
         [SerializeField] private PlayerCombat combat;
         [SerializeField] private CombatEncounter encounter;
+        [SerializeField] private LootRewards loot;
+        [SerializeField] private ClickNavigation navigation;
+        private HeroProgression progression;
         private Label objective, distance, foeName, skillText;
+        private Label level, lootText;
         private Meter health, mana, foeHealth;
+        private Meter experience;
         private VisualElement foePanel, defeated;
         private int lastDistance, lastRemaining;
         private bool reached;
 
-        public void Configure(WatchstoneRoute watchstoneRoute, PlayerCombat player, CombatEncounter battle)
+        public void Configure(WatchstoneRoute watchstoneRoute, PlayerCombat player, CombatEncounter battle,
+            LootRewards rewards, ClickNavigation input)
         {
             route = watchstoneRoute;
             combat = player;
             encounter = battle;
+            loot = rewards;
+            navigation = input;
         }
 
         private void OnEnable()
@@ -28,12 +36,16 @@ namespace DarkRealms
             objective = root.Q<Label>("objective");
             distance = root.Q<Label>("distance");
             skillText = root.Q<Label>("skill");
+            lootText = root.Q<Label>("loot-notice");
+            level = root.Q<Label>("level");
             foePanel = root.Q("target");
             foeName = root.Q<Label>("target-name");
             defeated = root.Q("defeated");
             health = new Meter(root, "health");
             mana = new Meter(root, "mana");
             foeHealth = new Meter(root, "target-health");
+            experience = new Meter(root, "xp");
+            progression = combat.GetComponent<HeroProgression>();
             lastDistance = lastRemaining = -1;
             reached = false;
         }
@@ -41,8 +53,24 @@ namespace DarkRealms
         private void Update()
         {
             var vitals = combat.Vitals;
-            health.Refresh(vitals.Health, vitals.Profile.Health);
-            mana.Refresh(Mathf.FloorToInt(vitals.Mana), vitals.Profile.Mana);
+            health.Refresh(vitals.Health, vitals.MaxHealth);
+            mana.Refresh(Mathf.FloorToInt(vitals.Mana), vitals.MaxMana);
+            experience.Refresh(progression.Experience, progression.ExperienceToLevel);
+            string levelText = $"LEVEL {progression.Level}  ·  XP";
+            if (level.text != levelText)
+                level.text = levelText;
+            var hovered = navigation.HoveredLoot;
+            if (hovered)
+            {
+                lootText.text = $"LMB  Pick up {hovered.Item.DisplayName}";
+                lootText.style.color = CharacterSheet.RarityColor(hovered.Item.Rarity);
+            }
+            else
+            {
+                lootText.text = loot.Notice;
+                lootText.style.color = CharacterSheet.RarityColor(ItemRarity.Common);
+            }
+            lootText.style.display = string.IsNullOrEmpty(lootText.text) ? DisplayStyle.None : DisplayStyle.Flex;
             defeated.style.display = vitals.IsAlive ? DisplayStyle.None : DisplayStyle.Flex;
             var enemy = combat.Target;
             foePanel.style.display = enemy ? DisplayStyle.Flex : DisplayStyle.None;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DarkRealms
@@ -5,6 +6,7 @@ namespace DarkRealms
     public sealed class CombatEncounter : MonoBehaviour
     {
         [SerializeField] private RavenwatchEnemy[] enemies;
+        public IReadOnlyList<RavenwatchEnemy> Guardians => enemies;
         public int Total => enemies.Length;
         public int Remaining
         {
@@ -20,11 +22,11 @@ namespace DarkRealms
 
         public void Configure(RavenwatchEnemy[] guardians) => enemies = guardians;
 
-        public void HitArea(Vector3 center, AttackDefinition attack, LayerMask obstacles)
+        public void HitArea(Vector3 center, float radius, int damage, LayerMask obstacles)
         {
             foreach (var enemy in enemies)
-                if (enemy.Vitals.IsAlive && CombatTargeting.CanReach(center, enemy.transform.position, attack.Radius, obstacles))
-                    enemy.ReceiveHit(attack.Damage);
+                if (enemy.Vitals.IsAlive && CombatTargeting.CanReach(center, enemy.transform.position, radius, obstacles))
+                    enemy.ReceiveHit(damage);
         }
 
         public void ResetEnemies()

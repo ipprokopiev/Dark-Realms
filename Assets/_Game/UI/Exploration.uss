@@ -100,3 +100,79 @@
 }
 .defeated-title { font-size: 26px; -unity-font-style: bold; }
 .defeated-help { font-size: 14px; margin-top: 9px; }
+.xp-meter { margin-bottom: 5px; height: 19px; flex-grow: 0; }
+.xp-fill { background-color: #79603c; }
+.loot-notice {
+    display: none;
+    position: absolute;
+    bottom: 119px;
+    align-self: center;
+    background-color: rgba(15, 20, 23, .95);
+    padding: 5px 12px;
+    font-size: 13px;
+}
+.sheet-overlay {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(8, 11, 16, .79);
+}
+.character-card {
+    width: 724px;
+    padding: 19px 23px 22px;
+    background-color: #171d23;
+    border-width: 1px;
+    border-top-width: 3px;
+    border-color: #8d7551;
+    color: #ead9b5;
+}
+.sheet-header, .sheet-columns { flex-direction: row; }
+.sheet-header { align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.sheet-title { font-size: 25px; -unity-font-style: bold; }
+.sheet-stats { width: 307px; margin-right: 26px; }
+.sheet-inventory { width: 325px; }
+.sheet-summary { margin: 0 0 9px; color: #c9c4b8; font-size: 13px; white-space: normal; }
+.sheet-label { color: #c2a676; font-size: 13px; -unity-font-style: bold; margin: 9px 0 5px; }
+.inventory-title { margin-top: 0; }
+.attribute-grid { flex-direction: row; flex-wrap: wrap; }
+.attribute-grid Button { width: 147px; }
+.sheet-button {
+    margin: 2px 3px 2px 0;
+    min-height: 28px;
+    padding: 3px 8px;
+    -unity-text-align: middle-left;
+    color: #efdebc;
+    background-color: #273139;
+    border-width: 1px;
+    border-color: #54493b;
+}
+.sheet-button:hover { background-color: #38444b; }
+.sheet-button:disabled { color: #959997; background-color: #24292c; }
+.close-sheet, .equip-item { -unity-text-align: middle-center; }
+.inventory-actions { flex-direction: row; }
+.inventory-actions Button { flex-grow: 1; }
+.gear-slot { height: 32px; }
+.inventory-board { position: relative; }
+.inventory-cell {
+    position: absolute;
+    background-color: #202832;
+    border-width: 1px;
+    border-color: #3d4651;
+}
+.inventory-item {
+    position: absolute;
+    margin: 0;
+    padding: 3px;
+    white-space: normal;
+    font-size: 11px;
+    background-color: #303e48;
+    border-width: 1px;
+    border-color: #645940;
+}
+.inventory-item:hover, .inventory-item.selected { background-color: #425461; border-color: #c6a575; }
+.item-detail { font-size: 12px; min-height: 53px; margin: 8px 0 3px; white-space: normal; }

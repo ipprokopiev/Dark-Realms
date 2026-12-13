@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.AI;
@@ -7,7 +8,6 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
-using System.Linq;
 using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
 namespace DarkRealms.Tests
@@ -40,6 +40,7 @@ namespace DarkRealms.Tests
         [TearDown]
         public void RemoveVirtualDevices()
         {
+            Object.FindAnyObjectByType<CharacterSheet>()?.Close();
             InputSystem.RemoveDevice(mouse);
             InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
@@ -148,6 +149,125 @@ namespace DarkRealms.Tests
             Assert.That(Vector3.Distance(player.transform.position, origin), Is.LessThan(.15f));
             Assert.That(Vector3.Distance(enemy.transform.position, idlePosition), Is.LessThan(.15f));
             Assert.That(Object.FindAnyObjectByType<CombatEncounter>().Remaining, Is.EqualTo(3));
+        }
+
+        [UnityTest]
+        public IEnumerator RewardsGrantOneLevelAndCharacterSheetSpendsItsPoints()
+        {
+            var progression = player.GetComponent<HeroProgression>();
+            var stats = player.GetComponent<HeroStats>();
+            var skeletons = Object.FindObjectsByType<RavenwatchEnemy>().Where(foe => foe.name == "Restless Dead").ToArray();
+            foreach (var skeleton in skeletons)
+                skeleton.ReceiveHit(skeleton.Vitals.Health);
+            skeletons[0].ReceiveHit(1000);
+            Assert.That(progression.Level, Is.EqualTo(2));
+            Assert.That(progression.Experience, Is.EqualTo(5));
+            Assert.That(progression.AttributePoints, Is.EqualTo(5));
+            Assert.That(progression.SkillPoints, Is.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<GroundLoot>(), Has.Length.EqualTo(2));
+
+            var (sheet, hud) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            Assert.That(Time.timeScale, Is.Zero);
+            Assert.That(hud.Q<Label>("character-heading").text, Does.Contain("Level 2"));
+            int baseDamage = stats.MeleeDamage;
+            int baseHealth = combat.Vitals.MaxHealth;
+            int baseSkill = stats.SkillDamage;
+            Submit(hud.Q<Button>("spend-Strength"));
+            Submit(hud.Q<Button>("spend-Vitality"));
+            Submit(hud.Q<Button>("train-veil"));
+            yield return null;
+            Assert.That(progression.AttributePoints, Is.EqualTo(3));
+            Assert.That(progression.SkillPoints, Is.Zero);
+            Assert.That(progression.VeilBurstRank, Is.EqualTo(2));
+            Assert.That(stats.MeleeDamage, Is.EqualTo(baseDamage + progression.Rules.DamagePerStrength));
+            Assert.That(combat.Vitals.MaxHealth, Is.EqualTo(baseHealth + progression.Rules.HealthPerVitality));
+            Assert.That(stats.SkillDamage, Is.EqualTo(baseSkill + progression.Rules.DamagePerSkillRank));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return Until(() => !sheet.IsOpen);
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.R));
+            yield return Until(() => skeletons.All(foe => foe.Vitals.IsAlive));
+            Assert.That(progression.Level, Is.EqualTo(2));
+            Assert.That(combat.Vitals.Health, Is.EqualTo(combat.Vitals.MaxHealth));
+            Assert.That(Object.FindObjectsByType<GroundLoot>(), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator ClickPicksUpLootAndEquipmentChangesDamageAndAppearance()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var stats = player.GetComponent<HeroStats>();
+            var enemy = WestGuardian();
+            enemy.ReceiveHit(enemy.Vitals.Health);
+            var drop = Object.FindAnyObjectByType<GroundLoot>();
+            var item = drop.Item;
+            var loot = Object.FindAnyObjectByType<LootRewards>();
+            Assert.That(loot.TryPickup(drop, player.transform.position), Is.False);
+            yield return WarpToCourtyard();
+            yield return Click(drop.transform.position + Vector3.up * .39f, MouseButton.Left);
+            yield return Until(() => inventory.Entries.Count == 1);
+            Assert.That(inventory.Entries[0].Item, Is.SameAs(item));
+            Assert.That(loot.TryPickup(drop, player.transform.position), Is.False);
+
+            var (sheet, hud) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            var blade = player.GetComponentsInChildren<MeshRenderer>().Single(mesh => mesh.name == "Blade");
+            var initialMaterial = blade.sharedMaterial;
+            int initialDamage = stats.MeleeDamage;
+            Submit(hud.Q<Button>("item-0-0"));
+            Assert.That(hud.Q<Label>("item-detail").text, Does.Contain(item.DisplayName));
+            Submit(hud.Q<Button>("equip-item"));
+            Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(item));
+            Assert.That(inventory.Entries, Is.Empty);
+            Assert.That(blade.sharedMaterial, Is.SameAs(item.Definition.Material));
+            Assert.That(stats.MeleeDamage, Is.EqualTo(initialDamage + item.Bonuses.Damage));
+
+            Submit(hud.Q<Button>("equip-item"));
+            Assert.That(blade.sharedMaterial, Is.SameAs(initialMaterial));
+            Assert.That(stats.MeleeDamage, Is.EqualTo(initialDamage));
+            Assert.That(inventory.Entries[0].Item, Is.SameAs(item));
+            Submit(hud.Q<Button>("drop-item"));
+            Assert.That(inventory.Entries, Is.Empty);
+            Assert.That(Object.FindAnyObjectByType<GroundLoot>().Item, Is.SameAs(item));
+        }
+
+        [UnityTest]
+        public IEnumerator GeneratedArmorRollsVaryAndAFullBagKeepsEquippedArmor()
+        {
+            var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(source => source.name == "Crypt Armor");
+            var random = new System.Random(2419);
+            var rolls = Enumerable.Range(0, 40).Select(_ => table.Generate(random)).ToArray();
+            Assert.That(rolls.Select(item => item.Rarity).Distinct().Count(), Is.GreaterThan(1));
+            Assert.That(rolls.Select(item => (item.Bonuses.Health, item.Bonuses.Armor)).Distinct().Count(), Is.GreaterThan(1));
+
+            var inventory = player.GetComponent<HeroInventory>();
+            var armor = rolls[0];
+            Assert.That(inventory.Store(armor) && inventory.Equip(armor), Is.True);
+            for (int i = 1; i <= 6; i++)
+                Assert.That(inventory.Store(rolls[i]), Is.True);
+            Assert.That(inventory.Store(rolls[7]), Is.False);
+            Assert.That(inventory.Unequip(EquipmentSlot.Armor), Is.False);
+            Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.SameAs(armor));
+            int health = combat.Vitals.Health;
+            combat.Vitals.TakeDamage(20);
+            Assert.That(combat.Vitals.Health, Is.EqualTo(health - 20 + Mathf.Min(10, armor.Bonuses.Armor)));
+            yield return null;
+        }
+
+        private (CharacterSheet sheet, VisualElement hud) OpenCharacterSheet()
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.I));
+            return (Object.FindAnyObjectByType<CharacterSheet>(), Object.FindAnyObjectByType<UIDocument>().rootVisualElement);
+        }
+
+        private static void Submit(Button button)
+        {
+            Assert.That(button, Is.Not.Null);
+            using var submit = NavigationSubmitEvent.GetPooled();
+            submit.target = button;
+            button.SendEvent(submit);
         }
 
         private static RavenwatchEnemy WestGuardian() =>

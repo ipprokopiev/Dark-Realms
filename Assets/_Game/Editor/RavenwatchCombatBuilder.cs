@@ -28,6 +28,7 @@ namespace DarkRealms.Editor
 
             var hero = player.gameObject.AddComponent<CombatVitals>();
             hero.Configure(ironborn);
+            player.gameObject.AddComponent<HeroStats>();
             player.gameObject.AddComponent<PlayerCombat>().Configure(feedback, encounter, CombatObstacles);
             encounter.Configure(new[]
             {

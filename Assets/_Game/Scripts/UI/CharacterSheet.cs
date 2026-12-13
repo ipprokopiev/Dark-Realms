@@ -1,0 +1,251 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace DarkRealms
+{
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class CharacterSheet : MonoBehaviour
+    {
+        private const int Cell = 53;
+        [SerializeField] private HeroProgression progression;
+        [SerializeField] private HeroInventory inventory;
+        [SerializeField] private HeroStats stats;
+        [SerializeField] private CombatVitals vitals;
+        [SerializeField] private LootRewards loot;
+        private VisualElement sheet, board;
+        private Label heading, summary, attributePoints, skillPoints, detail;
+        private Button train, equipButton, dropButton, weapon, armor, close;
+        private readonly Button[] attributeButtons = new Button[4];
+        private ItemRoll selected;
+        private string actionNote;
+        private float timeScaleBeforeOpen;
+        public bool IsOpen { get; private set; }
+
+        public void Configure(GameObject hero, LootRewards rewards)
+        {
+            progression = hero.GetComponent<HeroProgression>();
+            inventory = hero.GetComponent<HeroInventory>();
+            stats = hero.GetComponent<HeroStats>();
+            vitals = hero.GetComponent<CombatVitals>();
+            loot = rewards;
+        }
+
+        private void OnEnable()
+        {
+            var root = GetComponent<UIDocument>().rootVisualElement;
+            sheet = root.Q("character-sheet");
+            board = root.Q("inventory-board");
+            heading = root.Q<Label>("character-heading");
+            summary = root.Q<Label>("character-summary");
+            attributePoints = root.Q<Label>("attribute-points");
+            skillPoints = root.Q<Label>("skill-points");
+            detail = root.Q<Label>("item-detail");
+            weapon = root.Q<Button>("weapon-slot");
+            armor = root.Q<Button>("armor-slot");
+            train = root.Q<Button>("train-veil");
+            equipButton = root.Q<Button>("equip-item");
+            dropButton = root.Q<Button>("drop-item");
+            close = root.Q<Button>("close-sheet");
+            weapon.clicked += SelectWeapon;
+            armor.clicked += SelectArmor;
+            train.clicked += Train;
+            equipButton.clicked += EquipSelected;
+            dropButton.clicked += DropSelected;
+            close.clicked += Close;
+
+            for (int i = 0; i < attributeButtons.Length; i++)
+            {
+                var attribute = (HeroAttribute)i;
+                var button = new Button(() => progression.SpendAttribute(attribute)) { name = $"spend-{attribute}" };
+                button.AddToClassList("sheet-button");
+                root.Q("attributes").Add(button);
+                attributeButtons[i] = button;
+            }
+            progression.Changed += RefreshIfOpen;
+            inventory.Changed += RefreshIfOpen;
+        }
+
+        private void OnDisable()
+        {
+            Close();
+            progression.Changed -= RefreshIfOpen;
+            inventory.Changed -= RefreshIfOpen;
+            weapon.clicked -= SelectWeapon;
+            armor.clicked -= SelectArmor;
+            train.clicked -= Train;
+            equipButton.clicked -= EquipSelected;
+            dropButton.clicked -= DropSelected;
+            close.clicked -= Close;
+            foreach (var button in attributeButtons)
+                button.RemoveFromHierarchy();
+        }
+
+        public void Toggle()
+        {
+            if (IsOpen)
+                Close();
+            else if (vitals.IsAlive)
+            {
+                timeScaleBeforeOpen = Time.timeScale;
+                Time.timeScale = 0f;
+                IsOpen = true;
+                sheet.style.display = DisplayStyle.Flex;
+                Refresh();
+            }
+        }
+
+        public void Close()
+        {
+            if (!IsOpen)
+                return;
+            IsOpen = false;
+            Time.timeScale = timeScaleBeforeOpen;
+            sheet.style.display = DisplayStyle.None;
+        }
+
+        private void RefreshIfOpen()
+        {
+            if (IsOpen)
+                Refresh();
+        }
+
+        private void Refresh()
+        {
+            heading.text = $"Ironborn  /  Level {progression.Level}";
+            summary.text = $"Life {vitals.MaxHealth}  ·  Mana {vitals.MaxMana}  ·  Armor {stats.Armor}\n" +
+                $"Sword {stats.MeleeDamage} damage  ·  Veil Burst {stats.SkillDamage} damage";
+            attributePoints.text = $"Attributes  ·  {progression.AttributePoints} points";
+            skillPoints.text = $"Skill  ·  {progression.SkillPoints} points";
+
+            for (int i = 0; i < attributeButtons.Length; i++)
+            {
+                var attribute = (HeroAttribute)i;
+                var button = attributeButtons[i];
+                button.text = $"{attribute}   {progression.Attribute(attribute)}   +";
+                button.SetEnabled(progression.AttributePoints > 0);
+            }
+
+            train.text = $"Veil Burst   Rank {progression.VeilBurstRank}   +";
+            train.SetEnabled(progression.SkillPoints > 0 && progression.VeilBurstRank < progression.Rules.MaxVeilBurstRank);
+            ShowGear(weapon, EquipmentSlot.Weapon, "Ironborn Sword");
+            ShowGear(armor, EquipmentSlot.Armor, "Ironborn Breastplate");
+            RefreshBoard();
+            RefreshSelection();
+        }
+
+        private void RefreshBoard()
+        {
+            board.Clear();
+            Vector2Int size = inventory.Grid;
+            board.style.width = size.x * Cell;
+            board.style.height = size.y * Cell;
+            for (int y = 0; y < size.y; y++)
+            for (int x = 0; x < size.x; x++)
+            {
+                var cell = new VisualElement { pickingMode = PickingMode.Ignore };
+                cell.AddToClassList("inventory-cell");
+                Position(cell, new Vector2Int(x, y), Vector2Int.one, 1f);
+                board.Add(cell);
+            }
+            foreach (var entry in inventory.Entries)
+            {
+                var item = entry.Item;
+                var button = new Button(() => Select(item)) { text = item.DisplayName, tooltip = item.DisplayName };
+                button.name = $"item-{entry.Position.x}-{entry.Position.y}";
+                button.AddToClassList("inventory-item");
+                button.EnableInClassList("selected", item == selected);
+                button.style.color = RarityColor(item.Rarity);
+                Position(button, entry.Position, item.Definition.Size, 2f);
+                board.Add(button);
+            }
+        }
+
+        private static void Position(VisualElement element, Vector2Int origin, Vector2Int size, float inset)
+        {
+            element.style.left = origin.x * Cell + inset;
+            element.style.top = origin.y * Cell + inset;
+            element.style.width = size.x * Cell - inset * 2;
+            element.style.height = size.y * Cell - inset * 2;
+        }
+
+        private void ShowGear(Button button, EquipmentSlot slot, string fallback)
+        {
+            var item = inventory.Equipped(slot);
+            button.text = $"{slot}  ·  {item?.DisplayName ?? fallback}";
+            button.style.color = RarityColor(item?.Rarity ?? ItemRarity.Common);
+        }
+
+        private void RefreshSelection()
+        {
+            if (selected == null)
+            {
+                detail.text = "Select an item to inspect it.";
+                equipButton.SetEnabled(false);
+                dropButton.SetEnabled(false);
+                return;
+            }
+
+            var item = selected;
+            var equipped = inventory.Equipped(item.Definition.Slot);
+            bool wearing = equipped == item;
+            var bonus = item.Bonuses;
+            var baseline = equipped?.Bonuses ?? default;
+            string compare = wearing ? "Equipped" :
+                $"Change  ·  Damage {Delta(bonus.Damage - baseline.Damage)}  /  Life {Delta(bonus.Health - baseline.Health)}  /  Armor {Delta(bonus.Armor - baseline.Armor)}";
+            detail.text = $"{item.DisplayName}  ·  {item.Rarity}\n" +
+                $"Damage +{bonus.Damage}  ·  Life +{bonus.Health}  ·  Armor +{bonus.Armor}\n" +
+                (actionNote ?? compare);
+            equipButton.text = wearing ? "Unequip" : "Equip";
+            equipButton.SetEnabled(true);
+            dropButton.SetEnabled(!wearing);
+        }
+
+        private void Select(ItemRoll item)
+        {
+            selected = item;
+            actionNote = null;
+            RefreshBoard();
+            RefreshSelection();
+        }
+
+        private void SelectWeapon() => Select(inventory.Equipped(EquipmentSlot.Weapon));
+        private void SelectArmor() => Select(inventory.Equipped(EquipmentSlot.Armor));
+        private void Train() => progression.TrainVeilBurst();
+
+        private void DropSelected()
+        {
+            if (selected == null)
+                return;
+            if (loot.DropFromInventory(selected, vitals.transform))
+                Select(null);
+            else
+            {
+                actionNote = "No space to drop this item here.";
+                RefreshSelection();
+            }
+        }
+
+        private void EquipSelected()
+        {
+            if (selected == null)
+                return;
+            var slot = selected.Definition.Slot;
+            actionNote = null;
+            bool changed = inventory.Equipped(slot) == selected ? inventory.Unequip(slot) : inventory.Equip(selected);
+            if (!changed)
+            {
+                actionNote = "Make room in your inventory first.";
+                RefreshSelection();
+            }
+        }
+
+        private static string Delta(int number) => number > 0 ? $"+{number}" : number.ToString();
+
+        public static Color RarityColor(ItemRarity rarity) => rarity switch
+        {
+            ItemRarity.Magic => new Color(.49f, .73f, 1f),
+            ItemRarity.Rare => new Color(.98f, .8f, .4f),
+            _ => new Color(.92f, .88f, .79f)
+        };
+    }
+}
