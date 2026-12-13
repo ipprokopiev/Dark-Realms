@@ -67,6 +67,8 @@ namespace DarkRealms.Editor
             var armors = new EquipmentModel[ArmorModels.Length];
             foreach (var item in catalog)
             {
+                if (item.Slot != EquipmentSlot.Weapon && item.Slot != EquipmentSlot.Armor)
+                    continue;
                 var (index, tier) = EquipmentDesign(item.Id);
                 bool weapon = item.Slot == EquipmentSlot.Weapon;
                 var models = weapon ? weapons : armors;

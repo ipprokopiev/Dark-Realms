@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace DarkRealms
 {
@@ -18,6 +19,36 @@ namespace DarkRealms
         private PaintTarget plate;
         private EquipmentModel equippedWeaponModel, equippedArmorModel;
         private ItemDefinition shownWeapon, shownArmor;
+        private readonly List<AccessoryMount> accessories = new();
+
+        private sealed class AccessoryMount
+        {
+            public readonly EquipmentSlot Slot;
+            public readonly Transform Parent;
+            public readonly Vector3 Offset;
+            private readonly GameObject[] starterParts;
+            private ItemDefinition shown;
+            private EquipmentModel model;
+
+            public AccessoryMount(EquipmentSlot slot, Transform parent, Vector3 offset, params GameObject[] parts)
+            {
+                Slot = slot;
+                Parent = parent;
+                Offset = offset;
+                starterParts = parts;
+            }
+
+            public void Refresh(ItemDefinition item)
+            {
+                if (shown == item)
+                    return;
+                model = ReplaceModel(model, item, Parent, Offset, Quaternion.identity);
+                shown = item;
+                foreach (var part in starterParts)
+                    if (part)
+                        part.SetActive(!model);
+            }
+        }
 
         private readonly struct PaintTarget
         {
@@ -67,6 +98,20 @@ namespace DarkRealms
             for (int i = 0; i < casterWeapons.Length; i++)
                 weapons[i + 1] = new PaintTarget(casterWeapons[i], casterWeapons[i].transform.parent);
             plate = new PaintTarget(armor, armor.transform);
+            var rig = armor.transform.parent;
+            accessories.Add(new AccessoryMount(EquipmentSlot.Helmet, rig, new Vector3(0, 1.65f, .01f)));
+            if (mantle)
+                accessories.Add(new AccessoryMount(EquipmentSlot.Cloak, rig, new Vector3(0, 1.47f, -.26f),
+                    mantle.transform.parent.gameObject));
+            foreach (Transform limb in rig)
+            {
+                if (limb.name == "Leg pivot")
+                    accessories.Add(new AccessoryMount(EquipmentSlot.Boots, limb, new Vector3(0, -.62f, .05f),
+                        limb.Find("Leather boot")?.gameObject, limb.Find("Steel toe")?.gameObject));
+                if (limb.name == "Arm pivot")
+                    accessories.Add(new AccessoryMount(EquipmentSlot.Shoulders, limb, Vector3.zero,
+                        limb.Find("Rounded pauldron")?.gameObject, limb.Find("Pauldron rim")?.gameObject));
+            }
             inventory.Changed += Refresh;
             mantleBase = mantle.sharedMaterial;
             progression.Changed += RefreshClass;
@@ -87,8 +132,9 @@ namespace DarkRealms
                 HeroClass.Necromancer => soulkeeper,
                 _ => mantleBase
             };
+            var helmet = inventory.Equipped(EquipmentSlot.Helmet)?.Definition;
             for (int i = 0; i < classOutfits.Length; i++)
-                classOutfits[i].SetActive(i == (int)progression.Class);
+                classOutfits[i].SetActive((!helmet || !helmet.Model) && i == (int)progression.Class);
             for (int i = 0; i < weapons.Length; i++)
                 weapons[i].Renderer.transform.parent.gameObject.SetActive(!equippedWeaponModel &&
                     (i == (int)progression.Class || classOutfits.Length == 0));
@@ -121,6 +167,8 @@ namespace DarkRealms
                 if (!equippedArmorModel)
                     Apply(plate, armorItem);
             }
+            foreach (var mount in accessories)
+                mount.Refresh(inventory.Equipped(mount.Slot)?.Definition);
             RefreshClass();
         }
 

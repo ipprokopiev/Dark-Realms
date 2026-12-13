@@ -19,8 +19,10 @@ namespace DarkRealms
         private VisualElement sheet, board, itemHover;
         private Label heading, summary, attributePoints, skillPoints, detail, itemStats, itemComparison, capacity, gold;
         private Label hoverName, hoverStats, hoverComparison;
-        private Image detailPortrait, weaponPortrait, armorPortrait;
-        private Button train, equipButton, dropButton, sortButton, weapon, armor, close;
+        private Image detailPortrait;
+        private Button train, equipButton, dropButton, sortButton, close;
+        private readonly Button[] gearButtons = new Button[System.Enum.GetValues(typeof(EquipmentSlot)).Length];
+        private readonly System.Action[] gearClicks = new System.Action[System.Enum.GetValues(typeof(EquipmentSlot)).Length];
         private readonly Button[] attributeButtons = new Button[4];
         private readonly Button[] slotButtons = new Button[ActiveSkills.SlotCount];
         private readonly Dictionary<ActiveSkill, Button> skillChoices = new();
@@ -62,23 +64,25 @@ namespace DarkRealms
             capacity = root.Q<Label>("inventory-capacity");
             gold = root.Q<Label>("inventory-gold");
             detailPortrait = root.Q<Image>("detail-portrait");
-            weapon = root.Q<Button>("weapon-slot");
-            armor = root.Q<Button>("armor-slot");
-            weaponPortrait = weapon.Q<Image>("weapon-portrait");
-            armorPortrait = armor.Q<Image>("armor-portrait");
+            for (int i = 0; i < gearButtons.Length; i++)
+            {
+                var slot = (EquipmentSlot)i;
+                var button = root.Q<Button>($"{slot.ToString().ToLowerInvariant()}-slot");
+                gearButtons[i] = button;
+                gearClicks[i] = () => SelectGear(slot);
+                button.clicked += gearClicks[i];
+            }
             train = root.Q<Button>("train-veil");
             equipButton = root.Q<Button>("equip-item");
             dropButton = root.Q<Button>("drop-item");
             sortButton = root.Q<Button>("sort-inventory");
             close = root.Q<Button>("close-sheet");
-            weapon.clicked += SelectWeapon;
-            armor.clicked += SelectArmor;
             train.clicked += Train;
             equipButton.clicked += EquipSelected;
             dropButton.clicked += DropSelected;
             sortButton.clicked += SortInventory;
             close.clicked += Close;
-            inventoryDrag = new InventoryDrag(inventory, sheet, board, weapon, armor, Cell,
+            inventoryDrag = new InventoryDrag(inventory, sheet, board, gearButtons, Cell,
                 Select, SelectGear, ShowInventoryNote);
 
             skillChoiceRow = root.Q("skill-choices");
@@ -121,8 +125,8 @@ namespace DarkRealms
             inventoryDrag.Dispose();
             progression.Changed -= RefreshIfOpen;
             inventory.Changed -= RefreshIfOpen;
-            weapon.clicked -= SelectWeapon;
-            armor.clicked -= SelectArmor;
+            for (int i = 0; i < gearButtons.Length; i++)
+                gearButtons[i].clicked -= gearClicks[i];
             train.clicked -= Train;
             equipButton.clicked -= EquipSelected;
             dropButton.clicked -= DropSelected;
@@ -236,8 +240,8 @@ namespace DarkRealms
 
             train.text = $"Veil Burst   Rank {progression.VeilBurstRank}   +";
             train.SetEnabled(progression.SkillPoints > 0 && progression.VeilBurstRank < progression.Rules.MaxVeilBurstRank);
-            ShowGear(weapon, EquipmentSlot.Weapon, "Ironborn Sword");
-            ShowGear(armor, EquipmentSlot.Armor, "Ironborn Breastplate");
+            for (int i = 0; i < gearButtons.Length; i++)
+                ShowGear(gearButtons[i], (EquipmentSlot)i);
             ShowHover(null);
             RefreshBoard();
             RefreshSelection();
@@ -318,16 +322,23 @@ namespace DarkRealms
             element.style.height = size.y * Cell - inset * 2;
         }
 
-        private void ShowGear(Button button, EquipmentSlot slot, string fallback)
+        private void ShowGear(Button button, EquipmentSlot slot)
         {
             var item = inventory.Equipped(slot);
+            string fallback = slot switch
+            {
+                EquipmentSlot.Weapon => "Ironborn Sword",
+                EquipmentSlot.Armor => "Ironborn Breastplate",
+                _ => "Empty"
+            };
             button.userData = item;
             var label = button.Q<Label>("gear-name");
             label.text = item?.DisplayName ?? fallback;
             label.style.color = RarityColor(item?.Rarity ?? ItemRarity.Common);
-            button.Q<Label>("gear-stat").text = item == null ? "Starter gear" : CompactStats(item, onGear: true);
-            button.tooltip = label.text;
-            ItemPortraits.Show(slot == EquipmentSlot.Weapon ? weaponPortrait : armorPortrait, item?.Definition, slot);
+            button.Q<Label>("gear-stat").text = item == null
+                ? (slot <= EquipmentSlot.Armor ? "Starter gear" : "") : CompactStats(item, onGear: true);
+            button.tooltip = item?.DisplayName ?? slot.ToString();
+            ItemPortraits.Show(button.Q<Image>(className: "gear-portrait"), item?.Definition, slot);
             ApplyRarity(button, item?.Rarity ?? ItemRarity.Common);
         }
 
@@ -374,9 +385,6 @@ namespace DarkRealms
                     slot.EnableInClassList("selected", roll == item);
             RefreshSelection();
         }
-
-        private void SelectWeapon() => SelectGear(EquipmentSlot.Weapon);
-        private void SelectArmor() => SelectGear(EquipmentSlot.Armor);
 
         private void SelectGear(EquipmentSlot slot)
         {
@@ -486,7 +494,7 @@ namespace DarkRealms
             var values = new List<string>(4);
             if (slot == EquipmentSlot.Weapon || bonus.Damage != 0)
                 values.Add($"Damage {Delta(bonus.Damage)}");
-            if (slot == EquipmentSlot.Armor || bonus.Armor != 0)
+            if (slot != EquipmentSlot.Weapon || bonus.Armor != 0)
                 values.Add($"Armor {Delta(bonus.Armor)}");
             if (bonus.Health != 0)
                 values.Add($"Life {Delta(bonus.Health)}");

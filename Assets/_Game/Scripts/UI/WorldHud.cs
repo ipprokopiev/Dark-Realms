@@ -19,7 +19,7 @@ namespace DarkRealms
         private VisualElement merchantPanel;
         private ScrollView merchantItems;
         private Label merchantName, merchantGold, merchantStatus;
-        private Button merchantClose;
+        private Button merchantClose, merchantBuy, merchantSell;
         private HeroInventory inventory;
         private WorldSite shownMerchant;
         private WorldArea lastArea = (WorldArea)(-1);
@@ -68,7 +68,11 @@ namespace DarkRealms
             merchantStatus = root.Q<Label>("merchant-status");
             merchantItems = root.Q<ScrollView>("merchant-items");
             merchantClose = root.Q<Button>("merchant-close");
+            merchantBuy = root.Q<Button>("merchant-buy-tab");
+            merchantSell = root.Q<Button>("merchant-sell-tab");
             merchantClose.clicked += world.CloseDialogue;
+            merchantBuy.clicked += ShowMerchantStock;
+            merchantSell.clicked += ShowMerchantBackpack;
             shownMerchant = null;
             lastArea = (WorldArea)(-1);
             lastStage = (QuestStage)(-1);
@@ -88,6 +92,8 @@ namespace DarkRealms
             preserve.clicked -= world.PreserveSouls;
             close.clicked -= world.CloseDialogue;
             merchantClose.clicked -= world.CloseDialogue;
+            merchantBuy.clicked -= ShowMerchantStock;
+            merchantSell.clicked -= ShowMerchantBackpack;
             journalToggle.Dispose();
         }
 
@@ -204,27 +210,92 @@ namespace DarkRealms
 
             merchantName.text = shownMerchant.Label;
             merchantGold.text = $"{inventory.Gold} gold";
+            ShowMerchantBackpack();
+        }
+
+        private void ShowMerchantBackpack()
+        {
+            PrepareMerchantTab(buying: false);
             merchantStatus.text = inventory.Entries.Count == 0 ? "Your inventory has no items to sell." : "";
             foreach (var entry in inventory.Entries)
             {
                 var item = entry.Item;
-                var row = new VisualElement();
-                row.AddToClassList("merchant-row");
-                var portrait = new Image { scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
-                portrait.AddToClassList("merchant-portrait");
-                ItemPortraits.Show(portrait, item.Definition, item.Definition.Slot);
-                var name = new Label($"{item.DisplayName}  ·  {item.Rarity}\n" +
-                    CharacterSheet.DescribeBonuses(item.Definition.Slot, item.Bonuses));
-                name.AddToClassList("merchant-item-name");
-                name.style.color = CharacterSheet.RarityColor(item.Rarity);
-                var sell = new Button(() => SellItem(item, row)) { text = $"Sell for {item.SalePrice} gold", userData = item };
-                sell.AddToClassList("sheet-button");
-                sell.AddToClassList("merchant-sell");
-                row.Add(portrait);
-                row.Add(name);
-                row.Add(sell);
-                merchantItems.Add(row);
+                var button = new Button { text = $"Sell for {item.SalePrice} gold", userData = item };
+                button.AddToClassList("merchant-sale");
+                var row = AddMerchantItem(item, button);
+                button.clicked += () => SellItem(item, row);
             }
+        }
+
+        private void ShowMerchantStock()
+        {
+            PrepareMerchantTab(buying: true);
+            foreach (var kind in new[] { PotionKind.Life, PotionKind.Mana })
+            {
+                var color = Potions.LabelColor(kind);
+                var icon = new Label(kind == PotionKind.Life ? "HP" : "MP");
+                icon.AddToClassList("merchant-potion-icon");
+                icon.style.color = color;
+                string resource = kind == PotionKind.Life ? "Life" : "Mana";
+                AddMerchantRow(icon, $"{Potions.Name(kind)}\nRestores {Potions.RecoveryPercent(kind)}% of max {resource}",
+                    color, new Button(() => ShowPurchase(world.BuyFromMerchant(kind), Potions.Name(kind), Potions.PurchasePrice(kind),
+                        "Your potion belt is full."))
+                    { name = $"buy-potion-{kind}", text = $"Buy for {Potions.PurchasePrice(kind)} gold" });
+            }
+
+            foreach (var item in world.MerchantEquipment)
+            {
+                var offer = item;
+                AddMerchantItem(offer, new Button(() => ShowPurchase(world.BuyFromMerchant(offer), offer.DisplayName,
+                    offer.PurchasePrice, "Make room in your inventory first."))
+                    { name = $"buy-{offer.Definition.Id}", text = $"Buy for {offer.PurchasePrice} gold" });
+            }
+        }
+
+        private void PrepareMerchantTab(bool buying)
+        {
+            merchantItems.Clear();
+            merchantItems.scrollOffset = Vector2.zero;
+            merchantStatus.text = "";
+            merchantBuy.EnableInClassList("selected", buying);
+            merchantSell.EnableInClassList("selected", !buying);
+        }
+
+        private VisualElement AddMerchantItem(ItemRoll item, Button button)
+        {
+            var portrait = new Image { scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+            ItemPortraits.Show(portrait, item.Definition, item.Definition.Slot);
+            return AddMerchantRow(portrait, $"{item.DisplayName}  ·  {item.Rarity}\n" +
+                CharacterSheet.DescribeBonuses(item.Definition.Slot, item.Bonuses), CharacterSheet.RarityColor(item.Rarity), button);
+        }
+
+        private VisualElement AddMerchantRow(VisualElement portrait, string title, Color color, Button button)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("merchant-row");
+            portrait.AddToClassList("merchant-portrait");
+            var name = new Label(title);
+            name.AddToClassList("merchant-item-name");
+            name.style.color = color;
+            button.AddToClassList("sheet-button");
+            button.AddToClassList("merchant-sell");
+            row.Add(portrait);
+            row.Add(name);
+            row.Add(button);
+            merchantItems.Add(row);
+            return row;
+        }
+
+        private void ShowPurchase(PurchaseResult result, string title, int price, string noSpace)
+        {
+            merchantGold.text = $"{inventory.Gold} gold";
+            merchantStatus.text = result switch
+            {
+                PurchaseResult.Bought => $"Bought {title} for {price} gold.",
+                PurchaseResult.NoGold => "You do not have enough gold.",
+                PurchaseResult.NoSpace => noSpace,
+                _ => "This item is unavailable."
+            };
         }
 
         private void SellItem(ItemRoll item, VisualElement row)

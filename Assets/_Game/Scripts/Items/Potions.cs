@@ -9,6 +9,7 @@ namespace DarkRealms
     {
         public const int StackLimit = 20;
         public const float Cooldown = 1.2f;
+        public static int PurchasePrice(PotionKind kind) => kind == PotionKind.Life ? 6 : 7;
 
         public static int RecoveryPercent(PotionKind kind) => kind == PotionKind.Life ? 35 : 40;
         public static int RecoveryAmount(PotionKind kind, CombatVitals vitals)

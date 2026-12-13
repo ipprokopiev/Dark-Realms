@@ -112,6 +112,32 @@
                             <ui:Label name="gear-stat" class="gear-stat" picking-mode="Ignore" />
                         </ui:Button>
                     </ui:VisualElement>
+                    <ui:VisualElement class="gear-row accessory-row">
+                        <ui:Button name="helmet-slot" class="sheet-button gear-slot accessory-slot">
+                            <ui:Label text="HELMET" class="gear-caption" picking-mode="Ignore" />
+                            <ui:Image class="gear-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
+                            <ui:Label name="gear-name" class="gear-name" picking-mode="Ignore" />
+                            <ui:Label name="gear-stat" class="gear-stat" picking-mode="Ignore" />
+                        </ui:Button>
+                        <ui:Button name="shoulders-slot" class="sheet-button gear-slot accessory-slot">
+                            <ui:Label text="SHOULDERS" class="gear-caption" picking-mode="Ignore" />
+                            <ui:Image class="gear-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
+                            <ui:Label name="gear-name" class="gear-name" picking-mode="Ignore" />
+                            <ui:Label name="gear-stat" class="gear-stat" picking-mode="Ignore" />
+                        </ui:Button>
+                        <ui:Button name="cloak-slot" class="sheet-button gear-slot accessory-slot">
+                            <ui:Label text="CLOAK" class="gear-caption" picking-mode="Ignore" />
+                            <ui:Image class="gear-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
+                            <ui:Label name="gear-name" class="gear-name" picking-mode="Ignore" />
+                            <ui:Label name="gear-stat" class="gear-stat" picking-mode="Ignore" />
+                        </ui:Button>
+                        <ui:Button name="boots-slot" class="sheet-button gear-slot accessory-slot">
+                            <ui:Label text="BOOTS" class="gear-caption" picking-mode="Ignore" />
+                            <ui:Image class="gear-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
+                            <ui:Label name="gear-name" class="gear-name" picking-mode="Ignore" />
+                            <ui:Label name="gear-stat" class="gear-stat" picking-mode="Ignore" />
+                        </ui:Button>
+                    </ui:VisualElement>
                     <ui:Label name="character-summary" class="sheet-summary" />
                     <ui:Label name="attribute-points" class="sheet-label" />
                     <ui:VisualElement name="attributes" class="attribute-grid" />
@@ -172,7 +198,10 @@
                 <ui:Button name="merchant-close" text="Leave  [Esc]" class="sheet-button close-sheet" />
             </ui:VisualElement>
             <ui:VisualElement class="inventory-header">
-                <ui:Label text="SELL FROM INVENTORY" class="armory-section" />
+                <ui:VisualElement class="inventory-actions merchant-tabs">
+                    <ui:Button name="merchant-buy-tab" text="Buy" class="sheet-button merchant-tab" />
+                    <ui:Button name="merchant-sell-tab" text="Sell" class="sheet-button merchant-tab" />
+                </ui:VisualElement>
                 <ui:Label name="merchant-gold" class="merchant-gold" />
             </ui:VisualElement>
             <ui:ScrollView name="merchant-items" class="merchant-items" horizontal-scroller-visibility="Hidden" />

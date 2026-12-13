@@ -35,6 +35,19 @@ namespace DarkRealms
 
         public static void Show(Image image, ItemDefinition item, EquipmentSlot slot)
         {
+            if (item && item.Portrait)
+            {
+                image.sprite = null;
+                image.image = item.Portrait;
+                image.tintColor = Color.white;
+                return;
+            }
+            image.image = null;
+            if (slot != EquipmentSlot.Weapon && slot != EquipmentSlot.Armor)
+            {
+                image.sprite = null;
+                return;
+            }
             int index = slot == EquipmentSlot.Weapon ? StarterBlade : StarterArmor;
             Color tint = Color.white;
             if (item)

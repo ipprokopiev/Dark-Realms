@@ -254,7 +254,7 @@
 .inventory-actions Button { flex-grow: 1; }
 .gear-row { flex-direction: row; }
 .gear-slot {
-    height: 121px;
+    height: 95px;
     margin: 0 6px 0 0;
     padding: 5px;
     flex-grow: 1;
@@ -266,7 +266,12 @@
     color: #ad936a; font-size: 10px; letter-spacing: 1px;
     -unity-text-align: upper-center;
 }
-.gear-portrait { height: 56px; flex-grow: 1; }
+.gear-portrait { height: 38px; flex-grow: 1; }
+.accessory-row { margin-top: 5px; }
+.accessory-slot { height: 54px; width: 0; padding: 3px; }
+.accessory-slot .gear-caption { font-size: 8px; letter-spacing: 0; }
+.accessory-slot .gear-portrait { height: 26px; }
+.accessory-slot .gear-name, .accessory-slot .gear-stat { display: none; }
 .gear-name { font-size: 11px; white-space: normal; -unity-text-align: middle-center; }
 .gear-stat { color: #e7c795; font-size: 11px; -unity-text-align: middle-center; }
 .inventory-board { position: relative; background-color: #0c1114; }
@@ -389,12 +394,15 @@
 .dialogue-message { white-space: normal; font-size: 15px; margin: 12px 0 15px; }
 .merchant-card { width: 550px; }
 .merchant-gold { color: #efc573; font-size: 14px; -unity-font-style: bold; }
+.merchant-tab { min-width: 90px; -unity-text-align: middle-center; }
+.merchant-tab.selected { background-color: #425461; border-color: #bba072; }
 .merchant-items { max-height: 420px; margin-top: 5px; }
 .merchant-row {
     flex-direction: row; align-items: center; min-height: 52px;
     margin-bottom: 4px; padding: 3px 6px; background-color: #1e282e;
 }
 .merchant-portrait { width: 38px; height: 42px; margin-right: 7px; flex-shrink: 0; }
+.merchant-potion-icon { -unity-text-align: middle-center; -unity-font-style: bold; }
 .merchant-item-name { flex-grow: 1; flex-shrink: 1; white-space: normal; font-size: 13px; }
 .merchant-sell { min-width: 105px; -unity-text-align: middle-center; }
 .merchant-status { color: #dbd3bc; min-height: 22px; margin-top: 8px; white-space: normal; }

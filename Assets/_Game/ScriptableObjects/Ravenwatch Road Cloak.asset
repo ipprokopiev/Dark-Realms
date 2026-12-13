@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Road Cloak
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: ravenwatch_road_cloak
+  <DisplayName>k__BackingField: Ravenwatch Road Cloak
+  <Slot>k__BackingField: 4
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 8
+    Armor: 0
+    LifeRegeneration: 0.4
+  <Material>k__BackingField: {fileID: 2100000, guid: 5ce329ac91ac6f24abcc3d252abe7ca0, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1, z: 1}
+  <Model>k__BackingField: {fileID: 3306771602321066506, guid: 48c78709e219ea443a58b73fb163328b, type: 3}
+  <ModelTier>k__BackingField: 0
+  <Portrait>k__BackingField: {fileID: 2800000, guid: 405b82e4a11454243ba8970d17d709ec, type: 3}

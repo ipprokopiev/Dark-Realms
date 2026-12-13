@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -9,6 +10,11 @@ namespace DarkRealms
     [DefaultExecutionOrder(100)]
     public sealed class WorldJourney : MonoBehaviour
     {
+        private static readonly string[] MerchantItemIds =
+        {
+            "ravenwatch_arming_sword", "fallen_watchman_cleaver", "valenor_scale_coat", "crypt_ward_plate",
+            "ravenwatch_trail_boots", "ravenwatch_iron_pauldrons", "ravenwatch_road_cloak", "ravenwatch_guard_helmet"
+        };
         [SerializeField] private PlayerMotor player;
         [SerializeField] private CinemachineCamera cameraRig;
         [SerializeField] private Transform campArrival, roadArrival, cryptArrival, cryptReturn, throneArrival;
@@ -38,6 +44,7 @@ namespace DarkRealms
         public string Notice { get; private set; }
         public bool Talking { get; private set; }
         public WorldSite Merchant { get; private set; }
+        internal IReadOnlyList<ItemRoll> MerchantEquipment { get; private set; }
         public bool ReadingTestimony { get; private set; }
         public SoulDecision Decision { get; private set; }
         public bool RoyalRewardClaimed { get; private set; }
@@ -86,6 +93,8 @@ namespace DarkRealms
             inventory = player.GetComponent<HeroInventory>();
             progression = player.GetComponent<HeroProgression>();
             combat = player.GetComponent<PlayerCombat>();
+            MerchantEquipment = MerchantItemIds.Select(id => Array.Find(items, item => item.Id == id))
+                .Where(item => item).Select(item => new ItemRoll(item, ItemRarity.Common, null, default)).ToArray();
             queen.GetComponent<CombatVitals>().Died += QueenDefeated;
             string directory = Environment.GetEnvironmentVariable("DARK_REALMS_SAVE_DIR");
             store = new CampaignSaveStore(string.IsNullOrEmpty(directory) ? Application.persistentDataPath : directory);
@@ -354,8 +363,15 @@ namespace DarkRealms
                 Resolve(SoulDecision.Preserve);
         }
 
-        public bool SellToMerchant(ItemRoll item) =>
-            Talking && Merchant && InReach(Merchant) && combat.Vitals.IsAlive && inventory.Sell(item);
+        private bool CanTrade => Talking && Merchant && InReach(Merchant) && combat.Vitals.IsAlive;
+
+        public bool SellToMerchant(ItemRoll item) => CanTrade && inventory.Sell(item);
+
+        internal PurchaseResult BuyFromMerchant(ItemRoll offer) => CanTrade && MerchantEquipment.Contains(offer)
+            ? inventory.Buy(offer) : PurchaseResult.Unavailable;
+
+        internal PurchaseResult BuyFromMerchant(PotionKind kind) =>
+            CanTrade ? inventory.Buy(kind) : PurchaseResult.Unavailable;
 
         private void OpenDialogue(bool reading, WorldSite merchant = null)
         {

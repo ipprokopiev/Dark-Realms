@@ -9,7 +9,7 @@ namespace DarkRealms
         private const float DragThreshold = 6f;
         private readonly HeroInventory inventory;
         private readonly VisualElement sheet, board;
-        private readonly Button weapon, armor;
+        private readonly Button[] gearButtons;
         private readonly int cellSize;
         private readonly Action<ItemRoll> select;
         private readonly Action<EquipmentSlot> selectGear;
@@ -23,14 +23,13 @@ namespace DarkRealms
         private bool dragging;
         public bool IsDragging => dragging;
 
-        public InventoryDrag(HeroInventory inventory, VisualElement sheet, VisualElement board, Button weapon,
-            Button armor, int cellSize, Action<ItemRoll> select, Action<EquipmentSlot> selectGear, Action<string> showNote)
+        public InventoryDrag(HeroInventory inventory, VisualElement sheet, VisualElement board,
+            Button[] gearButtons, int cellSize, Action<ItemRoll> select, Action<EquipmentSlot> selectGear, Action<string> showNote)
         {
             this.inventory = inventory;
             this.sheet = sheet;
             this.board = board;
-            this.weapon = weapon;
-            this.armor = armor;
+            this.gearButtons = gearButtons;
             this.cellSize = cellSize;
             this.select = select;
             this.selectGear = selectGear;
@@ -50,7 +49,8 @@ namespace DarkRealms
             if (button == null)
                 return;
             var roll = button.userData as ItemRoll;
-            if (roll == null && GearAt((Vector2)evt.position) is { } slot)
+            var equippedSlot = GearAt((Vector2)evt.position);
+            if (roll == null && equippedSlot is { } slot)
                 roll = inventory.Equipped(slot);
             if (roll == null)
                 return;
@@ -61,7 +61,7 @@ namespace DarkRealms
             pressPoint = evt.position;
             Vector2 size = (Vector2)item.Definition.Size * cellSize;
             // Preserve the cell the player grabbed, including when dragging a multi-cell item.
-            grabOffset = button == weapon || button == armor ? size * .5f :
+            grabOffset = equippedSlot.HasValue ? size * .5f :
                 pressPoint - button.worldBound.position + Vector2.one * 2f;
             sheet.CapturePointer(pointer);
             evt.StopImmediatePropagation();
@@ -102,7 +102,7 @@ namespace DarkRealms
             ClearSlotHighlight();
             if (GearAt(point) is { } slot)
             {
-                highlightedSlot = slot == EquipmentSlot.Weapon ? weapon : armor;
+                highlightedSlot = gearButtons[(int)slot];
                 highlightedSlot.AddToClassList(inventory.CanEquip(item, slot) || inventory.Equipped(slot) == item
                     ? "inventory-drop-valid" : "inventory-drop-invalid");
             }
@@ -129,10 +129,9 @@ namespace DarkRealms
 
         private EquipmentSlot? GearAt(Vector2 point)
         {
-            if (weapon.worldBound.Contains(point))
-                return EquipmentSlot.Weapon;
-            if (armor.worldBound.Contains(point))
-                return EquipmentSlot.Armor;
+            for (int i = 0; i < gearButtons.Length; i++)
+                if (gearButtons[i].worldBound.Contains(point))
+                    return (EquipmentSlot)i;
             return null;
         }
 
@@ -154,8 +153,8 @@ namespace DarkRealms
             {
                 if (!button.worldBound.Contains(point))
                     return;
-                if (button == weapon || button == armor)
-                    selectGear(button == weapon ? EquipmentSlot.Weapon : EquipmentSlot.Armor);
+                if (slot.HasValue)
+                    selectGear(slot.Value);
                 else
                     select(roll);
                 return;

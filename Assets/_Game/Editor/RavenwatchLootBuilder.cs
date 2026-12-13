@@ -30,6 +30,8 @@ namespace DarkRealms.Editor
             catalog = new[] { blade, cleaver, coat, plate, royal }.Concat(supplies).ToArray();
             AssignEquipmentModels(catalog);
             ApplyLifeRegeneration(catalog);
+            var merchantGear = CreateMerchantGear();
+            catalog = catalog.Concat(merchantGear).ToArray();
 
             var weapons = CreateLootTable("Crypt Weapons", 10, 52, blade);
             var armor = CreateLootTable("Crypt Armor", 12, 55, coat);
@@ -68,6 +70,7 @@ namespace DarkRealms.Editor
                 supplies.Where((_, index) => index % 5 <= 1).ToArray());
             var crypt = CreateLootTable("Expedition Vault Loot", 38, 60,
                 supplies.Where((_, index) => index % 5 >= 2).ToArray());
+            AddMerchantDrops(merchantGear);
             foreach (var route in routes)
             {
                 foreach (var enemy in route.Patrol)
@@ -137,6 +140,8 @@ namespace DarkRealms.Editor
         {
             foreach (var item in catalog)
             {
+                if (item.Slot != EquipmentSlot.Weapon && item.Slot != EquipmentSlot.Armor)
+                    continue;
                 var data = new SerializedObject(item);
                 var bonus = Field(data, nameof(ItemDefinition.BaseBonuses)).FindPropertyRelative(nameof(ItemBonuses.LifeRegeneration));
                 bonus.floatValue = RecoveryBonus(item.Id);

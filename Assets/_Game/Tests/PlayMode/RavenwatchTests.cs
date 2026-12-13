@@ -667,12 +667,18 @@ namespace DarkRealms.Tests
             var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()
                 .Where(item => !string.IsNullOrEmpty(item.Id))
                 .GroupBy(item => item.Id).Select(group => group.First()).ToArray();
-            Assert.That(items, Has.Length.EqualTo(100));
+            Assert.That(items, Has.Length.EqualTo(104));
             var image = new Image();
             foreach (var item in items)
             {
                 ItemPortraits.Show(image, item, item.Slot);
-                Assert.That(image.sprite, Is.Not.Null, item.Id);
+                if (item.Slot == EquipmentSlot.Weapon || item.Slot == EquipmentSlot.Armor)
+                    Assert.That(image.sprite, Is.Not.Null, item.Id);
+                else
+                {
+                    Assert.That(item.Portrait, Is.Not.Null, item.Id);
+                    Assert.That(image.image, Is.SameAs(item.Portrait), item.Id);
+                }
                 Assert.That(item.Model, Is.Not.Null, item.Id);
             }
 
@@ -833,6 +839,89 @@ namespace DarkRealms.Tests
             Assert.That(restored.Gold, Is.EqualTo(forSale.SalePrice));
             Assert.That(restored.Entries, Is.Empty);
             Assert.That(restored.Equipped(EquipmentSlot.Weapon)?.DisplayName, Is.EqualTo(equipped.DisplayName));
+        }
+
+        [UnityTest]
+        public IEnumerator MerchantPurchasesAndAccessorySlotsSurviveReloading()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var inventory = player.GetComponent<HeroInventory>();
+            var merchant = world.MapSites.Single(site => site.Action == SiteAction.Trade);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            yield return null;
+            Assert.That(player.GetComponent<NavMeshAgent>().Warp(merchant.transform.position), Is.True);
+            Assert.That(world.Interact(merchant), Is.True);
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            yield return ClickButton(hud.Q<Button>("merchant-buy-tab"));
+            var life = hud.Q<Button>("buy-potion-Life");
+            yield return ClickButton(life);
+            Assert.That(hud.Q<Label>("merchant-status").text, Is.EqualTo("You do not have enough gold."));
+            Assert.That(inventory.PotionCount(PotionKind.Life), Is.Zero);
+
+            var armorTable = Resources.FindObjectsOfTypeAll<LootTable>().Single(table => table.name == "Crypt Armor");
+            var random = new System.Random(745);
+            for (int i = 0; i < 16; i++)
+            {
+                var stock = armorTable.Generate(random);
+                Assert.That(inventory.Store(stock) && world.SellToMerchant(stock), Is.True);
+            }
+            int startingGold = inventory.Gold;
+            inventory.RestorePotions(20, 0);
+            yield return ClickButton(life);
+            Assert.That(hud.Q<Label>("merchant-status").text, Is.EqualTo("Your potion belt is full."));
+            Assert.That(inventory.Gold, Is.EqualTo(startingGold));
+            inventory.RestorePotions(0, 0);
+            yield return ClickButton(life);
+            yield return ClickButton(hud.Q<Button>("buy-potion-Mana"));
+            Assert.That(inventory.PotionCount(PotionKind.Life), Is.EqualTo(1));
+            Assert.That(inventory.PotionCount(PotionKind.Mana), Is.EqualTo(1));
+            var offers = hud.Q<ScrollView>("merchant-items");
+            foreach (string id in new[]
+            {
+                "ravenwatch_arming_sword", "valenor_scale_coat", "ravenwatch_trail_boots",
+                "ravenwatch_iron_pauldrons", "ravenwatch_road_cloak", "ravenwatch_guard_helmet"
+            })
+            {
+                var offer = offers.Q<Button>($"buy-{id}");
+                Assert.That(offer, Is.Not.Null);
+                offers.ScrollTo(offer);
+                yield return ClickButton(offer);
+                Assert.That(inventory.Entries.Any(entry => entry.Item.Definition.Id == id), Is.True, id);
+            }
+            Assert.That(inventory.Gold, Is.EqualTo(startingGold - 13 -
+                inventory.Entries.Sum(entry => entry.Item.PurchasePrice)));
+
+            yield return ClickButton(hud.Q<Button>("merchant-close"));
+            var (sheet, _) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            yield return null;
+            var helmet = inventory.Entries.Single(entry => entry.Item.Definition.Slot == EquipmentSlot.Helmet);
+            var helmetItem = hud.Q<Button>($"item-{helmet.Position.x}-{helmet.Position.y}");
+            var helmetSlot = hud.Q<Button>("helmet-slot");
+            Assert.That(helmetItem.Q<Image>("item-portrait").image, Is.SameAs(helmet.Item.Definition.Portrait));
+            yield return DragMouse(helmetItem.panel, helmetItem.worldBound.center, helmetSlot.worldBound.center);
+            Assert.That(inventory.Equipped(EquipmentSlot.Helmet), Is.SameAs(helmet.Item));
+            foreach (var slot in new[] { EquipmentSlot.Boots, EquipmentSlot.Shoulders, EquipmentSlot.Cloak })
+            {
+                var entry = inventory.Entries.Single(candidate => candidate.Item.Definition.Slot == slot);
+                yield return ClickButton(hud.Q<Button>($"item-{entry.Position.x}-{entry.Position.y}"));
+                yield return ClickButton(hud.Q<Button>($"{slot.ToString().ToLowerInvariant()}-slot"));
+                Assert.That(inventory.Equipped(slot), Is.SameAs(entry.Item));
+            }
+            Assert.That(inventory.Bonuses.Armor, Is.EqualTo(6));
+            Assert.That(player.GetComponentsInChildren<EquipmentModel>(), Has.Length.EqualTo(6));
+            sheet.Close();
+
+            int savedGold = inventory.Gold;
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.items.Count(item => item.equipped) == 4);
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var restored = Object.FindAnyObjectByType<HeroInventory>();
+            Assert.That(restored.Gold, Is.EqualTo(savedGold));
+            Assert.That(restored.PotionCount(PotionKind.Mana), Is.EqualTo(1));
+            foreach (var slot in new[] { EquipmentSlot.Helmet, EquipmentSlot.Boots, EquipmentSlot.Shoulders, EquipmentSlot.Cloak })
+                Assert.That(restored.Equipped(slot)?.Definition.Slot, Is.EqualTo(slot));
         }
 
         [UnityTest]

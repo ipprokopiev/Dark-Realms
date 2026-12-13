@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DarkRealms
 {
-    public enum EquipmentSlot { Weapon, Armor }
+    public enum EquipmentSlot { Weapon, Armor, Boots, Shoulders, Cloak, Helmet }
     public enum ItemRarity { Common, Magic, Rare }
 
     [Serializable]
@@ -33,6 +33,7 @@ namespace DarkRealms
         [field: SerializeField] public Vector3 VisualScale { get; private set; } = Vector3.one;
         [field: SerializeField] public EquipmentModel Model { get; private set; }
         [field: SerializeField] public int ModelTier { get; private set; }
+        [field: SerializeField] public Texture2D Portrait { get; private set; }
     }
 
     public sealed class ItemRoll
@@ -46,6 +47,7 @@ namespace DarkRealms
         public int SalePrice => (1 + (int)Rarity) *
             (8 + Mathf.Max(0, Bonuses.Damage) + 2 * Mathf.Max(0, Bonuses.Armor) +
              Mathf.Max(0, Bonuses.Health) / 2 + Mathf.RoundToInt(10f * Mathf.Max(0f, Bonuses.LifeRegeneration)));
+        public int PurchasePrice => SalePrice + (SalePrice + 1) / 2;
 
         internal ItemRoll(ItemDefinition definition, ItemRarity rarity, string prefix, ItemBonuses bonus)
         {

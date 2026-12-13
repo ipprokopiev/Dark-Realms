@@ -1,0 +1,163 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace DarkRealms.Editor
+{
+    public static partial class RavenwatchSceneBuilder
+    {
+        private const string MerchantPortraits = HeroMeshes + "/Merchant Portraits";
+
+        public static void UpdateMerchantEquipment()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            var gear = CreateMerchantGear();
+            var world = new SerializedObject(UnityEngine.Object.FindAnyObjectByType<WorldJourney>());
+            AppendDefinitions(world.FindProperty("items"), gear);
+            world.ApplyModifiedPropertiesWithoutUndo();
+            AddMerchantDrops(gear);
+            AssetDatabase.SaveAssets();
+            if (!EditorSceneManager.SaveScene(scene))
+                throw new InvalidOperationException("The merchant equipment scene could not be saved.");
+        }
+
+        private static ItemDefinition[] CreateMerchantGear()
+        {
+            Directory.CreateDirectory(EquipmentPrefabs);
+            Directory.CreateDirectory(MerchantPortraits);
+            AssetDatabase.Refresh();
+            var boots = CreateItem("ravenwatch_trail_boots", "Ravenwatch Trail Boots", EquipmentSlot.Boots,
+                new Vector2Int(2, 2), new ItemBonuses { Armor = 1, Health = 6 },
+                MaterialAt("Trail Boot Hide", "#695345"), Vector3.one);
+            var shoulders = CreateItem("ravenwatch_iron_pauldrons", "Ravenwatch Iron Pauldrons", EquipmentSlot.Shoulders,
+                new Vector2Int(2, 2), new ItemBonuses { Armor = 3 },
+                HeroMetal("Ravenwatch Pewter", "#657a8b", .36f), Vector3.one);
+            var cloak = CreateItem("ravenwatch_road_cloak", "Ravenwatch Road Cloak", EquipmentSlot.Cloak,
+                new Vector2Int(2, 3), new ItemBonuses { Health = 8, LifeRegeneration = .4f },
+                MaterialAt("Ravenwatch Green Wool", "#3b7c63"), Vector3.one);
+            var helmet = CreateItem("ravenwatch_guard_helmet", "Ravenwatch Guard Helmet", EquipmentSlot.Helmet,
+                new Vector2Int(2, 2), new ItemBonuses { Armor = 2, Health = 4 },
+                HeroMetal("Ravenwatch Burnished Iron", "#899a9d", .39f), Vector3.one);
+            var gear = new[] { boots, shoulders, cloak, helmet };
+            foreach (var item in gear)
+            {
+                string path = EquipmentPrefabs + "/" + item.DisplayName + ".prefab";
+                var model = AssetDatabase.LoadAssetAtPath<EquipmentModel>(path);
+                if (!model)
+                    model = BuildMerchantGearModel(item, path);
+                var data = new SerializedObject(item);
+                Field(data, nameof(ItemDefinition.Model)).objectReferenceValue = model;
+                string portraitPath = MerchantPortraits + "/" + item.DisplayName + ".png";
+                var portrait = AssetDatabase.LoadAssetAtPath<Texture2D>(portraitPath);
+                if (!portrait && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    portrait = RenderMerchantPortrait(item, model, portraitPath);
+                Field(data, nameof(ItemDefinition.Portrait)).objectReferenceValue = portrait;
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return gear;
+        }
+
+        private static EquipmentModel BuildMerchantGearModel(ItemDefinition item, string path)
+        {
+            var root = new GameObject(item.DisplayName).transform;
+            var material = item.Material;
+            var trim = HeroMetal("Veilmarked Brass", "#d9ac60", .28f);
+            var dark = MaterialAt("Veilmarked Black Iron", "#303844");
+            switch (item.Slot)
+            {
+                case EquipmentSlot.Boots:
+                    Part("Boot shaft", root, new Vector3(0, .034f, -.043f), new Vector3(.255f, .29f, .255f), material, PrimitiveType.Capsule);
+                    Part("Turned cuff", root, new Vector3(0, .23f, -.043f), new Vector3(.284f, .046f, .28f), dark, PrimitiveType.Cylinder);
+                    Part("Leather vamp", root, new Vector3(0, -.076f, .081f), new Vector3(.27f, .218f, .45f), material, PrimitiveType.Sphere);
+                    Part("Reinforced toe", root, new Vector3(0, -.087f, .22f), new Vector3(.266f, .139f, .21f), dark, PrimitiveType.Sphere);
+                    Part("Brass buckle", root, new Vector3(0, .06f, .101f), new Vector3(.081f, .073f, .039f), trim);
+                    break;
+                case EquipmentSlot.Shoulders:
+                    Part("Riveted pauldron", root, new Vector3(0, .04f, 0), new Vector3(.465f, .29f, .47f), material, PrimitiveType.Sphere);
+                    Part("Rolled edge", root, new Vector3(0, -.04f, .02f), new Vector3(.46f, .087f, .465f), trim, PrimitiveType.Sphere);
+                    Part("Hinged lower plate", root, new Vector3(0, -.145f, .021f), new Vector3(.36f, .15f, .33f), dark, PrimitiveType.Sphere);
+                    Part("Front rivet", root, new Vector3(0, .012f, .231f), Vector3.one * .079f, trim, PrimitiveType.Sphere);
+                    break;
+                case EquipmentSlot.Cloak:
+                    MeshPart("Green wool cloak", root, new Vector3(0, 0, -.05f), new Vector3(1.13f, 1.12f, 1f),
+                        CapeMesh("Merchant Cloak Folds", false), material);
+                    MeshPart("Braid", root, new Vector3(0, 0, -.05f), new Vector3(1.13f, 1.12f, 1f),
+                        CapeMesh("Merchant Cloak Braid", true), trim);
+                    MeshPart("Ravenwatch clasp", root, new Vector3(0, -.24f, -.14f), new Vector3(.21f, .29f, .06f), Ornament(), trim);
+                    break;
+                case EquipmentSlot.Helmet:
+                    Part("Rounded shell", root, new Vector3(0, .086f, -.017f), new Vector3(.47f, .52f, .46f), material, PrimitiveType.Sphere);
+                    Part("Blacked face guard", root, new Vector3(0, -.041f, .12f), new Vector3(.345f, .32f, .32f), dark, PrimitiveType.Sphere);
+                    Part("Brass brow", root, new Vector3(0, .102f, .179f), new Vector3(.43f, .065f, .19f), trim, PrimitiveType.Sphere);
+                    MeshPart("Nasal guard", root, new Vector3(0, .017f, .272f), new Vector3(.10f, .24f, .11f), Ornament(), material);
+                    Part("Crest", root, new Vector3(0, .335f, -.041f), new Vector3(.098f, .115f, .32f), dark, PrimitiveType.Sphere);
+                    break;
+            }
+            return SaveEquipmentPrefab(root, path, Array.Empty<MeshRenderer>(), Array.Empty<GameObject>());
+        }
+
+        private static Texture2D RenderMerchantPortrait(ItemDefinition item, EquipmentModel model, string path)
+        {
+            var preview = new PreviewRenderUtility();
+            var instance = preview.InstantiatePrefabInScene(model.gameObject);
+            try
+            {
+                var renderers = instance.GetComponentsInChildren<MeshRenderer>();
+                var bounds = renderers[0].bounds;
+                foreach (var renderer in renderers)
+                    bounds.Encapsulate(renderer.bounds);
+                var camera = preview.camera;
+                camera.orthographic = true;
+                camera.orthographicSize = bounds.extents.magnitude * 1.08f;
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(.07f, .09f, .10f, 1f);
+                camera.transform.position = bounds.center + (item.Slot == EquipmentSlot.Cloak
+                    ? new Vector3(.38f, .44f, -2.6f) : new Vector3(1.15f, .65f, 2.4f));
+                camera.transform.LookAt(bounds.center);
+                preview.lights[0].intensity = 1.45f;
+                preview.ambientColor = new Color(.36f, .38f, .42f);
+                preview.BeginStaticPreview(new Rect(0, 0, 192, 192));
+                preview.Render(true);
+                var texture = preview.EndStaticPreview();
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(texture);
+                AssetDatabase.ImportAsset(path);
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
+            finally
+            {
+                preview.Cleanup();
+            }
+        }
+
+        private static void AddMerchantDrops(ItemDefinition[] gear)
+        {
+            AppendDrops("Expedition Road Loot", gear.Where(item => item.Slot == EquipmentSlot.Boots || item.Slot == EquipmentSlot.Cloak));
+            AppendDrops("Expedition Vault Loot", gear.Where(item => item.Slot == EquipmentSlot.Helmet || item.Slot == EquipmentSlot.Shoulders));
+        }
+
+        private static void AppendDrops(string tableName, System.Collections.Generic.IEnumerable<ItemDefinition> gear)
+        {
+            var table = AssetDatabase.LoadAssetAtPath<LootTable>(Settings + "/" + tableName + ".asset");
+            var data = new SerializedObject(table);
+            AppendDefinitions(Field(data, nameof(LootTable.Items)), gear);
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AppendDefinitions(SerializedProperty destination, System.Collections.Generic.IEnumerable<ItemDefinition> gear)
+        {
+            var existing = Enumerable.Range(0, destination.arraySize)
+                .Select(index => destination.GetArrayElementAtIndex(index).objectReferenceValue).ToHashSet();
+            foreach (var item in gear)
+                if (existing.Add(item))
+                {
+                    int index = destination.arraySize;
+                    destination.arraySize++;
+                    destination.GetArrayElementAtIndex(index).objectReferenceValue = item;
+                }
+        }
+    }
+}

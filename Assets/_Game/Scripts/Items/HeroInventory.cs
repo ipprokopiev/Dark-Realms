@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace DarkRealms
 {
+    internal enum PurchaseResult { Bought, NoGold, NoSpace, Unavailable }
+
     public sealed class HeroInventory : MonoBehaviour
     {
         public sealed class Entry
@@ -20,13 +22,23 @@ namespace DarkRealms
 
         [SerializeField] private Vector2Int grid = new(16, 8);
         private readonly List<Entry> entries = new();
-        private readonly ItemRoll[] gear = new ItemRoll[2];
+        private readonly ItemRoll[] gear = new ItemRoll[Enum.GetValues(typeof(EquipmentSlot)).Length];
         private readonly int[] potions = new int[2];
         public IReadOnlyList<Entry> Entries => entries;
         public Vector2Int Grid => grid;
         public int Gold { get; private set; }
         public ItemRoll Equipped(EquipmentSlot slot) => gear[(int)slot];
-        public ItemBonuses Bonuses => (gear[0]?.Bonuses ?? default) + (gear[1]?.Bonuses ?? default);
+        public ItemBonuses Bonuses
+        {
+            get
+            {
+                ItemBonuses total = default;
+                foreach (var item in gear)
+                    if (item != null)
+                        total += item.Bonuses;
+                return total;
+            }
+        }
         public event Action Changed;
 
         internal void RestoreGold(int gold) => Gold = Mathf.Max(0, gold);
@@ -40,6 +52,33 @@ namespace DarkRealms
             Gold += item.SalePrice;
             Changed?.Invoke();
             return true;
+        }
+
+        internal PurchaseResult Buy(ItemRoll offer)
+        {
+            int price = offer.PurchasePrice;
+            if (Gold < price)
+                return PurchaseResult.NoGold;
+            if (!FindSpace(offer.Definition.Size, null, out var position))
+                return PurchaseResult.NoSpace;
+            var item = new ItemRoll(offer.Definition, offer.Rarity, offer.Prefix, offer.Affix);
+            entries.Add(new Entry(item, position));
+            Gold -= price;
+            Changed?.Invoke();
+            return PurchaseResult.Bought;
+        }
+
+        internal PurchaseResult Buy(PotionKind kind)
+        {
+            int price = Potions.PurchasePrice(kind);
+            if (Gold < price)
+                return PurchaseResult.NoGold;
+            if (!CanStorePotion(kind))
+                return PurchaseResult.NoSpace;
+            potions[(int)kind]++;
+            Gold -= price;
+            Changed?.Invoke();
+            return PurchaseResult.Bought;
         }
 
         public int PotionCount(PotionKind kind) => potions[(int)kind];
