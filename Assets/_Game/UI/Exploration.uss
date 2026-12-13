@@ -1,5 +1,6 @@
 .character-card Label, .character-card Button, .item-hover Label,
-.combat-status Label, .potion-slot, .damage-number {
+.combat-status Label, .potion-slot, .vital-label, .vital-value,
+.xp-meter Label, .damage-number {
     -unity-text-generator: standard;
     -unity-font-definition: url("Fonts/Inter UI.asset");
 }
@@ -68,23 +69,24 @@
 .vital-fill { position: absolute; left: 0; right: 0; bottom: 0; }
 .vital-label, .vital-value {
     position: absolute; left: 0; right: 0;
+    margin: 0; padding: 0;
     -unity-text-align: middle-center; -unity-font-style: bold;
-    -unity-text-outline-width: 1px; -unity-text-outline-color: #252021;
 }
-.vital-label { top: 20px; font-size: 10px; letter-spacing: 1px; color: #f0dbaf; }
-.vital-value { top: 36px; font-size: 12px; color: #fff3da; }
+.vital-label { top: 20px; font-size: 11px; letter-spacing: 1px; color: #fff1d2; }
+.vital-value { top: 36px; font-size: 15px; color: #fff8e9; }
 .controls { flex-direction: row; }
 .controls { align-items: center; justify-content: space-between; margin-top: 6px; }
 .controls Label { margin: 0 7px; }
 .potion-belt { flex-direction: row; }
 .potion-belt .potion-slot {
-    margin: 0 2px; padding: 3px 5px;
-    font-size: 11px; -unity-font-style: bold;
-    background-color: #202a31; border-bottom-width: 1px;
+    min-width: 76px; margin: 0 2px; padding: 3px 6px;
+    font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center;
+    background-color: #202a31; border-bottom-width: 2px;
 }
-.life-potion { color: #ff9a94; border-bottom-color: #914c4b; }
-.mana-potion { color: #9cdbfc; border-bottom-color: #437695; }
-.potion-slot.unavailable { color: #9aa4aa; }
+.life-potion { color: #ffb6ad; border-bottom-color: #e48a82; }
+.mana-potion { color: #b0e6ff; border-bottom-color: #89c8ea; }
+.potion-slot.unavailable { border-bottom-color: #59636b; }
+.potion-slot.empty { color: #aeb8bf; }
 .active-bar { flex-direction: row; margin-top: 6px; justify-content: center; }
 .active-slot {
     flex-direction: row; align-items: center; justify-content: space-between;
@@ -170,7 +172,10 @@
 }
 .defeated-title { font-size: 26px; -unity-font-style: bold; }
 .defeated-help { font-size: 14px; margin-top: 9px; }
-.xp-meter { margin-bottom: 5px; height: 19px; flex-grow: 0; }
+.xp-meter { margin-bottom: 5px; height: 21px; flex-grow: 0; }
+.xp-meter Label { top: 0; bottom: 0; margin-top: 0; margin-bottom: 0; }
+.xp-meter .meter-label { -unity-text-align: middle-left; }
+.xp-meter .meter-value { -unity-text-align: middle-right; }
 .xp-fill { background-color: #79603c; }
 .loot-notice {
     display: none;

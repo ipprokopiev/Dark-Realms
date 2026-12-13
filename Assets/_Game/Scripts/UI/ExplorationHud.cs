@@ -208,9 +208,11 @@ namespace DarkRealms
 
         private void RefreshPotionSlot(Label label, PotionKind kind, string key)
         {
-            string text = $"{key} ×{combat.PotionCount(kind)}";
+            int count = combat.PotionCount(kind);
+            string text = $"{key} ×{count}";
             if (label.text != text)
                 label.text = text;
+            label.EnableInClassList("empty", count == 0);
             label.EnableInClassList("unavailable", !combat.CanDrinkPotion(kind));
         }
 
