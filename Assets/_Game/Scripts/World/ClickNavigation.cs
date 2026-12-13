@@ -118,7 +118,7 @@ namespace DarkRealms
             manaPotion.Dispose();
         }
 
-        private void DrinkPotion(PotionKind kind)
+        public void DrinkPotion(PotionKind kind)
         {
             if (!sheet.IsOpen && !world.Talking)
                 combat.TryDrinkPotion(kind);

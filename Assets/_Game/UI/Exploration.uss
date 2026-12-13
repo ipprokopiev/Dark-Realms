@@ -81,8 +81,11 @@
 .potion-belt .potion-slot {
     min-width: 76px; margin: 0 2px; padding: 3px 6px;
     font-size: 13px; -unity-font-style: bold; -unity-text-align: middle-center;
-    background-color: #202a31; border-bottom-width: 2px;
+    background-color: #202a31; border-width: 0; border-bottom-width: 2px;
+    border-radius: 0;
 }
+.potion-belt .potion-slot:hover { background-color: #34444f; }
+.potion-belt .potion-slot:active, .potion-belt .potion-slot.unavailable:hover { background-color: #202a31; }
 .life-potion { color: #ffb6ad; border-bottom-color: #e48a82; }
 .mana-potion { color: #b0e6ff; border-bottom-color: #89c8ea; }
 .potion-slot.unavailable { border-bottom-color: #59636b; }

@@ -17,8 +17,8 @@ namespace DarkRealms
         private readonly Label[] skillLabels = new Label[ActiveSkills.SlotCount];
         private readonly Label[] skillTimers = new Label[ActiveSkills.SlotCount];
         private readonly List<DamageNumber> damageNumbers = new();
-        private Label level, lootText, dodge, combo, lifePotions, manaPotions, potionCooldown;
-        private Button inventoryButton, nearbyButton;
+        private Label level, lootText, dodge, combo, potionCooldown;
+        private Button inventoryButton, nearbyButton, lifePotions, manaPotions;
         private Meter health, mana, foeHealth;
         private Meter experience;
         private VisualElement foePanel, defeated, damageLayer;
@@ -58,8 +58,10 @@ namespace DarkRealms
             lootText = root.Q<Label>("loot-notice");
             dodge = root.Q<Label>("dodge-status");
             combo = root.Q<Label>("combo-status");
-            lifePotions = root.Q<Label>("life-potions");
-            manaPotions = root.Q<Label>("mana-potions");
+            lifePotions = root.Q<Button>("life-potions");
+            manaPotions = root.Q<Button>("mana-potions");
+            lifePotions.clicked += DrinkLifePotion;
+            manaPotions.clicked += DrinkManaPotion;
             potionCooldown = root.Q<Label>("potion-cooldown");
             damageLayer = root.Q("damage-numbers");
             combat.Feedback.NumberShown += ShowNumber;
@@ -86,6 +88,8 @@ namespace DarkRealms
         {
             inventoryButton.clicked -= navigation.ToggleInventory;
             nearbyButton.clicked -= navigation.PickUpNearby;
+            lifePotions.clicked -= DrinkLifePotion;
+            manaPotions.clicked -= DrinkManaPotion;
             navigation.SetHudHitTest(null);
             combat.Feedback.NumberShown -= ShowNumber;
             combat.Feedback.Cleared -= ClearDamage;
@@ -100,8 +104,12 @@ namespace DarkRealms
                 return false;
             var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y));
             return inventoryButton.worldBound.Contains(point) ||
+                lifePotions.worldBound.Contains(point) || manaPotions.worldBound.Contains(point) ||
                 (nearbyButton.resolvedStyle.display != DisplayStyle.None && nearbyButton.worldBound.Contains(point));
         }
+
+        private void DrinkLifePotion() => navigation.DrinkPotion(PotionKind.Life);
+        private void DrinkManaPotion() => navigation.DrinkPotion(PotionKind.Mana);
 
         private void Update()
         {
@@ -211,14 +219,14 @@ namespace DarkRealms
         private static Color LootColor(GroundLoot drop) => drop.Potion is { } kind
             ? Potions.LabelColor(kind) : CharacterSheet.RarityColor(drop.Item.Rarity);
 
-        private void RefreshPotionSlot(Label label, PotionKind kind, string key)
+        private void RefreshPotionSlot(Button button, PotionKind kind, string key)
         {
             int count = combat.PotionCount(kind);
             string text = $"{key} ×{count}";
-            if (label.text != text)
-                label.text = text;
-            label.EnableInClassList("empty", count == 0);
-            label.EnableInClassList("unavailable", !combat.CanDrinkPotion(kind));
+            if (button.text != text)
+                button.text = text;
+            button.EnableInClassList("empty", count == 0);
+            button.EnableInClassList("unavailable", !combat.CanDrinkPotion(kind));
         }
 
         private void ShowNumber(Vector3 position, int amount, CombatFeedback.NumberKind kind)

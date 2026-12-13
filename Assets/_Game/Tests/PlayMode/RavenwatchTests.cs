@@ -490,6 +490,8 @@ namespace DarkRealms.Tests
             var encounter = Object.FindAnyObjectByType<CombatEncounter>();
             var hud = Object.FindAnyObjectByType<ExplorationHud>().GetComponent<UIDocument>();
             var potionCooldown = hud.rootVisualElement.Q<Label>("potion-cooldown");
+            var lifePotion = hud.rootVisualElement.Q<Button>("life-potions");
+            var manaPotion = hud.rootVisualElement.Q<Button>("mana-potions");
             var bag = player.GetComponent<HeroInventory>();
             var agent = player.GetComponent<NavMeshAgent>();
             var vitals = combat.Vitals;
@@ -513,11 +515,11 @@ namespace DarkRealms.Tests
             int wounded = vitals.Health;
             Assert.That(combat.TryCast(player.transform.position), Is.True);
             Assert.That(combat.CanMove, Is.False);
-            yield return Tap(Key.Digit1);
+            yield return ClickButton(lifePotion);
             Assert.That(vitals.Health, Is.EqualTo(wounded + Mathf.CeilToInt(vitals.MaxHealth * .35f)));
             Assert.That(bag.PotionCount(PotionKind.Life), Is.Zero);
             Assert.That(potionCooldown.text, Does.StartWith("Potions  ").And.EndWith("s"));
-            yield return Tap(Key.Digit2);
+            yield return ClickButton(manaPotion);
             Assert.That(bag.PotionCount(PotionKind.Mana), Is.EqualTo(1), "Potions share a cooldown.");
             yield return Until(() => combat.PotionCooldown == 0f);
             yield return null;
