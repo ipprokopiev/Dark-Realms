@@ -14,6 +14,10 @@ namespace DarkRealms
         private Vector3 dodgeOffset;
         private HeroClass finisherClass;
         private bool fallen, casting, reverseSwing, finishing;
+        internal Transform VisualRig => body;
+
+        internal bool IsLimbPivot(Transform part) =>
+            part == leftLeg || part == rightLeg || part == leftArm || part == rightArm;
 
         public void Configure(NavMeshAgent locomotion, Transform rig, Transform legL, Transform legR,
             Transform armL, Transform armR)

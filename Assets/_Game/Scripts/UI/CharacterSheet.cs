@@ -31,6 +31,7 @@ namespace DarkRealms
         private ActiveSkill selectedSkill = ActiveSkill.VeilBurst;
         private ItemRoll selected, hovered;
         private InventoryDrag inventoryDrag;
+        private CharacterPreview preview;
         private string actionNote;
         private float timeScaleBeforeOpen;
         public bool IsOpen { get; private set; }
@@ -84,6 +85,8 @@ namespace DarkRealms
             close.clicked += Close;
             inventoryDrag = new InventoryDrag(inventory, sheet, board, gearButtons, Cell,
                 Select, SelectGear, ShowInventoryNote);
+            preview = new CharacterPreview(root.Q<Image>("character-preview-image"),
+                root.Q<Button>("character-preview-reset"), inventory.GetComponent<LocomotionPose>(), inventory, progression);
 
             skillChoiceRow = root.Q("skill-choices");
             for (int i = 0; i < classButtons.Length; i++)
@@ -123,6 +126,7 @@ namespace DarkRealms
         {
             Close();
             inventoryDrag.Dispose();
+            preview.Dispose();
             progression.Changed -= RefreshIfOpen;
             inventory.Changed -= RefreshIfOpen;
             for (int i = 0; i < gearButtons.Length; i++)
@@ -152,6 +156,7 @@ namespace DarkRealms
                 Time.timeScale = 0f;
                 IsOpen = true;
                 sheet.style.display = DisplayStyle.Flex;
+                preview.Open();
                 Refresh();
             }
         }
@@ -161,6 +166,7 @@ namespace DarkRealms
             if (!IsOpen)
                 return;
             inventoryDrag.Cancel();
+            preview.Close();
             ShowHover(null);
             IsOpen = false;
             Time.timeScale = timeScaleBeforeOpen;
@@ -178,6 +184,7 @@ namespace DarkRealms
             if (!IsOpen)
                 return;
 
+            preview.Refresh();
             var panel = sheet.panel;
             var mouse = Mouse.current;
             if (inventoryDrag.IsDragging || panel == null || mouse == null)

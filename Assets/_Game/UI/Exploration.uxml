@@ -96,6 +96,14 @@
             <ui:Label text="Class · Change in Ravenwatch Camp" class="equipment-hint" />
             <ui:VisualElement name="class-choices" class="skill-choices" />
             <ui:VisualElement class="sheet-columns">
+                <ui:VisualElement class="character-preview">
+                    <ui:Label text="APPEARANCE" class="armory-section" />
+                    <ui:Image name="character-preview-image" class="character-preview-image" scale-mode="ScaleToFit" />
+                    <ui:VisualElement class="character-preview-controls">
+                        <ui:Label text="Drag to rotate  ·  Scroll to zoom" class="equipment-hint" />
+                        <ui:Button name="character-preview-reset" text="Reset view" class="sheet-button close-sheet" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:VisualElement class="sheet-stats">
                     <ui:Label text="EQUIPMENT" class="armory-section" />
                     <ui:VisualElement class="gear-row">

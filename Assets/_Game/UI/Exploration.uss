@@ -211,7 +211,7 @@
     background-color: rgba(8, 11, 16, .79);
 }
 .character-card {
-    width: 938px;
+    width: 1290px;
     padding: 14px 23px 17px;
     background-color: #13191d;
     border-width: 2px;
@@ -228,6 +228,19 @@
 .sheet-title { font-size: 26px; -unity-font-style: bold; }
 .armory-kicker { color: #bf9b64; font-size: 10px; letter-spacing: 3px; -unity-font-style: bold; }
 .sheet-columns { justify-content: space-between; margin-top: 9px; }
+.character-preview { width: 320px; }
+.character-preview-image {
+    width: 320px; height: 384px;
+    margin: 0; padding: 0;
+    background-color: #11191f;
+    border-width: 1px; border-color: #5e503c;
+}
+.character-preview-controls {
+    flex-direction: row; align-items: center; justify-content: space-between;
+    margin-top: 4px;
+}
+.character-preview-controls .equipment-hint { margin: 0; }
+.character-preview-controls .sheet-button { margin: 0; min-height: 23px; font-size: 11px; }
 .sheet-stats { width: 325px; }
 .sheet-inventory { width: 544px; }
 .armory-section { color: #e7c795; font-size: 12px; letter-spacing: 1px; -unity-font-style: bold; margin: 0 0 5px; }

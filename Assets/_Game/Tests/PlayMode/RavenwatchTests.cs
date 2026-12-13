@@ -737,6 +737,52 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator CharacterPreviewRotatesZoomsAndTracksEquippedItems()
+        {
+            var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(source => source.name == "Crypt Weapons");
+            var sword = table.Generate(new System.Random(43));
+            var inventory = player.GetComponent<HeroInventory>();
+            Assert.That(inventory.Store(sword), Is.True);
+
+            var (sheet, hud) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            yield return null;
+            var viewport = hud.Q<Image>("character-preview-image");
+            var camera = Resources.FindObjectsOfTypeAll<Camera>().Single(candidate =>
+                candidate.name == "Character Preview Camera" && candidate.gameObject.activeInHierarchy);
+            var studio = camera.transform.parent;
+            var model = ActiveModel();
+            var initialRotation = model.localRotation;
+            float initialSize = camera.orthographicSize;
+            Assert.That(viewport.image, Is.SameAs(camera.targetTexture));
+            Assert.That(model.GetComponentsInChildren<MeshRenderer>().Any(mesh => mesh.name == "Sculpted face"), Is.True);
+            Assert.That(model.GetComponentsInChildren<MeshRenderer>().Count(mesh => mesh.name == "Leather boot"), Is.EqualTo(2));
+
+            var point = viewport.worldBound.center;
+            yield return DragMouse(viewport.panel, point, point + new Vector2(84f, 20f));
+            Assert.That(Quaternion.Angle(model.localRotation, initialRotation), Is.GreaterThan(20f));
+            Assert.That(Time.timeScale, Is.Zero);
+            yield return PointAt(viewport);
+            InputSystem.QueueDeltaStateEvent(mouse.scroll, new Vector2(0f, 120f));
+            yield return Until(() => Mathf.Abs(camera.orthographicSize - initialSize) > .05f);
+
+            yield return ClickButton(hud.Q<Button>("item-0-0"));
+            yield return ClickButton(hud.Q<Button>("weapon-slot"));
+            yield return Until(() => ActiveModel().GetComponentsInChildren<MeshRenderer>().Any(mesh => mesh.name == "Forged blade"));
+            Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(sword));
+            Assert.That(Quaternion.Angle(ActiveModel().localRotation, initialRotation), Is.GreaterThan(20f));
+
+            yield return ClickButton(hud.Q<Button>("character-preview-reset"));
+            Assert.That(Quaternion.Angle(ActiveModel().localRotation, initialRotation), Is.LessThan(.1f));
+            sheet.Close();
+            Assert.That(viewport.image, Is.Null);
+            Assert.That(studio.gameObject.activeSelf, Is.False);
+
+            Transform ActiveModel() => studio.Cast<Transform>().Single(node =>
+                node.name == "Character Preview Model" && node.gameObject.activeSelf);
+        }
+
+        [UnityTest]
         public IEnumerator MouseDragsItemsAcrossGridAndOntoMatchingEquipmentSlots()
         {
             var inventory = player.GetComponent<HeroInventory>();
