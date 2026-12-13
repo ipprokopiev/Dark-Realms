@@ -6,15 +6,12 @@ namespace DarkRealms
     public sealed class GearAppearance : MonoBehaviour
     {
         [SerializeField] private MeshRenderer weapon, armor;
-        [SerializeField] private MeshRenderer mantle;
-        [SerializeField] private Material scholar, soulkeeper;
         [SerializeField] private MeshRenderer[] casterWeapons = System.Array.Empty<MeshRenderer>();
-        [SerializeField] private GameObject[] classOutfits = System.Array.Empty<GameObject>();
+        [SerializeField] private GameObject[] bareHeads = System.Array.Empty<GameObject>();
         [SerializeField] private GameObject shield;
         [SerializeField] private GameObject[] starterArmorDetails = System.Array.Empty<GameObject>();
         private HeroInventory inventory;
         private HeroProgression progression;
-        private Material mantleBase;
         private PaintTarget[] weapons;
         private PaintTarget plate;
         private EquipmentModel equippedWeaponModel, equippedArmorModel;
@@ -72,17 +69,10 @@ namespace DarkRealms
             armor = breastplate;
         }
 
-        public void ConfigureClassMantles(MeshRenderer cape, Material arcane, Material grave)
-        {
-            mantle = cape;
-            scholar = arcane;
-            soulkeeper = grave;
-        }
-
-        public void ConfigureClassOutfits(GameObject knight, GameObject mage, GameObject necromancer,
+        public void ConfigureClassAppearance(GameObject knight, GameObject mage, GameObject necromancer,
             GameObject guard, MeshRenderer staff, MeshRenderer sickle)
         {
-            classOutfits = new[] { knight, mage, necromancer };
+            bareHeads = new[] { knight, mage, necromancer };
             casterWeapons = new[] { staff, sickle };
             shield = guard;
         }
@@ -94,26 +84,22 @@ namespace DarkRealms
             inventory = GetComponent<HeroInventory>();
             progression = GetComponent<HeroProgression>();
             weapons = new PaintTarget[casterWeapons.Length + 1];
-            weapons[0] = new PaintTarget(weapon, classOutfits.Length == 0 ? weapon.transform : weapon.transform.parent);
+            weapons[0] = new PaintTarget(weapon, bareHeads.Length == 0 ? weapon.transform : weapon.transform.parent);
             for (int i = 0; i < casterWeapons.Length; i++)
                 weapons[i + 1] = new PaintTarget(casterWeapons[i], casterWeapons[i].transform.parent);
             plate = new PaintTarget(armor, armor.transform);
             var rig = armor.transform.parent;
-            accessories.Add(new AccessoryMount(EquipmentSlot.Helmet, rig, new Vector3(0, 1.65f, .01f)));
-            if (mantle)
-                accessories.Add(new AccessoryMount(EquipmentSlot.Cloak, rig, new Vector3(0, 1.47f, -.26f),
-                    mantle.transform.parent.gameObject));
+            accessories.Add(new AccessoryMount(EquipmentSlot.Helmet, rig, new Vector3(0, 1.69f, .02f)));
+            accessories.Add(new AccessoryMount(EquipmentSlot.Cloak, rig, new Vector3(0, 1.47f, -.29f)));
             foreach (Transform limb in rig)
             {
                 if (limb.name == "Leg pivot")
                     accessories.Add(new AccessoryMount(EquipmentSlot.Boots, limb, new Vector3(0, -.62f, .05f),
-                        limb.Find("Leather boot")?.gameObject, limb.Find("Steel toe")?.gameObject));
+                        limb.Find("Leather boot")?.gameObject, limb.Find("Boot toe seam")?.gameObject));
                 if (limb.name == "Arm pivot")
-                    accessories.Add(new AccessoryMount(EquipmentSlot.Shoulders, limb, Vector3.zero,
-                        limb.Find("Rounded pauldron")?.gameObject, limb.Find("Pauldron rim")?.gameObject));
+                    accessories.Add(new AccessoryMount(EquipmentSlot.Shoulders, limb, Vector3.zero));
             }
             inventory.Changed += Refresh;
-            mantleBase = mantle.sharedMaterial;
             progression.Changed += RefreshClass;
             Refresh();
         }
@@ -126,18 +112,12 @@ namespace DarkRealms
 
         private void RefreshClass()
         {
-            mantle.sharedMaterial = progression.Class switch
-            {
-                HeroClass.Sorcerer => scholar,
-                HeroClass.Necromancer => soulkeeper,
-                _ => mantleBase
-            };
             var helmet = inventory.Equipped(EquipmentSlot.Helmet)?.Definition;
-            for (int i = 0; i < classOutfits.Length; i++)
-                classOutfits[i].SetActive((!helmet || !helmet.Model) && i == (int)progression.Class);
+            for (int i = 0; i < bareHeads.Length; i++)
+                bareHeads[i].SetActive((!helmet || !helmet.Model) && i == (int)progression.Class);
             for (int i = 0; i < weapons.Length; i++)
                 weapons[i].Renderer.transform.parent.gameObject.SetActive(!equippedWeaponModel &&
-                    (i == (int)progression.Class || classOutfits.Length == 0));
+                    (i == (int)progression.Class || bareHeads.Length == 0));
             if (shield)
                 shield.SetActive(progression.Class == HeroClass.Warrior);
         }

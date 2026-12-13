@@ -328,7 +328,7 @@ namespace DarkRealms
             string fallback = slot switch
             {
                 EquipmentSlot.Weapon => "Ironborn Sword",
-                EquipmentSlot.Armor => "Ironborn Breastplate",
+                EquipmentSlot.Armor => "Traveler's clothes",
                 _ => "Empty"
             };
             button.userData = item;

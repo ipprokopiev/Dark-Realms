@@ -53,6 +53,7 @@ MonoBehaviour:
   - {fileID: 1281148896125892658, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
   - {fileID: 11400000, guid: 10d66f3eacf335948ba8956cfaae3e25, type: 2}
   - {fileID: 11400000, guid: f2e12fd9ff305724db347611a467de70, type: 2}
+  - {fileID: 11400000, guid: 7de3757b9a9e63a4eac4c0a0b59a5085, type: 2}
   <RareChance>k__BackingField: 14
   <MagicChance>k__BackingField: 53
   <MaxAffixPower>k__BackingField: 3

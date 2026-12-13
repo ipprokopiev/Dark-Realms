@@ -11,6 +11,7 @@ namespace DarkRealms.Editor
     public static partial class RavenwatchSceneBuilder
     {
         private const string EquipmentPrefabs = HeroMeshes + "/Equipment";
+        private const string WarAxeId = "ravenwatch_war_axe";
 
         private static readonly (string Name, int Profile, float Length, float Width, float Guard)[] WeaponModels =
         {
@@ -54,7 +55,7 @@ namespace DarkRealms.Editor
 
         private static void ConfigureStarterArmor(GearAppearance gear, Transform rig)
         {
-            string[] labels = { "Gilded chest crest", "Left chest strap", "Right chest strap", "Armored fauld", "Belt", "Belt clasp" };
+            string[] labels = { "Vest embroidery", "Left chest strap", "Right chest strap", "Field sash", "Belt", "Belt clasp", "Utility pouch" };
             gear.ConfigureArmorDetails(labels.Select(label => rig.Find(label).gameObject).ToArray());
             EditorUtility.SetDirty(gear);
         }
@@ -68,6 +69,8 @@ namespace DarkRealms.Editor
             foreach (var item in catalog)
             {
                 if (item.Slot != EquipmentSlot.Weapon && item.Slot != EquipmentSlot.Armor)
+                    continue;
+                if (item.Id == WarAxeId)
                     continue;
                 var (index, tier) = EquipmentDesign(item.Id);
                 bool weapon = item.Slot == EquipmentSlot.Weapon;
@@ -96,6 +99,71 @@ namespace DarkRealms.Editor
                 int.TryParse(parts[2], out int tier) && kind >= 0 && kind < 19 && tier >= 0 && tier < 5)
                 return (kind < 10 ? kind : kind - 10, tier);
             throw new InvalidOperationException($"Equipment artwork is missing for '{id}'.");
+        }
+
+        private static void AddWarAxeToScene()
+        {
+            var axe = CreateWarAxe();
+            var world = new SerializedObject(UnityEngine.Object.FindAnyObjectByType<WorldJourney>());
+            AppendDefinitions(world.FindProperty("items"), new[] { axe });
+            world.ApplyModifiedPropertiesWithoutUndo();
+            AppendDrops("Expedition Road Loot", new[] { axe });
+        }
+
+        private static ItemDefinition CreateWarAxe()
+        {
+            Directory.CreateDirectory(EquipmentPrefabs);
+            Directory.CreateDirectory(MerchantPortraits);
+            AssetDatabase.Refresh();
+            var steel = HeroMetal("Ravenwatch Axe Steel", "#9aaeb0", .43f);
+            var item = CreateItem(WarAxeId, "Ravenwatch War Axe", EquipmentSlot.Weapon,
+                new Vector2Int(2, 3), new ItemBonuses { Damage = 13 }, steel, Vector3.one);
+            string path = EquipmentPrefabs + "/Ravenwatch War Axe.prefab";
+            var model = AssetDatabase.LoadAssetAtPath<EquipmentModel>(path);
+            if (!model)
+            {
+                var root = new GameObject(item.DisplayName).transform;
+                var wood = MaterialAt("Camp Wood", "#574135");
+                var grip = MaterialAt("Veilmarked Leather", "#422d32");
+                var brass = HeroMetal("Veilmarked Brass", "#d9ac60", .28f);
+                var edge = HeroMetal("Veilmarked Bright Steel", "#bfccd4", .5f);
+                var dark = MaterialAt("Veilmarked Black Iron", "#303844");
+                Part("Ash haft", root, new Vector3(0, -.345f, 0), new Vector3(.087f, .52f, .079f), wood, PrimitiveType.Cylinder);
+                Part("Leather grip", root, new Vector3(0, .012f, 0), new Vector3(.10f, .124f, .099f), grip, PrimitiveType.Cylinder);
+                for (int i = 0; i < 4; i++)
+                    Part("Binding ring", root, new Vector3(0, .1f - .059f * i, 0),
+                        new Vector3(.104f, .007f, .104f), brass, PrimitiveType.Cylinder);
+                Part("Haft socket", root, new Vector3(0, -.618f, 0), new Vector3(.182f, .128f, .148f), dark, PrimitiveType.Cylinder);
+                var bladeMesh = EquipmentMesh("War Axe Bearded Blade", new[] {
+                    new Vector2(-.40f, -.19f), new Vector2(-.08f, -.24f), new Vector2(.13f, -.44f),
+                    new Vector2(.41f, -.57f), new Vector2(.55f, -.31f), new Vector2(.57f, .06f),
+                    new Vector2(.44f, .49f), new Vector2(.08f, .38f), new Vector2(-.43f, .18f)
+                });
+                var cuttingEdge = EquipmentMesh("War Axe Cutting Edge", new[] {
+                    new Vector2(.32f, -.53f), new Vector2(.41f, -.57f), new Vector2(.55f, -.31f),
+                    new Vector2(.57f, .06f), new Vector2(.44f, .49f), new Vector2(.37f, .459f),
+                    new Vector2(.48f, .04f), new Vector2(.47f, -.27f)
+                });
+                var bladePosition = new Vector3(.235f, -.627f, 0);
+                var bladeScale = new Vector3(.61f, .60f, .29f);
+                var blade = MeshPart("Bearded axe head", root, bladePosition, bladeScale, bladeMesh, steel);
+                MeshPart("Polished cutting edge", root, bladePosition, bladeScale + Vector3.forward * .026f, cuttingEdge, edge);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Part("Socket rivet", root, new Vector3(.019f, -.586f, side * .086f), Vector3.one * .057f, brass, PrimitiveType.Sphere);
+                    MeshPart("Forged stamp", root, new Vector3(.191f, -.61f, side * .056f), new Vector3(.102f, .126f, .065f), Ornament(), dark);
+                }
+                model = SaveEquipmentPrefab(root, path, new[] { blade }, Array.Empty<GameObject>());
+            }
+            var data = new SerializedObject(item);
+            Field(data, nameof(ItemDefinition.Model)).objectReferenceValue = model;
+            string portraitPath = MerchantPortraits + "/Ravenwatch War Axe.png";
+            var portrait = AssetDatabase.LoadAssetAtPath<Texture2D>(portraitPath);
+            if (!portrait && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                portrait = RenderMerchantPortrait(item, model, portraitPath);
+            Field(data, nameof(ItemDefinition.Portrait)).objectReferenceValue = portrait;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            return item;
         }
 
         private static EquipmentModel BuildWeapon(int index)

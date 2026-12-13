@@ -342,7 +342,7 @@ namespace DarkRealms
         private void OnScroll(InputAction.CallbackContext context)
         {
             if (!sheet.IsOpen && !world.Talking)
-                zoomTarget = Mathf.Clamp(zoomTarget - context.ReadValue<float>() * .8f, 6.5f, 15f);
+                zoomTarget = Mathf.Clamp(zoomTarget - context.ReadValue<float>() * .8f, 4f, 15f);
         }
 
         public bool TryMoveAtScreenPoint(Vector2 screenPoint)

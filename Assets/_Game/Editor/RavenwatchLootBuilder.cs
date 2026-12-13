@@ -31,7 +31,8 @@ namespace DarkRealms.Editor
             AssignEquipmentModels(catalog);
             ApplyLifeRegeneration(catalog);
             var merchantGear = CreateMerchantGear();
-            catalog = catalog.Concat(merchantGear).ToArray();
+            var axe = CreateWarAxe();
+            catalog = catalog.Concat(merchantGear).Append(axe).ToArray();
 
             var weapons = CreateLootTable("Crypt Weapons", 10, 52, blade);
             var armor = CreateLootTable("Crypt Armor", 12, 55, coat);
@@ -71,6 +72,7 @@ namespace DarkRealms.Editor
             var crypt = CreateLootTable("Expedition Vault Loot", 38, 60,
                 supplies.Where((_, index) => index % 5 >= 2).ToArray());
             AddMerchantDrops(merchantGear);
+            AppendDrops("Expedition Road Loot", new[] { axe });
             foreach (var route in routes)
             {
                 foreach (var enemy in route.Patrol)

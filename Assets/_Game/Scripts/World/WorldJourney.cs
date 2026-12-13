@@ -12,7 +12,7 @@ namespace DarkRealms
     {
         private static readonly string[] MerchantItemIds =
         {
-            "ravenwatch_arming_sword", "fallen_watchman_cleaver", "valenor_scale_coat", "crypt_ward_plate",
+            "ravenwatch_arming_sword", "fallen_watchman_cleaver", "ravenwatch_war_axe", "valenor_scale_coat", "crypt_ward_plate",
             "ravenwatch_trail_boots", "ravenwatch_iron_pauldrons", "ravenwatch_road_cloak", "ravenwatch_guard_helmet"
         };
         [SerializeField] private PlayerMotor player;

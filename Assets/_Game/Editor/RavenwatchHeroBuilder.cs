@@ -20,6 +20,7 @@ namespace DarkRealms.Editor
             BuildHeroVisual(player.gameObject, player.GetComponent<NavMeshAgent>());
             if (oldRig)
                 UnityEngine.Object.DestroyImmediate(oldRig.gameObject);
+            AddWarAxeToScene();
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("The updated hero scene could not be saved.");
@@ -36,11 +37,14 @@ namespace DarkRealms.Editor
             var iron = MaterialAt("Veilmarked Black Iron", "#303844");
             var leather = MaterialAt("Veilmarked Leather", "#422d32");
             var crimson = MaterialAt("Veilmarked Crimson", "#a53747");
-            var blue = MaterialAt("Veilmarked Azure", "#315caa");
-            var green = MaterialAt("Veilmarked Malachite", "#1a6963");
             var bone = MaterialAt("Veilmarked Ivory", "#ded4b0");
             var ice = MaterialAt("Veilmarked Aether", "#82e4ff", "#82e4ff");
             var soul = MaterialAt("Veilmarked Soulfire", "#7ee6ad", "#7ee6ad");
+            var cloth = MaterialAt("Veilmarked Slate Wool", "#394963");
+            var suede = MaterialAt("Veilmarked Warm Suede", "#76513e");
+            var thread = MaterialAt("Veilmarked Russet Thread", "#c89a64");
+            var linen = MaterialAt("Kael Shirt Linen", "#c4b397");
+            var skin = MaterialAt("Veilmarked Skin", "#bd896d");
             var rig = Group("Pose", actor.transform, Vector3.zero);
 
             var square = PanelMesh("Faceted Plate", new[] {
@@ -61,54 +65,46 @@ namespace DarkRealms.Editor
             });
             var sickleShape = SickleMesh();
 
-            Part("Quilted undercoat", rig, new Vector3(0, 1.10f, 0), new Vector3(.68f, .70f, .43f), iron, PrimitiveType.Capsule);
-            var chest = MeshPart("Breastplate", rig, new Vector3(0, 1.11f, .09f), new Vector3(.83f, .83f, .69f), square, steel);
-            MeshPart("Gilded chest crest", rig, new Vector3(0, 1.28f, .31f), new Vector3(.19f, .22f, .14f), crystal, gold);
-            Bar("Left chest strap", rig, new Vector3(-.25f, 1.39f, .28f), new Vector3(-.13f, .95f, .32f), .045f, leather);
-            Bar("Right chest strap", rig, new Vector3(.25f, 1.39f, .28f), new Vector3(.13f, .95f, .32f), .045f, leather);
-            Part("Belt", rig, new Vector3(0, .89f, .04f), new Vector3(.69f, .10f, .49f), leather);
-            MeshPart("Belt clasp", rig, new Vector3(0, .90f, .31f), new Vector3(.22f, .18f, .15f), crystal, gold);
-            MeshPart("Armored fauld", rig, new Vector3(0, .69f, .22f), new Vector3(.46f, .42f, .34f), shieldShape, iron);
-
-            var mantlePivot = Group("Mantle pivot", rig, new Vector3(0, 1.47f, -.23f));
-            var cape = MeshPart("Folded mantle", mantlePivot, Vector3.zero, Vector3.one, CapeMesh("Folded Mantle", false), crimson);
-            MeshPart("Mantle braid", mantlePivot, Vector3.zero, Vector3.one, CapeMesh("Mantle Braid", true), gold);
-            var emblem = Group("Covenant embroidery", mantlePivot, new Vector3(0, -.44f, -.159f));
-            MeshPart("Golden sigil", emblem, Vector3.zero, new Vector3(.28f, .37f, .075f), crystal, gold);
-            MeshPart("Inset sigil", emblem, new Vector3(0, .01f, -.028f), new Vector3(.17f, .24f, .044f), crystal, iron);
-            Bar("Sigil seam", emblem, new Vector3(-.051f, -.051f, -.047f), new Vector3(.044f, .078f, -.047f), .023f, gold);
+            Part("Quilted undercoat", rig, new Vector3(0, 1.10f, -.02f), new Vector3(.67f, .59f, .43f), cloth, PrimitiveType.Capsule);
+            Part("Linen collar", rig, new Vector3(0, 1.49f, .006f), new Vector3(.34f, .105f, .28f), linen, PrimitiveType.Sphere);
+            Part("Neck", rig, new Vector3(0, 1.565f, .022f), new Vector3(.205f, .213f, .197f), skin, PrimitiveType.Capsule);
+            var vestMesh = PanelMesh("Tailored Vest Panel", new[] {
+                new Vector2(-.34f, -.43f), new Vector2(.34f, -.43f), new Vector2(.43f, .32f),
+                new Vector2(.28f, .47f), new Vector2(0, .36f), new Vector2(-.28f, .47f), new Vector2(-.43f, .32f)
+            });
+            var chest = MeshPart("Travel vest", rig, new Vector3(0, 1.12f, .065f), new Vector3(.83f, .70f, .55f), vestMesh, cloth);
+            var embroidery = Group("Vest embroidery", rig, new Vector3(0, 1.07f, .28f));
+            for (int i = 0; i < 5; i++)
+            {
+                float height = i * .052f;
+                Bar("Waxed linen cross stitch", embroidery, new Vector3(-.04f, height, 0),
+                    new Vector3(.04f, height + .029f, .003f), .017f, thread);
+                Bar("Waxed linen return stitch", embroidery, new Vector3(.04f, height, 0),
+                    new Vector3(-.04f, height + .029f, .005f), .017f, thread);
+            }
+            Bar("Left chest strap", rig, new Vector3(-.26f, 1.40f, .22f), new Vector3(-.14f, .94f, .29f), .063f, suede);
+            Bar("Right chest strap", rig, new Vector3(.26f, 1.40f, .22f), new Vector3(.14f, .94f, .29f), .063f, suede);
+            Bar("Left back seam", rig, new Vector3(-.23f, 1.40f, -.15f), new Vector3(-.15f, .99f, -.218f), .018f, thread);
+            Bar("Right back seam", rig, new Vector3(.23f, 1.40f, -.15f), new Vector3(.15f, .99f, -.218f), .018f, thread);
+            Part("Belt", rig, new Vector3(0, .89f, .04f), new Vector3(.67f, .085f, .46f), leather);
+            MeshPart("Belt clasp", rig, new Vector3(.07f, .899f, .28f), new Vector3(.13f, .12f, .105f), crystal, gold);
+            MeshPart("Field sash", rig, new Vector3(-.12f, .752f, .221f), new Vector3(.23f, .37f, .10f), shieldShape, crimson);
+            var pouch = Group("Utility pouch", rig, new Vector3(.32f, .83f, -.01f));
+            Part("Leather satchel", pouch, Vector3.zero, new Vector3(.21f, .25f, .22f), suede, PrimitiveType.Capsule);
+            Part("Satchel flap", pouch, new Vector3(.014f, .064f, .079f), new Vector3(.18f, .123f, .10f), leather, PrimitiveType.Sphere);
+            Part("Satchel button", pouch, new Vector3(.019f, .043f, .129f), Vector3.one * .042f, gold, PrimitiveType.Sphere);
 
             var leftLeg = Leg(-.19f);
             var rightLeg = Leg(.19f);
             var leftArm = Arm(-.39f);
             var rightArm = Arm(.39f);
 
-            var knight = Group("Warrior helm", rig, new Vector3(0, 1.63f, .005f));
-            Part("Steel helmet", knight, new Vector3(0, .08f, 0), new Vector3(.46f, .55f, .44f), steel, PrimitiveType.Sphere);
-            MeshPart("Closed visor", knight, new Vector3(0, -.035f, .144f), new Vector3(.48f, .38f, .31f), square, iron);
-            Bar("Visor slit", knight, new Vector3(-.15f, .053f, .237f), new Vector3(.15f, .053f, .237f), .033f, gold);
-            MeshPart("Nasal guard", knight, new Vector3(0, .025f, .245f), new Vector3(.09f, .29f, .18f), crystal, edge);
-            Part("Crimson comb", knight, new Vector3(0, .338f, -.068f), new Vector3(.105f, .14f, .36f), crimson, PrimitiveType.Sphere);
-
-            var mage = Group("Sorcerer hood", rig, new Vector3(0, 1.65f, .015f));
-            Part("Deep hood", mage, new Vector3(0, .09f, -.04f), new Vector3(.49f, .57f, .46f), blue, PrimitiveType.Sphere);
-            Part("Hood shadow", mage, new Vector3(0, .012f, .109f), new Vector3(.37f, .40f, .25f), iron, PrimitiveType.Sphere);
-            Part("Face", mage, new Vector3(0, -.035f, .184f), new Vector3(.24f, .27f, .15f),
-                MaterialAt("Veilmarked Skin", "#bd896d"), PrimitiveType.Sphere);
-            MeshPart("Aether diadem", mage, new Vector3(0, .161f, .196f), new Vector3(.15f, .22f, .17f), crystal, gold);
-            MeshPart("Diadem gem", mage, new Vector3(0, .166f, .246f), new Vector3(.073f, .108f, .12f), crystal, ice);
-            Part("Azure collar", mage, new Vector3(0, -.20f, -.035f), new Vector3(.61f, .17f, .49f), blue, PrimitiveType.Sphere);
-
-            var necromancer = Group("Necromancer mask", rig, new Vector3(0, 1.65f, .015f));
-            Part("Malachite cowl", necromancer, new Vector3(0, .077f, -.05f), new Vector3(.46f, .55f, .43f), green, PrimitiveType.Sphere);
-            MeshPart("Ivory death mask", necromancer, new Vector3(0, .012f, .166f), new Vector3(.43f, .42f, .25f), shieldShape, bone);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                Part("Dark eye socket", necromancer, new Vector3(side * .075f, .075f, .24f), new Vector3(.095f, .063f, .04f), iron);
-                Part("Soul eye", necromancer, new Vector3(side * .074f, .075f, .263f), new Vector3(.043f, .026f, .026f), soul);
-                Bar("Bone collar", necromancer, new Vector3(side * .29f, -.31f, .03f),
-                    new Vector3(side * .31f, -.016f, -.09f), .082f, bone);
-            }
+            var knight = BuildBareHead(rig, HeroClass.Warrior, skin, MaterialAt("Veilmarked Dark Hair", "#392820"),
+                MaterialAt("Veilmarked Warm Hair", "#664738"), gold);
+            var mage = BuildBareHead(rig, HeroClass.Sorcerer, MaterialAt("Veilmarked Amber Skin", "#ce9273"),
+                MaterialAt("Veilmarked Auburn Hair", "#68372c"), suede, ice);
+            var necromancer = BuildBareHead(rig, HeroClass.Necromancer, MaterialAt("Veilmarked Ash Skin", "#a99b97"),
+                MaterialAt("Veilmarked Ash Hair", "#746f79"), MaterialAt("Veilmarked Silver Hair", "#b8b2bc"), soul);
 
             var shield = Group("Kite Shield", leftArm, new Vector3(-.15f, -.31f, .16f));
             shield.localRotation = Quaternion.Euler(7f, -31f, 8f);
@@ -146,8 +142,7 @@ namespace DarkRealms.Editor
             actor.GetComponent<LocomotionPose>().Configure(agent, rig, leftLeg, rightLeg, leftArm, rightArm);
             var gear = actor.GetComponent<GearAppearance>();
             gear.Configure(blade, chest);
-            gear.ConfigureClassMantles(cape, blue, green);
-            gear.ConfigureClassOutfits(knight.gameObject, mage.gameObject, necromancer.gameObject,
+            gear.ConfigureClassAppearance(knight.gameObject, mage.gameObject, necromancer.gameObject,
                 shield.gameObject, staffShaft, sickleBlade);
             ConfigureStarterArmor(gear, rig);
             mage.gameObject.SetActive(false);
@@ -159,23 +154,76 @@ namespace DarkRealms.Editor
             {
                 var leg = Group("Leg pivot", rig, new Vector3(side, .83f, 0));
                 Part("Quilted thigh", leg, new Vector3(0, -.21f, 0), new Vector3(.245f, .48f, .24f), iron, PrimitiveType.Capsule);
-                MeshPart("Knee cap", leg, new Vector3(0, -.34f, .11f), new Vector3(.32f, .23f, .23f), square, steel);
-                MeshPart("Greave", leg, new Vector3(0, -.56f, .09f), new Vector3(.28f, .36f, .27f), square, steel);
+                MeshPart("Stitched knee patch", leg, new Vector3(0, -.35f, .105f), new Vector3(.245f, .19f, .112f), square, suede);
+                Part("Leg wrap", leg, new Vector3(0, -.535f, .015f), new Vector3(.22f, .30f, .24f), cloth, PrimitiveType.Capsule);
+                for (int i = 0; i < 3; i++)
+                    Bar("Leg wrap stitching", leg, new Vector3(-.082f, -.48f - i * .04f, .119f),
+                        new Vector3(.083f, -.466f - i * .04f, .13f), .015f, thread);
                 Part("Leather boot", leg, new Vector3(0, -.707f, .084f), new Vector3(.222f, .22f, .37f), leather, PrimitiveType.Sphere);
-                Part("Steel toe", leg, new Vector3(0, -.713f, .20f), new Vector3(.224f, .118f, .17f), edge, PrimitiveType.Sphere);
+                Part("Boot toe seam", leg, new Vector3(0, -.712f, .20f), new Vector3(.224f, .114f, .17f), suede, PrimitiveType.Sphere);
                 return leg;
             }
 
             Transform Arm(float side)
             {
                 var arm = Group("Arm pivot", rig, new Vector3(side, 1.39f, 0));
-                Part("Sleeve", arm, new Vector3(0, -.16f, 0), new Vector3(.23f, .41f, .22f), leather, PrimitiveType.Capsule);
-                Part("Rounded pauldron", arm, new Vector3(0, .006f, 0), new Vector3(.34f, .25f, .46f), steel, PrimitiveType.Sphere);
-                Part("Pauldron rim", arm, new Vector3(0, -.065f, 0), new Vector3(.34f, .09f, .444f), gold, PrimitiveType.Sphere);
-                MeshPart("Layered vambrace", arm, new Vector3(0, -.277f, .052f), new Vector3(.25f, .29f, .28f), square, iron);
-                Part("Gauntlet", arm, new Vector3(0, -.415f, .062f), new Vector3(.16f, .16f, .17f), steel, PrimitiveType.Sphere);
+                Part("Wool sleeve", arm, new Vector3(0, -.13f, 0), new Vector3(.255f, .387f, .262f), cloth, PrimitiveType.Capsule);
+                MeshPart("Leather wrist wrap", arm, new Vector3(0, -.29f, .058f), new Vector3(.21f, .24f, .18f), square, suede);
+                Bar("Wrist seam", arm, new Vector3(-.079f, -.284f, .131f), new Vector3(.079f, -.262f, .138f), .023f, thread);
+                Part("Hand", arm, new Vector3(0, -.414f, .075f), new Vector3(.153f, .157f, .154f), skin, PrimitiveType.Sphere);
+                Part("Thumb", arm, new Vector3(-side * .058f, -.393f, .132f), new Vector3(.067f, .087f, .079f), skin, PrimitiveType.Sphere);
                 return arm;
             }
+        }
+
+        private static Transform BuildBareHead(Transform rig, HeroClass hero, Material skin, Material hair,
+            Material highlights, Material eyes)
+        {
+            var head = Group($"{hero} uncovered head", rig, new Vector3(0, 1.59f, .036f));
+            var pupil = MaterialAt("Veilmarked Black Iron", "#303844");
+            var eyeWhite = MaterialAt("Veilmarked Ivory", "#ded4b0");
+            var lip = MaterialAt("Veilmarked Weathered Rose", "#7d4842");
+            var cheek = MaterialAt("Veilmarked Warm Cheek", "#ad7057");
+            MeshPart("Sculpted face", head, Vector3.zero, new Vector3(1.02f, 1.03f, 1.02f), KaelHeadMesh(), skin);
+            Part("Temples and crown", head, new Vector3(0, .233f, -.051f),
+                new Vector3(.355f, .194f, .331f), hair, PrimitiveType.Sphere);
+            Part("Nape of hair", head, new Vector3(0, .133f, -.12f),
+                new Vector3(.284f, .22f, .195f), hair, PrimitiveType.Sphere);
+            for (int i = 0; i < 4; i++)
+            {
+                var lockPart = Part("Swept hair lock", head, new Vector3(-.098f + i * .056f, .287f, .038f - i * .023f),
+                    new Vector3(.113f, .112f, .242f), i % 2 == 0 ? highlights : hair, PrimitiveType.Sphere);
+                lockPart.transform.localRotation = Quaternion.Euler(12f, -23f, -14f);
+            }
+
+            var detail = Ornament();
+            MeshPart("Nose bridge", head, new Vector3(0, .138f, .164f), new Vector3(.087f, .118f, .164f), detail, skin);
+            Part("Nose tip", head, new Vector3(0, .112f, .203f), new Vector3(.068f, .049f, .054f), skin, PrimitiveType.Sphere);
+            Part("Mouth", head, new Vector3(0, .065f, .153f), new Vector3(.093f, .021f, .037f), lip, PrimitiveType.Sphere);
+            Part("Lower lip", head, new Vector3(0, .054f, .162f), new Vector3(.065f, .014f, .023f), cheek, PrimitiveType.Sphere);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Part("Ear", head, new Vector3(side * .171f, .129f, .014f), new Vector3(.057f, .103f, .076f), skin, PrimitiveType.Sphere);
+                Part("Inner ear", head, new Vector3(side * .181f, .129f, .043f), new Vector3(.036f, .062f, .019f), cheek, PrimitiveType.Sphere);
+                Part("Eye socket", head, new Vector3(side * .073f, .177f, .145f), new Vector3(.082f, .045f, .039f), pupil, PrimitiveType.Sphere);
+                Part("Eye", head, new Vector3(side * .072f, .176f, .169f), new Vector3(.061f, .025f, .019f), eyeWhite, PrimitiveType.Sphere);
+                Part("Iris", head, new Vector3(side * .07f, .176f, .18f), new Vector3(.023f, .023f, .012f), eyes, PrimitiveType.Sphere);
+                Part("Pupil", head, new Vector3(side * .07f, .176f, .185f), Vector3.one * .01f, pupil, PrimitiveType.Sphere);
+                Bar("Brow", head, new Vector3(side * .035f, .205f, .171f), new Vector3(side * .112f, .216f, .151f), .025f, hair);
+                if (hero == HeroClass.Necromancer)
+                    Bar("Kohl eye line", head, new Vector3(side * .09f, .157f, .16f),
+                        new Vector3(side * .127f, .133f, .145f), .018f, pupil);
+                if (hero == HeroClass.Sorcerer)
+                    Part("Auburn side lock", head, new Vector3(side * .148f, .093f, -.052f),
+                        new Vector3(.112f, .251f, .196f), hair, PrimitiveType.Sphere);
+            }
+            if (hero == HeroClass.Warrior)
+            {
+                MeshPart("Short beard", head, new Vector3(0, .004f, .119f), new Vector3(.248f, .123f, .15f), detail, hair);
+                Bar("Healed cheek scar", head, new Vector3(-.134f, .154f, .117f),
+                    new Vector3(-.104f, .085f, .139f), .014f, cheek);
+            }
+            return head;
         }
 
         private static Material HeroMetal(string name, string color, float shine)

@@ -637,7 +637,7 @@ namespace DarkRealms.Tests
             var plate = Enumerable.Range(0, 20).Select(_ => elite.Generate(random))
                 .First(item => item.Definition.Id == "crypt_ward_plate");
             var inventory = player.GetComponent<HeroInventory>();
-            var starter = player.GetComponentsInChildren<MeshRenderer>().Single(renderer => renderer.name == "Breastplate");
+            var starter = player.GetComponentsInChildren<MeshRenderer>().Single(renderer => renderer.name == "Travel vest");
 
             Assert.That(inventory.Store(coat) && inventory.Store(plate), Is.True);
             float baseRecovery = combat.Vitals.LifeRegeneration;
@@ -667,12 +667,12 @@ namespace DarkRealms.Tests
             var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()
                 .Where(item => !string.IsNullOrEmpty(item.Id))
                 .GroupBy(item => item.Id).Select(group => group.First()).ToArray();
-            Assert.That(items, Has.Length.EqualTo(104));
+            Assert.That(items, Has.Length.EqualTo(105));
             var image = new Image();
             foreach (var item in items)
             {
                 ItemPortraits.Show(image, item, item.Slot);
-                if (item.Slot == EquipmentSlot.Weapon || item.Slot == EquipmentSlot.Armor)
+                if (!item.Portrait && (item.Slot == EquipmentSlot.Weapon || item.Slot == EquipmentSlot.Armor))
                     Assert.That(image.sprite, Is.Not.Null, item.Id);
                 else
                 {
@@ -689,6 +689,51 @@ namespace DarkRealms.Tests
             }).Distinct();
             Assert.That(variants.Count(), Is.EqualTo(5));
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator HeroShowsBareHeadAndBackUntilEquippedAndUsesTheAxeModel()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var inventory = player.GetComponent<HeroInventory>();
+            var progression = player.GetComponent<HeroProgression>();
+            var pose = player.transform.Find("Pose");
+            foreach (var hero in new[] { HeroClass.Warrior, HeroClass.Sorcerer, HeroClass.Necromancer })
+            {
+                if (progression.Class != hero)
+                    Assert.That(progression.ChooseClass(hero), Is.True);
+                Assert.That(pose.Find($"{hero} uncovered head").gameObject.activeSelf, Is.True);
+                Assert.That(ActivePart("Sculpted face"), Is.True);
+                Assert.That(ActivePart("Rounded shell"), Is.False);
+                Assert.That(ActivePart("Green wool cloak"), Is.False);
+            }
+
+            var tables = Resources.FindObjectsOfTypeAll<LootTable>();
+            var road = tables.Single(table => table.name == "Expedition Road Loot");
+            var vault = tables.Single(table => table.name == "Expedition Vault Loot");
+            var random = new System.Random(148);
+            var axe = Find(road, "ravenwatch_war_axe");
+            var cloak = Find(road, "ravenwatch_road_cloak");
+            var helmet = Find(vault, "ravenwatch_guard_helmet");
+            foreach (var item in new[] { axe, cloak, helmet })
+                Assert.That(inventory.Store(item) && inventory.Equip(item), Is.True);
+            Assert.That(ActivePart("Bearded axe head"), Is.True);
+            Assert.That(ActivePart("Sickle edge"), Is.False);
+            Assert.That(ActivePart("Sculpted face"), Is.False);
+            Assert.That(ActivePart("Rounded shell"), Is.True);
+            Assert.That(ActivePart("Green wool cloak"), Is.True);
+
+            Assert.That(inventory.Unequip(EquipmentSlot.Helmet) && inventory.Unequip(EquipmentSlot.Cloak), Is.True);
+            Assert.That(ActivePart("Sculpted face"), Is.True);
+            Assert.That(ActivePart("Rounded shell"), Is.False);
+            Assert.That(ActivePart("Green wool cloak"), Is.False);
+            Assert.That(ActivePart("Bearded axe head"), Is.True);
+            yield return null;
+
+            bool ActivePart(string part) => pose.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == part);
+            ItemRoll Find(LootTable table, string id) => Enumerable.Range(0, 512).Select(_ => table.Generate(random))
+                .First(item => item.Definition.Id == id);
         }
 
         [UnityTest]
