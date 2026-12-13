@@ -1,5 +1,5 @@
 .character-card Label, .character-card Button, .item-hover Label,
-.combat-status Label, .damage-number {
+.combat-status Label, .potion-slot, .damage-number {
     -unity-text-generator: standard;
     -unity-font-definition: url("Fonts/Inter UI.asset");
 }
@@ -76,6 +76,15 @@
 .controls { flex-direction: row; }
 .controls { align-items: center; justify-content: space-between; margin-top: 6px; }
 .controls Label { margin: 0 7px; }
+.potion-belt { flex-direction: row; }
+.potion-belt .potion-slot {
+    margin: 0 2px; padding: 3px 5px;
+    font-size: 11px; -unity-font-style: bold;
+    background-color: #202a31; border-bottom-width: 1px;
+}
+.life-potion { color: #ff9a94; border-bottom-color: #914c4b; }
+.mana-potion { color: #9cdbfc; border-bottom-color: #437695; }
+.potion-slot.unavailable { color: #9aa4aa; }
 .active-bar { flex-direction: row; margin-top: 6px; justify-content: center; }
 .active-slot {
     flex-direction: row; align-items: center; justify-content: space-between;

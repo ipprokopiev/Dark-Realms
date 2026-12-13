@@ -102,6 +102,12 @@ namespace DarkRealms
                 Health = Mathf.Min(MaxHealth, Health + amount);
         }
 
+        public void RestoreMana(int amount)
+        {
+            if (IsAlive && amount > 0)
+                Mana = Mathf.Min(MaxMana, Mana + amount);
+        }
+
         public void SetBonuses(int health, int mana, int damageReduction, float regeneration = 0f, float recoveryDelay = 0f)
         {
             bonusHealth = health;

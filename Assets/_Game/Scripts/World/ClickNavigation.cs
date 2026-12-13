@@ -18,7 +18,7 @@ namespace DarkRealms
         [SerializeField] private LayerMask targetSurfaces;
         [SerializeField] private LayerMask lootSurfaces;
         [SerializeField] private LayerMask siteSurfaces;
-        private InputAction move, zoom, reset, exit, inventory, step, grab;
+        private InputAction move, zoom, reset, exit, inventory, step, grab, lifePotion, manaPotion;
         private System.Func<Vector2, bool> isHudButton;
         private readonly InputAction[] activeSlots = new InputAction[ActiveSkills.SlotCount];
         private HeroProgression progression;
@@ -62,6 +62,12 @@ namespace DarkRealms
             inventory = new InputAction(binding: "<Keyboard>/i", type: InputActionType.Button);
             step = new InputAction(binding: "<Keyboard>/space", type: InputActionType.Button);
             grab = new InputAction(binding: "<Keyboard>/f", type: InputActionType.Button);
+            lifePotion = new InputAction(binding: "<Keyboard>/1", type: InputActionType.Button);
+            lifePotion.AddBinding("<Keyboard>/numpad1");
+            lifePotion.performed += _ => DrinkPotion(PotionKind.Life);
+            manaPotion = new InputAction(binding: "<Keyboard>/2", type: InputActionType.Button);
+            manaPotion.AddBinding("<Keyboard>/numpad2");
+            manaPotion.performed += _ => DrinkPotion(PotionKind.Mana);
             zoomTarget = followCamera.Lens.OrthographicSize;
             move.performed += OnClick;
             zoom.performed += OnScroll;
@@ -78,6 +84,8 @@ namespace DarkRealms
             inventory.Enable();
             step.Enable();
             grab.Enable();
+            lifePotion.Enable();
+            manaPotion.Enable();
         }
 
         private void OnDisable()
@@ -91,6 +99,8 @@ namespace DarkRealms
             inventory.Disable();
             step.Disable();
             grab.Disable();
+            lifePotion.Disable();
+            manaPotion.Disable();
         }
 
         private void OnDestroy()
@@ -104,6 +114,14 @@ namespace DarkRealms
             inventory.Dispose();
             step.Dispose();
             grab.Dispose();
+            lifePotion.Dispose();
+            manaPotion.Dispose();
+        }
+
+        private void DrinkPotion(PotionKind kind)
+        {
+            if (!sheet.IsOpen && !world.Talking)
+                combat.TryDrinkPotion(kind);
         }
 
         public void SetHudHitTest(System.Func<Vector2, bool> hitTest) => isHudButton = hitTest;

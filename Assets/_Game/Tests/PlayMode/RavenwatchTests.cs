@@ -355,7 +355,7 @@ namespace DarkRealms.Tests
             Assert.That(progression.Experience, Is.EqualTo(5));
             Assert.That(progression.AttributePoints, Is.EqualTo(5));
             Assert.That(progression.SkillPoints, Is.EqualTo(1));
-            Assert.That(Object.FindObjectsByType<GroundLoot>(), Has.Length.EqualTo(2));
+            Assert.That(Object.FindObjectsByType<GroundLoot>().Count(drop => drop.Item != null), Is.EqualTo(2));
 
             var (sheet, hud) = OpenCharacterSheet();
             yield return Until(() => sheet.IsOpen);
@@ -395,7 +395,7 @@ namespace DarkRealms.Tests
             var stats = player.GetComponent<HeroStats>();
             var enemy = WestGuardian();
             enemy.ReceiveHit(enemy.Vitals.Health);
-            var drop = Object.FindAnyObjectByType<GroundLoot>();
+            var drop = Object.FindObjectsByType<GroundLoot>().Single(candidate => candidate.Item != null);
             var item = drop.Item;
             var loot = Object.FindAnyObjectByType<LootRewards>();
             Assert.That(loot.TryPickup(drop, player.transform.position), Is.False);
@@ -437,7 +437,7 @@ namespace DarkRealms.Tests
             yield return ClickButton(hud.Q<Button>("equip-item"));
             yield return ClickButton(hud.Q<Button>("drop-item"));
             Assert.That(inventory.Entries, Is.Empty);
-            Assert.That(Object.FindAnyObjectByType<GroundLoot>().Item, Is.SameAs(item));
+            Assert.That(Object.FindObjectsByType<GroundLoot>().Single(candidate => candidate.Item != null).Item, Is.SameAs(item));
         }
 
         [UnityTest]
@@ -449,7 +449,8 @@ namespace DarkRealms.Tests
             var loot = Object.FindAnyObjectByType<LootRewards>();
             var enemy = WestGuardian();
             enemy.ReceiveHit(enemy.Vitals.Health);
-            var drop = Object.FindAnyObjectByType<GroundLoot>();
+            var drops = Object.FindObjectsByType<GroundLoot>();
+            var drop = drops.Single(candidate => candidate.Item != null);
             var item = drop.Item;
 
             var inventoryButton = hud.Q<Button>("open-inventory");
@@ -466,8 +467,8 @@ namespace DarkRealms.Tests
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
 
-            Vector3 near = drop.transform.position + Vector3.back * 1.35f;
-            Assert.That(player.GetComponent<NavMeshAgent>().Warp(near), Is.True);
+            var agent = player.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(drop.transform.position), Is.True);
             yield return Until(() => pickupButton.resolvedStyle.display == DisplayStyle.Flex);
             Assert.That(pickupButton.text, Does.Contain(item.DisplayName));
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
@@ -475,10 +476,66 @@ namespace DarkRealms.Tests
             Assert.That(bag.Entries[0].Item, Is.SameAs(item));
 
             Assert.That(loot.DropFromInventory(item, player.transform), Is.True);
+            var returned = Object.FindObjectsByType<GroundLoot>().Single(candidate => candidate.Item == item);
+            Assert.That(agent.Warp(returned.transform.position), Is.True);
             yield return Until(() => pickupButton.resolvedStyle.display == DisplayStyle.Flex);
             yield return ClickButton(pickupButton);
             Assert.That(bag.Entries.Count, Is.EqualTo(1));
             Assert.That(player.IsNavigating, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator EnemyPotionsCanBePickedUpUsedInCombatAndSaved()
+        {
+            var encounter = Object.FindAnyObjectByType<CombatEncounter>();
+            var bag = player.GetComponent<HeroInventory>();
+            var agent = player.GetComponent<NavMeshAgent>();
+            var vitals = combat.Vitals;
+            encounter.Guardians[0].ReceiveHit(encounter.Guardians[0].Vitals.Health);
+            encounter.Guardians[1].ReceiveHit(encounter.Guardians[1].Vitals.Health);
+            var drops = Object.FindObjectsByType<GroundLoot>();
+            var life = drops.Single(drop => drop.Potion == PotionKind.Life);
+            var mana = drops.Single(drop => drop.Potion == PotionKind.Mana);
+            Assert.That(agent.Warp(life.transform.position), Is.True);
+            yield return Tap(Key.F);
+            Assert.That(bag.PotionCount(PotionKind.Life), Is.EqualTo(1));
+            Assert.That(agent.Warp(mana.transform.position), Is.True);
+            yield return Tap(Key.F);
+            Assert.That(bag.PotionCount(PotionKind.Mana), Is.EqualTo(1));
+            Assert.That(bag.Entries, Is.Empty);
+
+            yield return Tap(Key.Digit1);
+            Assert.That(bag.PotionCount(PotionKind.Life), Is.EqualTo(1), "Full life must not consume a potion.");
+            Assert.That(vitals.TakeDamage(70), Is.True);
+            int wounded = vitals.Health;
+            Assert.That(combat.TryCast(player.transform.position), Is.True);
+            Assert.That(combat.CanMove, Is.False);
+            yield return Tap(Key.Digit1);
+            Assert.That(vitals.Health, Is.EqualTo(wounded + Mathf.CeilToInt(vitals.MaxHealth * .35f)));
+            Assert.That(bag.PotionCount(PotionKind.Life), Is.Zero);
+            yield return Tap(Key.Digit2);
+            Assert.That(bag.PotionCount(PotionKind.Mana), Is.EqualTo(1), "Potions share a cooldown.");
+            yield return Until(() => combat.PotionCooldown == 0f);
+            yield return Tap(Key.Digit2);
+            Assert.That(vitals.Mana, Is.EqualTo(vitals.MaxMana));
+            Assert.That(bag.PotionCount(PotionKind.Mana), Is.Zero);
+
+            Assert.That(bag.StorePotion(PotionKind.Mana), Is.True);
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.manaPotions == 1);
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var reloaded = Object.FindAnyObjectByType<HeroInventory>();
+            Assert.That(reloaded.PotionCount(PotionKind.Mana), Is.EqualTo(1));
+            Assert.That(reloaded.PotionCount(PotionKind.Life), Is.Zero);
+
+            IEnumerator Tap(Key key)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+                yield return null;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+            }
         }
 
         [UnityTest]

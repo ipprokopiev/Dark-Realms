@@ -19,6 +19,7 @@ namespace DarkRealms
         [SerializeField] private Reward[] rewards;
         [SerializeField] private GroundLoot template;
         [SerializeField] private Material[] highlights;
+        [SerializeField] private Material[] potionHighlights;
         [SerializeField, Min(.1f)] private float pickupRange = 2.2f;
         [SerializeField] private HeroProgression progression;
         [SerializeField] private HeroInventory inventory;
@@ -27,6 +28,7 @@ namespace DarkRealms
         private readonly Random random = new();
         public string Notice { get; private set; }
         private float hideNoticeAt;
+        private int defeats, potionsDropped;
 
         public void Configure(HeroProgression hero, HeroInventory bag, Reward[] sources,
             GroundLoot lootTemplate, Material[] rarityMaterials)
@@ -37,6 +39,8 @@ namespace DarkRealms
             template = lootTemplate;
             highlights = rarityMaterials;
         }
+
+        public void ConfigurePotions(Material life, Material mana) => potionHighlights = new[] { life, mana };
 
         private void Start()
         {
@@ -68,15 +72,18 @@ namespace DarkRealms
         public GroundLoot NearestReachable(Vector3 position)
         {
             GroundLoot nearest = null;
+            bool nearestCollectable = false;
             float distance = float.PositiveInfinity;
             foreach (var drop in drops)
             {
-                if (!drop)
+                if (!CanReach(drop, position))
                     continue;
                 float candidate = (drop.transform.position - position).sqrMagnitude;
-                if (candidate >= distance || !CanReach(drop, position))
+                bool collectable = drop.Potion is { } kind ? inventory.CanStorePotion(kind) : inventory.CanStore(drop.Item);
+                if ((nearestCollectable && !collectable) || (nearestCollectable == collectable && candidate >= distance))
                     continue;
                 nearest = drop;
+                nearestCollectable = collectable;
                 distance = candidate;
             }
             return nearest;
@@ -86,15 +93,16 @@ namespace DarkRealms
         {
             if (!CanReach(drop, position) || !drops.Contains(drop))
                 return false;
-            if (!inventory.Store(drop.Item))
+            bool stored = drop.Potion is { } kind ? inventory.StorePotion(kind) : inventory.Store(drop.Item);
+            if (!stored)
             {
-                ShowNotice("Inventory full");
+                ShowNotice(drop.Potion.HasValue ? "Potion belt full" : "Inventory full");
                 return false;
             }
             drops.Remove(drop);
             drop.gameObject.SetActive(false);
             Destroy(drop.gameObject);
-            ShowNotice($"Picked up {drop.Item.DisplayName}");
+            ShowNotice($"Picked up {drop.DisplayName}");
             return true;
         }
 
@@ -106,6 +114,7 @@ namespace DarkRealms
                 Destroy(drop.gameObject);
             }
             drops.Clear();
+            defeats = potionsDropped = 0;
             Notice = null;
         }
 
@@ -135,8 +144,29 @@ namespace DarkRealms
                 var item = reward.Table.Generate(random);
                 Place(item, reward.Enemy.transform.position);
             }
+            if (++defeats <= 2 || defeats % 2 == 0)
+                PlacePotion(reward.Enemy.transform);
             ShowNotice(progression.Level > previous ? $"Level {progression.Level}  ·  Press I to spend points" :
                 $"+{reward.Experience} XP");
+        }
+
+        private void PlacePotion(Transform enemy)
+        {
+            Vector3 position = enemy.position;
+            for (int step = 0; step < 8; step++)
+            {
+                var offset = Quaternion.AngleAxis(step * 45f, Vector3.up) * enemy.right * 1.05f;
+                if (!NavMesh.SamplePosition(position + offset, out var surface, .42f, NavMesh.AllAreas) ||
+                    NavMesh.Raycast(position, surface.position, out _, NavMesh.AllAreas) ||
+                    drops.Exists(drop => CombatTargeting.InRange(drop.transform.position, surface.position, .8f)))
+                    continue;
+                position = surface.position;
+                break;
+            }
+            var kind = (potionsDropped++ % 2 == 0) ? PotionKind.Life : PotionKind.Mana;
+            var potion = Instantiate(template, position, Quaternion.identity, transform);
+            potion.AssignPotion(kind, potionHighlights[(int)kind]);
+            drops.Add(potion);
         }
 
         private void Place(ItemRoll item, Vector3 position)

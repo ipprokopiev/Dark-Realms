@@ -52,6 +52,10 @@
             </ui:VisualElement>
             <ui:VisualElement class="controls" picking-mode="Ignore">
                 <ui:Label text="LMB  Move / Attack  ·  F  Loot" picking-mode="Ignore" />
+                <ui:VisualElement class="potion-belt" picking-mode="Ignore">
+                    <ui:Label name="life-potions" class="potion-slot life-potion" picking-mode="Ignore" />
+                    <ui:Label name="mana-potions" class="potion-slot mana-potion" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:Button name="open-inventory" text="Inventory [I]" class="sheet-button hud-inventory-button" />
             </ui:VisualElement>
         </ui:VisualElement>

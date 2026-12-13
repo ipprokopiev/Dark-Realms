@@ -17,7 +17,7 @@ namespace DarkRealms
         private readonly Label[] skillLabels = new Label[ActiveSkills.SlotCount];
         private readonly Label[] skillTimers = new Label[ActiveSkills.SlotCount];
         private readonly List<DamageNumber> damageNumbers = new();
-        private Label level, lootText, dodge, combo;
+        private Label level, lootText, dodge, combo, lifePotions, manaPotions;
         private Button inventoryButton, nearbyButton;
         private Meter health, mana, foeHealth;
         private Meter experience;
@@ -58,6 +58,8 @@ namespace DarkRealms
             lootText = root.Q<Label>("loot-notice");
             dodge = root.Q<Label>("dodge-status");
             combo = root.Q<Label>("combo-status");
+            lifePotions = root.Q<Label>("life-potions");
+            manaPotions = root.Q<Label>("mana-potions");
             damageLayer = root.Q("damage-numbers");
             combat.Feedback.NumberShown += ShowNumber;
             combat.Feedback.Cleared += ClearDamage;
@@ -114,8 +116,8 @@ namespace DarkRealms
             nearbyButton.style.display = nearby && nearby.gameObject.activeSelf ? DisplayStyle.Flex : DisplayStyle.None;
             if (nearby && nearby.gameObject.activeSelf)
             {
-                nearbyButton.text = $"[F]  Pick up {nearby.Item.DisplayName}";
-                nearbyButton.style.color = CharacterSheet.RarityColor(nearby.Item.Rarity);
+                nearbyButton.text = $"[F]  Pick up {nearby.DisplayName}";
+                nearbyButton.style.color = LootColor(nearby);
             }
             if (loot.Notice == "Inventory full")
             {
@@ -124,8 +126,8 @@ namespace DarkRealms
             }
             else if (hovered && hovered.gameObject.activeSelf && hovered != nearby)
             {
-                lootText.text = $"LMB  Pick up {hovered.Item.DisplayName}";
-                lootText.style.color = CharacterSheet.RarityColor(hovered.Item.Rarity);
+                lootText.text = $"LMB  Pick up {hovered.DisplayName}";
+                lootText.style.color = LootColor(hovered);
             }
             else
             {
@@ -163,6 +165,8 @@ namespace DarkRealms
             dodge.text = combat.IsBuffered(ActiveSkill.VeilStep) ? "SPACE  Dodge  ·  Next" :
                 dodgeCooldown > 0f ? $"SPACE  Dodge  {Mathf.Ceil(dodgeCooldown * 10f) * .1f:0.0}s" : "SPACE  Dodge";
             dodge.EnableInClassList("unavailable", !combat.StepReady);
+            RefreshPotionSlot(lifePotions, PotionKind.Life, "1  Life");
+            RefreshPotionSlot(manaPotions, PotionKind.Mana, "2  Mana");
             int comboHits = combat.ComboHits;
             combo.text = comboHits switch
             {
@@ -197,6 +201,17 @@ namespace DarkRealms
                 objective.text = "Find the Watchstone";
                 distance.text = $"{meters} m";
             }
+        }
+
+        private static Color LootColor(GroundLoot drop) => drop.Potion is { } kind
+            ? Potions.LabelColor(kind) : CharacterSheet.RarityColor(drop.Item.Rarity);
+
+        private void RefreshPotionSlot(Label label, PotionKind kind, string key)
+        {
+            string text = $"{key} ×{combat.PotionCount(kind)}";
+            if (label.text != text)
+                label.text = text;
+            label.EnableInClassList("unavailable", !combat.CanDrinkPotion(kind));
         }
 
         private void ShowNumber(Vector3 position, int amount, CombatFeedback.NumberKind kind)

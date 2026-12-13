@@ -54,6 +54,7 @@ namespace DarkRealms.Editor
             drop.Configure(gem.GetComponent<MeshRenderer>(), template.GetComponentInChildren<LineRenderer>());
             template.gameObject.SetActive(false);
             var loot = root.gameObject.AddComponent<LootRewards>();
+            ConfigurePotionDrops(loot, drop);
             var rewards = new List<LootRewards.Reward>
             {
                 new LootRewards.Reward { Enemy = encounter.Guardians[0], Experience = 35, Table = weapons },
@@ -79,6 +80,38 @@ namespace DarkRealms.Editor
             }
             loot.Configure(player.GetComponent<HeroProgression>(), player.GetComponent<HeroInventory>(), rewards.ToArray(), drop, rarity);
             return loot;
+        }
+
+        public static void UpdatePotionDrops()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            var loot = Object.FindAnyObjectByType<LootRewards>();
+            var template = loot.GetComponentInChildren<GroundLoot>(true);
+            var previous = template.transform.Find("Potion bottle");
+            if (previous)
+                Object.DestroyImmediate(previous.gameObject);
+            ConfigurePotionDrops(loot, template);
+            AssetDatabase.SaveAssets();
+            if (!EditorSceneManager.SaveScene(scene))
+                throw new System.InvalidOperationException("The potion loot scene could not be saved.");
+        }
+
+        private static void ConfigurePotionDrops(LootRewards loot, GroundLoot template)
+        {
+            var life = MaterialAt("Life Potion Glass", "#ee6f72", "#ee6f72");
+            var mana = MaterialAt("Mana Potion Glass", "#64bcf9", "#64bcf9");
+            var bottle = Group("Potion bottle", template.transform, Vector3.up * .32f);
+            var liquid = Part("Potion glass", bottle, Vector3.zero, new Vector3(.35f, .20f, .35f), life, PrimitiveType.Capsule);
+            var copper = MaterialAt("Watchman Copper", "#be784c");
+            var leather = MaterialAt("Veilmarked Leather", "#422d32");
+            Part("Bottle neck", bottle, Vector3.up * .19f, new Vector3(.15f, .068f, .15f), copper, PrimitiveType.Cylinder);
+            Part("Cork stopper", bottle, Vector3.up * .266f, new Vector3(.116f, .042f, .116f), leather, PrimitiveType.Cylinder);
+            Part("Bottle band", bottle, Vector3.down * .035f, new Vector3(.354f, .036f, .354f), copper, PrimitiveType.Cylinder);
+            template.ConfigureBottle(bottle.gameObject, liquid.GetComponent<MeshRenderer>());
+            loot.ConfigurePotions(life, mana);
+            bottle.gameObject.SetActive(false);
+            EditorUtility.SetDirty(template);
+            EditorUtility.SetDirty(loot);
         }
 
         private static ItemDefinition CreateItem(string id, string name, EquipmentSlot slot, Vector2Int size,

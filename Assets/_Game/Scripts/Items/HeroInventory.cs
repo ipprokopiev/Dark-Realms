@@ -20,11 +20,40 @@ namespace DarkRealms
         [SerializeField] private Vector2Int grid = new(6, 4);
         private readonly List<Entry> entries = new();
         private readonly ItemRoll[] gear = new ItemRoll[2];
+        private readonly int[] potions = new int[2];
         public IReadOnlyList<Entry> Entries => entries;
         public Vector2Int Grid => grid;
         public ItemRoll Equipped(EquipmentSlot slot) => gear[(int)slot];
         public ItemBonuses Bonuses => (gear[0]?.Bonuses ?? default) + (gear[1]?.Bonuses ?? default);
         public event Action Changed;
+
+        public int PotionCount(PotionKind kind) => potions[(int)kind];
+        public bool CanStorePotion(PotionKind kind) => PotionCount(kind) < Potions.StackLimit;
+
+        public bool StorePotion(PotionKind kind)
+        {
+            if (!CanStorePotion(kind))
+                return false;
+            potions[(int)kind]++;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool ConsumePotion(PotionKind kind)
+        {
+            if (PotionCount(kind) == 0)
+                return false;
+            potions[(int)kind]--;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public void RestorePotions(int life, int mana)
+        {
+            potions[(int)PotionKind.Life] = Mathf.Clamp(life, 0, Potions.StackLimit);
+            potions[(int)PotionKind.Mana] = Mathf.Clamp(mana, 0, Potions.StackLimit);
+            Changed?.Invoke();
+        }
 
         public SavedItem[] Record()
         {
@@ -64,12 +93,20 @@ namespace DarkRealms
 
         public bool Store(ItemRoll item)
         {
-            if (item == null || entries.Exists(entry => entry.Item == item) || Array.IndexOf(gear, item) >= 0
-                || !FindSpace(item.Definition.Size, null, out var position))
+            if (!TryFindStorage(item, out var position))
                 return false;
             entries.Add(new Entry(item, position));
             Changed?.Invoke();
             return true;
+        }
+
+        public bool CanStore(ItemRoll item) => TryFindStorage(item, out _);
+
+        private bool TryFindStorage(ItemRoll item, out Vector2Int position)
+        {
+            position = default;
+            return item != null && !entries.Exists(entry => entry.Item == item) && Array.IndexOf(gear, item) < 0 &&
+                FindSpace(item.Definition.Size, null, out position);
         }
 
         public bool Equip(ItemRoll item)

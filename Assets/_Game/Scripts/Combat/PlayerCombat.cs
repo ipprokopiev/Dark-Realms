@@ -15,6 +15,7 @@ namespace DarkRealms
         private LocomotionPose pose;
         private HeroStats stats;
         private HeroProgression progression;
+        private HeroInventory inventory;
         private readonly float[] cooldowns = new float[3 + ActiveSkillsCount];
         private const int ActiveSkillsCount = ClassSkills.PerClass * 3;
         private ActiveSkill charging;
@@ -27,6 +28,7 @@ namespace DarkRealms
         private ActiveSkill bufferedSkill;
         private Vector3 bufferedPoint;
         private float nextStep;
+        private float nextPotion;
         private float comboUntil;
         private int comboHits;
         private HeroClass comboClass;
@@ -38,6 +40,8 @@ namespace DarkRealms
         private float AbilityReadyAt => Mathf.Max(abilityReadyAt, primaryAbilityReadyAt);
         public bool SkillReady => CanMove && Time.time >= AbilityReadyAt && Vitals.Mana >= Vitals.Profile.Skill.ManaCost;
         public bool StepReady => CanMove && Time.time >= nextStep;
+        public float PotionCooldown => Mathf.Max(0f, nextPotion - Time.time);
+        public int PotionCount(PotionKind kind) => inventory.PotionCount(kind);
 
         public void Configure(CombatFeedback effects, CombatEncounter battle, LayerMask obstructionMask)
         {
@@ -52,6 +56,7 @@ namespace DarkRealms
             pose = GetComponent<LocomotionPose>();
             stats = GetComponent<HeroStats>();
             progression = GetComponent<HeroProgression>();
+            inventory = GetComponent<HeroInventory>();
             Vitals = GetComponent<CombatVitals>();
             Vitals.Died += Die;
         }
@@ -376,12 +381,33 @@ namespace DarkRealms
             CancelAttack();
             casting = false;
             readyAt = abilityReadyAt = 0f;
-            nextStep = 0f;
+            nextStep = nextPotion = 0f;
             System.Array.Clear(cooldowns, 0, cooldowns.Length);
             Vitals.Restore();
             pose.SetFallen(false);
             motor.ResetToSpawn();
             feedback.Clear();
+        }
+
+        public bool CanDrinkPotion(PotionKind kind) => Vitals.IsAlive && PotionCooldown == 0f && PotionCount(kind) > 0 &&
+            (kind == PotionKind.Life ? Vitals.Health < Vitals.MaxHealth : Vitals.Mana < Vitals.MaxMana);
+
+        public bool TryDrinkPotion(PotionKind kind)
+        {
+            if (!CanDrinkPotion(kind) || !inventory.ConsumePotion(kind))
+                return false;
+            nextPotion = Time.time + Potions.Cooldown;
+            int healed = 0;
+            if (kind == PotionKind.Life)
+            {
+                int before = Vitals.Health;
+                Vitals.Heal(Mathf.CeilToInt(Vitals.MaxHealth * .35f));
+                healed = Vitals.Health - before;
+            }
+            else
+                Vitals.RestoreMana(Mathf.CeilToInt(Vitals.MaxMana * .4f));
+            feedback.PotionSwell(transform.position, kind, healed);
+            return true;
         }
 
         private bool CanReach(RavenwatchEnemy enemy, float range) => enemy.Vitals.IsAlive &&

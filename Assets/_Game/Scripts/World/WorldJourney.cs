@@ -96,6 +96,7 @@ namespace DarkRealms
             {
                 progression.Restore(save);
                 inventory.Restore(save.items, items);
+                inventory.RestorePotions(save.lifePotions, save.manaPotions);
                 Stage = save.quest;
                 Decision = Enum.IsDefined(typeof(SoulDecision), save.decision) ? save.decision : SoulDecision.None;
                 RoyalRewardClaimed = save.royalRewardClaimed;
@@ -415,7 +416,8 @@ namespace DarkRealms
                 var state = new CampaignSave
                 {
                     area = Area, quest = Stage, decision = Decision, seed = Seed, items = inventory.Record(),
-                    royalRewardClaimed = RoyalRewardClaimed, expeditionMissions = MissionFlags
+                    royalRewardClaimed = RoyalRewardClaimed, expeditionMissions = MissionFlags,
+                    lifePotions = inventory.PotionCount(PotionKind.Life), manaPotions = inventory.PotionCount(PotionKind.Mana)
                 };
                 progression.Record(state);
                 store.Write(state);

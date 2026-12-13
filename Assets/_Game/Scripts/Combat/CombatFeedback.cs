@@ -194,6 +194,15 @@ namespace DarkRealms
             NumberShown?.Invoke(position, damage, hero ? NumberKind.DamageToHero : NumberKind.DamageToEnemy);
         }
 
+        public void PotionSwell(Vector3 position, PotionKind kind, int healed)
+        {
+            var material = kind == PotionKind.Life ? impact : veil;
+            Draw(position + Vector3.up * .16f, .69f, Vector3.forward, 360f, material, .45f, .12f);
+            Draw(position + Vector3.up * .67f, .42f, Vector3.forward, 360f, material, .31f, .085f);
+            if (healed > 0)
+                NumberShown?.Invoke(position, healed, NumberKind.Healing);
+        }
+
         public void Fall(Vector3 position)
         {
             Draw(position + Vector3.up * .12f, .72f, Vector3.forward, 360f, impact, .26f, .08f);
