@@ -411,7 +411,9 @@ namespace DarkRealms.Tests
             var initialMaterial = blade.sharedMaterial;
             int initialDamage = stats.MeleeDamage;
             Assert.That(hud.Q<Button>("item-0-0").Q<Image>("item-portrait").sprite, Is.Not.Null);
-            Assert.That(hud.Q<Label>("inventory-capacity").text, Does.EndWith("/ 24 cells"));
+            Assert.That(inventory.Grid, Is.EqualTo(new Vector2Int(16, 8)));
+            Assert.That(hud.Q("inventory-board").Query<VisualElement>(className: "inventory-cell").ToList(), Has.Count.EqualTo(128));
+            Assert.That(hud.Q<Label>("inventory-capacity").text, Does.EndWith("/ 128 cells"));
             yield return ClickButton(hud.Q<Button>("item-0-0"));
             Assert.That(hud.Q<Label>("item-detail").text, Does.Contain(item.DisplayName));
             Assert.That(hud.Q<Image>("detail-portrait").sprite, Is.Not.Null);
@@ -508,6 +510,13 @@ namespace DarkRealms.Tests
             Assert.That(bag.PotionCount(PotionKind.Mana), Is.EqualTo(1));
             Assert.That(bag.Entries, Is.Empty);
 
+            yield return PointAt(manaPotion);
+            var hover = hud.rootVisualElement.Q("potion-hover");
+            Assert.That(hover.resolvedStyle.visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(hover.Q<Label>("potion-hover-recovery").text,
+                Is.EqualTo($"Restores up to {Mathf.CeilToInt(vitals.MaxMana * .4f)} Mana (40% of max)"));
+            Assert.That(hover.Q<Label>("potion-hover-current").text, Is.EqualTo("Current recovery: +0 Mana"));
+            yield return PointAt(lifePotion);
             yield return Tap(Key.Digit1);
             Assert.That(bag.PotionCount(PotionKind.Life), Is.EqualTo(1), "Full life must not consume a potion.");
             Assert.That(potionCooldown.text, Is.EqualTo("Life is full"));
@@ -515,6 +524,9 @@ namespace DarkRealms.Tests
             int wounded = vitals.Health;
             Assert.That(combat.TryCast(player.transform.position), Is.True);
             Assert.That(combat.CanMove, Is.False);
+            yield return null;
+            Assert.That(hover.Q<Label>("potion-hover-current").text,
+                Is.EqualTo($"Current recovery: +{Mathf.CeilToInt(vitals.MaxHealth * .35f)} Life"));
             yield return ClickButton(lifePotion);
             Assert.That(vitals.Health, Is.EqualTo(wounded + Mathf.CeilToInt(vitals.MaxHealth * .35f)));
             Assert.That(bag.PotionCount(PotionKind.Life), Is.Zero);
@@ -694,7 +706,7 @@ namespace DarkRealms.Tests
             var swordStart = Position(sword);
             var coatStart = Position(coat);
             float cellSize = board.worldBound.width / inventory.Grid.x;
-            var gridDestination = new Vector2Int(inventory.Grid.x - sword.Definition.Size.x, 1);
+            var gridDestination = inventory.Grid - sword.Definition.Size;
             var insideCell = new Vector2(18f, 19f);
 
             yield return DragMouse(board.panel, Grab(sword), At(coatStart) + insideCell);
@@ -720,7 +732,7 @@ namespace DarkRealms.Tests
 
             yield return DragMouse(board.panel, Grab(coat), armorSlot.worldBound.center);
             Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.SameAs(coat));
-            var coatTarget = new Vector2Int(3, 0);
+            var coatTarget = inventory.Grid - coat.Definition.Size;
             yield return DragMouse(board.panel, armorSlot.worldBound.center,
                 At(coatTarget) + (Vector2)coat.Definition.Size * (cellSize * .5f));
             Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.Null);
@@ -729,6 +741,11 @@ namespace DarkRealms.Tests
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.items.Any(entry => entry.id == coat.Definition.Id &&
                 entry.position == coatTarget && !entry.equipped) == true);
+            sheet.Close();
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            Assert.That(Object.FindAnyObjectByType<HeroInventory>().Entries.Any(entry =>
+                entry.Item.Definition.Id == coat.Definition.Id && entry.Position == coatTarget), Is.True);
 
             Vector2Int Position(ItemRoll item) => inventory.Entries.Single(entry => entry.Item == item).Position;
             Vector2 At(Vector2Int cell) => board.worldBound.position + (Vector2)cell * cellSize;
@@ -780,9 +797,11 @@ namespace DarkRealms.Tests
             var inventory = player.GetComponent<HeroInventory>();
             var armor = rolls[0];
             Assert.That(inventory.Store(armor) && inventory.Equip(armor), Is.True);
-            for (int i = 1; i <= 6; i++)
+            var size = armor.Definition.Size;
+            int capacity = (inventory.Grid.x / size.x) * (inventory.Grid.y / size.y);
+            for (int i = 1; i <= capacity; i++)
                 Assert.That(inventory.Store(rolls[i]), Is.True);
-            Assert.That(inventory.Store(rolls[7]), Is.False);
+            Assert.That(inventory.Store(rolls[capacity + 1]), Is.False);
             Assert.That(inventory.Unequip(EquipmentSlot.Armor), Is.False);
             Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.SameAs(armor));
             int health = combat.Vitals.Health;

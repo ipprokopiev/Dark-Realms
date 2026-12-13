@@ -408,15 +408,16 @@ namespace DarkRealms
             if (!CanDrinkPotion(kind) || !inventory.ConsumePotion(kind))
                 return false;
             nextPotion = Time.time + Potions.Cooldown;
+            int recovery = Potions.RecoveryAmount(kind, Vitals);
             int healed = 0;
             if (kind == PotionKind.Life)
             {
                 int before = Vitals.Health;
-                Vitals.Heal(Mathf.CeilToInt(Vitals.MaxHealth * .35f));
+                Vitals.Heal(recovery);
                 healed = Vitals.Health - before;
             }
             else
-                Vitals.RestoreMana(Mathf.CeilToInt(Vitals.MaxMana * .4f));
+                Vitals.RestoreMana(recovery);
             feedback.PotionSwell(transform.position, kind, healed);
             return true;
         }

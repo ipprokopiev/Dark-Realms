@@ -211,7 +211,7 @@
     background-color: rgba(8, 11, 16, .79);
 }
 .character-card {
-    width: 866px;
+    width: 938px;
     padding: 14px 23px 17px;
     background-color: #13191d;
     border-width: 2px;
@@ -229,7 +229,7 @@
 .armory-kicker { color: #bf9b64; font-size: 10px; letter-spacing: 3px; -unity-font-style: bold; }
 .sheet-columns { justify-content: space-between; margin-top: 9px; }
 .sheet-stats { width: 325px; }
-.sheet-inventory { width: 402px; }
+.sheet-inventory { width: 544px; }
 .armory-section { color: #e7c795; font-size: 12px; letter-spacing: 1px; -unity-font-style: bold; margin: 0 0 5px; }
 .inventory-header { flex-direction: row; justify-content: space-between; align-items: center; }
 .inventory-capacity { color: #ac9f85; font-size: 11px; }
@@ -279,7 +279,7 @@
 .inventory-item {
     position: absolute;
     margin: 0;
-    padding: 5px;
+    padding: 2px;
     background-color: #292a27;
     border-width: 1px;
     border-color: #645940;
@@ -287,12 +287,12 @@
 .inventory-portrait { flex-grow: 1; width: 100%; }
 .inventory-item-stat {
     position: absolute;
-    left: 2px; right: 2px; bottom: 1px;
+    left: 0; right: 0; bottom: 1px;
     margin: 0;
     padding: 2px 0;
     background-color: rgba(15, 20, 23, .95);
     color: #f5e5c4;
-    font-size: 11px;
+    font-size: 9px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     white-space: normal;

@@ -8,7 +8,7 @@ namespace DarkRealms
     [RequireComponent(typeof(UIDocument))]
     public sealed class CharacterSheet : MonoBehaviour
     {
-        private const int Cell = 67;
+        private const int Cell = 34;
         private const float HoverGap = 14f;
         [SerializeField] private HeroProgression progression;
         [SerializeField] private HeroInventory inventory;
@@ -461,13 +461,15 @@ namespace DarkRealms
         private static string CompactStats(ItemRoll item, bool onGear = false)
         {
             var bonus = item.Bonuses;
+            bool narrow = !onGear && item.Definition.Size.x == 1;
+            string gap = narrow ? "" : " ";
             string primary = item.Definition.Slot == EquipmentSlot.Weapon
-                ? $"DMG {Delta(bonus.Damage)}"
-                : $"ARM {Delta(bonus.Armor)}";
+                ? $"DMG{gap}{Delta(bonus.Damage)}"
+                : $"ARM{gap}{Delta(bonus.Armor)}";
             if (bonus.Health == 0)
                 return primary;
-            string separator = onGear || item.Definition.Size.x > 1 ? "  ·  " : "\n";
-            return $"{primary}{separator}HP {Delta(bonus.Health)}";
+            string separator = narrow ? "\n" : "  ·  ";
+            return $"{primary}{separator}HP{gap}{Delta(bonus.Health)}";
         }
 
         private static string DescribeBonuses(EquipmentSlot slot, ItemBonuses bonus)

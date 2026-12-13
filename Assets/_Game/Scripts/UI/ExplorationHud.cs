@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace DarkRealms
@@ -18,10 +19,11 @@ namespace DarkRealms
         private readonly Label[] skillTimers = new Label[ActiveSkills.SlotCount];
         private readonly List<DamageNumber> damageNumbers = new();
         private Label level, lootText, dodge, combo, potionCooldown;
+        private Label potionHoverName, potionHoverRecovery, potionHoverCurrent;
         private Button inventoryButton, nearbyButton, lifePotions, manaPotions;
         private Meter health, mana, foeHealth;
         private Meter experience;
-        private VisualElement foePanel, defeated, damageLayer;
+        private VisualElement foePanel, defeated, damageLayer, potionHover;
         private int lastDistance, lastRemaining;
         private bool reached;
         private string potionNotice;
@@ -65,6 +67,10 @@ namespace DarkRealms
             lifePotions.clicked += DrinkLifePotion;
             manaPotions.clicked += DrinkManaPotion;
             potionCooldown = root.Q<Label>("potion-cooldown");
+            potionHover = root.Q("potion-hover");
+            potionHoverName = potionHover.Q<Label>("potion-hover-name");
+            potionHoverRecovery = potionHover.Q<Label>("potion-hover-recovery");
+            potionHoverCurrent = potionHover.Q<Label>("potion-hover-current");
             potionNoticeUntil = 0f;
             navigation.PotionRejected += ShowPotionNotice;
             damageLayer = root.Q("damage-numbers");
@@ -115,6 +121,48 @@ namespace DarkRealms
 
         private void DrinkLifePotion() => navigation.DrinkPotion(PotionKind.Life);
         private void DrinkManaPotion() => navigation.DrinkPotion(PotionKind.Mana);
+
+        private void RefreshPotionHover()
+        {
+            var panel = potionHover.panel;
+            var mouse = Mouse.current;
+            if (panel == null || mouse == null || !navigation.CanUsePotionControls || !combat.Vitals.IsAlive)
+            {
+                potionHover.style.visibility = Visibility.Hidden;
+                return;
+            }
+
+            var screen = mouse.position.ReadValue();
+            var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, Screen.height - screen.y));
+            PotionKind? kind = lifePotions.worldBound.Contains(point) ? PotionKind.Life :
+                manaPotions.worldBound.Contains(point) ? PotionKind.Mana : null;
+            var drop = navigation.HoveredLoot;
+            if (kind == null && drop && drop.gameObject.activeSelf && !IsHudButton(screen))
+                kind = drop.Potion;
+            potionHover.style.visibility = kind.HasValue ? Visibility.Visible : Visibility.Hidden;
+            if (kind is not { } potion)
+                return;
+
+            var vitals = combat.Vitals;
+            bool life = potion == PotionKind.Life;
+            string resource = life ? "Life" : "Mana";
+            int amount = Potions.RecoveryAmount(potion, vitals);
+            float missing = life ? vitals.MaxHealth - vitals.Health : vitals.MaxMana - vitals.Mana;
+            potionHoverName.text = Potions.Name(potion);
+            potionHoverName.style.color = Potions.LabelColor(potion);
+            potionHoverRecovery.text = $"Restores up to {amount} {resource} ({Potions.RecoveryPercent(potion)}% of max)";
+            potionHoverCurrent.text = $"Current recovery: +{Mathf.Min(amount, missing):0.#} {resource}";
+
+            const float gap = 12f;
+            var container = potionHover.parent;
+            var cursor = container.WorldToLocal(point);
+            var size = potionHover.layout.size;
+            var bounds = container.contentRect;
+            float left = cursor.x + gap + size.x <= bounds.width ? cursor.x + gap : cursor.x - size.x - gap;
+            float top = cursor.y >= size.y + gap ? cursor.y - size.y - gap : cursor.y + gap;
+            potionHover.style.left = Mathf.Clamp(left, 0f, Mathf.Max(0f, bounds.width - size.x));
+            potionHover.style.top = Mathf.Clamp(top, 0f, Mathf.Max(0f, bounds.height - size.y));
+        }
 
         private void Update()
         {
@@ -294,6 +342,7 @@ namespace DarkRealms
 
         private void LateUpdate()
         {
+            RefreshPotionHover();
             if (damageNumbers.Count == 0 || damageLayer.panel == null)
                 return;
             var camera = Camera.main;

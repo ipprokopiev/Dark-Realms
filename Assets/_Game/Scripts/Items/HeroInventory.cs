@@ -17,7 +17,7 @@ namespace DarkRealms
             }
         }
 
-        [SerializeField] private Vector2Int grid = new(6, 4);
+        [SerializeField] private Vector2Int grid = new(16, 8);
         private readonly List<Entry> entries = new();
         private readonly ItemRoll[] gear = new ItemRoll[2];
         private readonly int[] potions = new int[2];

@@ -73,6 +73,11 @@
     <ui:Label name="world-hint" class="world-hint" picking-mode="Ignore" />
     <ui:Label name="mission-journal" class="mission-journal" picking-mode="Ignore" />
     <ui:VisualElement name="damage-numbers" class="damage-numbers" picking-mode="Ignore" />
+    <ui:VisualElement name="potion-hover" class="item-hover" picking-mode="Ignore">
+        <ui:Label name="potion-hover-name" class="item-name" picking-mode="Ignore" />
+        <ui:Label name="potion-hover-recovery" class="item-stats" picking-mode="Ignore" />
+        <ui:Label name="potion-hover-current" class="item-comparison" picking-mode="Ignore" />
+    </ui:VisualElement>
     <ui:VisualElement name="defeated" class="defeated" picking-mode="Ignore">
         <ui:VisualElement class="defeated-card" picking-mode="Ignore">
             <ui:Label text="THE VEILMARKED HAS FALLEN" class="defeated-title" picking-mode="Ignore" />

@@ -10,6 +10,13 @@ namespace DarkRealms
         public const int StackLimit = 20;
         public const float Cooldown = 1.2f;
 
+        public static int RecoveryPercent(PotionKind kind) => kind == PotionKind.Life ? 35 : 40;
+        public static int RecoveryAmount(PotionKind kind, CombatVitals vitals)
+        {
+            int capacity = kind == PotionKind.Life ? vitals.MaxHealth : vitals.MaxMana;
+            return Mathf.CeilToInt(capacity * (RecoveryPercent(kind) / 100f));
+        }
+
         public static string Name(PotionKind kind) => kind == PotionKind.Life ? "Life Potion" : "Mana Potion";
         public static Color LabelColor(PotionKind kind) => kind == PotionKind.Life
             ? new Color(1f, .62f, .61f)
