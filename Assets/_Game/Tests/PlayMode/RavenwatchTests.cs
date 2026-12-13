@@ -298,9 +298,17 @@ namespace DarkRealms.Tests
         public IEnumerator GuardiansPursueAndAttackAndRestartRestoresTheEncounter()
         {
             var enemy = WestGuardian();
+            var rig = enemy.transform.Find("Enemy Pose");
+            Assert.That(rig.Find("Skeletal torso").GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(900));
+            Assert.That(rig.Find("Skeletal head/Cranium").GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(300));
+            Assert.That(rig.Find("Skeletal head/Individual teeth"), Is.Not.Null);
+            var animatedLeg = rig.Find("Leg pivot");
+            Assert.That(animatedLeg.Find("Femur, tibia, fibula and toes"), Is.Not.Null);
+            var rest = animatedLeg.localRotation;
             var idlePosition = enemy.transform.position;
             var origin = player.transform.position;
             yield return WarpToCourtyard();
+            yield return Until(() => Quaternion.Angle(rest, animatedLeg.localRotation) > 3f);
             yield return Until(() => combat.Vitals.Health < combat.Vitals.Profile.Health);
             Assert.That(Vector3.Distance(enemy.transform.position, idlePosition), Is.GreaterThan(.5f));
             enemy.ReceiveHit(enemy.Vitals.Health);
