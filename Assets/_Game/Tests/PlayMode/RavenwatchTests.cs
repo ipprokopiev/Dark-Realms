@@ -20,7 +20,7 @@ namespace DarkRealms.Tests
         private PlayerCombat combat;
         private Mouse mouse;
         private Keyboard keyboard;
-        private string saveFolder, previousSaveFolder;
+        private string saveFolder, previousSaveFolder, balanceFile, previousBalanceFile;
         private InputSettings.EditorInputBehaviorInPlayMode previousEditorInput;
         private InputSettings.BackgroundBehavior previousBackgroundInput;
 
@@ -30,6 +30,11 @@ namespace DarkRealms.Tests
             previousSaveFolder = System.Environment.GetEnvironmentVariable("DARK_REALMS_SAVE_DIR");
             saveFolder = Path.Combine(Path.GetTempPath(), "RavenwatchTests-" + System.Guid.NewGuid().ToString("N"));
             System.Environment.SetEnvironmentVariable("DARK_REALMS_SAVE_DIR", saveFolder);
+            previousBalanceFile = System.Environment.GetEnvironmentVariable("DARK_REALMS_BALANCE_FILE");
+            Directory.CreateDirectory(saveFolder);
+            balanceFile = Path.Combine(saveFolder, BalanceProfile.FileName);
+            File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile { normalDrop = 100, bossDrop = 100 }));
+            System.Environment.SetEnvironmentVariable("DARK_REALMS_BALANCE_FILE", balanceFile);
             yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
             yield return null;
             player = Object.FindAnyObjectByType<PlayerMotor>();
@@ -57,12 +62,55 @@ namespace DarkRealms.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
             InputSystem.settings.backgroundBehavior = previousBackgroundInput;
             System.Environment.SetEnvironmentVariable("DARK_REALMS_SAVE_DIR", previousSaveFolder);
+            System.Environment.SetEnvironmentVariable("DARK_REALMS_BALANCE_FILE", previousBalanceFile);
             if (Directory.Exists(saveFolder))
             {
-                foreach (string file in new[] { "ravenwatch.json", "ravenwatch.json.bak", "ravenwatch.json.tmp" })
+                foreach (string file in new[] { "ravenwatch.json", "ravenwatch.json.bak", "ravenwatch.json.tmp", BalanceProfile.FileName })
                     File.Delete(Path.Combine(saveFolder, file));
                 Directory.Delete(saveFolder);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator BalanceFileControlsItemDropsStatsAndKillRewards()
+        {
+            var armorTable = Resources.FindObjectsOfTypeAll<LootTable>().Single(table => table.name == "Crypt Armor");
+            string itemId = armorTable.Items[0].Id;
+            var profile = new BalanceProfile
+            {
+                normalDrop = 0, potionDrop = 0, goldPerKill = 4, xpPercent = 200,
+                items = new[] { new BalanceItem { id = itemId, armor = 17, health = 31, regeneration = 1.5f } },
+                enemies = new[]
+                {
+                    new BalanceEnemy
+                    {
+                        id = BalanceProfile.EnemyKey("Restless Dead", "Crypt Weapons"), experience = 6,
+                        drops = new[] { new BalanceDrop { itemId = itemId, basisPoints = 10000 } }
+                    }
+                }
+            };
+            File.WriteAllText(balanceFile, JsonUtility.ToJson(profile));
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Travel(WorldArea.Outskirts), Is.True);
+            var inventory = Object.FindAnyObjectByType<HeroInventory>();
+            var progress = Object.FindAnyObjectByType<HeroProgression>();
+            var west = WestGuardian();
+            west.ReceiveHit(west.Vitals.Health);
+
+            var drop = Object.FindObjectsByType<GroundLoot>().Single();
+            Assert.That(drop.Item?.Definition.Id, Is.EqualTo(itemId));
+            Assert.That(drop.Item.Bonuses.Armor, Is.EqualTo(17));
+            Assert.That(drop.Item.Bonuses.Health, Is.EqualTo(31));
+            Assert.That(drop.Item.Bonuses.LifeRegeneration, Is.EqualTo(1.5f));
+            Assert.That(progress.Experience, Is.EqualTo(12));
+            Assert.That(inventory.Gold, Is.EqualTo(4));
+
+            var east = Object.FindAnyObjectByType<CombatEncounter>().Guardians.Single(foe => foe.name == west.name && foe != west);
+            east.ReceiveHit(east.Vitals.Health);
+            Assert.That(Object.FindObjectsByType<GroundLoot>(), Has.Length.EqualTo(1));
+            Assert.That(inventory.Gold, Is.EqualTo(8));
         }
 
         [UnityTest]

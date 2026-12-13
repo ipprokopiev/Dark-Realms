@@ -55,7 +55,7 @@ namespace DarkRealms
             Rarity = rarity;
             Prefix = prefix;
             Affix = bonus;
-            Bonuses = definition.BaseBonuses + bonus;
+            Bonuses = GameBalance.BonusesFor(definition) + bonus;
             DisplayName = string.IsNullOrEmpty(prefix) ? definition.DisplayName : $"{prefix} {definition.DisplayName}";
         }
     }

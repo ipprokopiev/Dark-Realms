@@ -90,6 +90,8 @@ namespace DarkRealms
 
         public void ConfigureExpeditions(ExpeditionRoute[] routes) => expeditions = routes;
 
+        private void Awake() => GameBalance.Reload(items);
+
         private void Start()
         {
             inventory = player.GetComponent<HeroInventory>();

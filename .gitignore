@@ -7,6 +7,9 @@
 /[Tt]est[Rr]esults/
 /.vs/
 *.csproj
+!/Tools/BalanceEditor/BalanceEditor.csproj
+/Tools/BalanceEditor/bin/
+/Tools/BalanceEditor/obj/
 *.sln
 *.slnx
 *.user

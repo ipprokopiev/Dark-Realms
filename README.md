@@ -12,6 +12,13 @@
 - За редакция отвори тази папка с **Unity 6.7 LTS (6000.7.0f1)**. Зареди `Assets/_Game/Scenes/Act01/RavenwatchOutskirts.unity` и натисни **Play**.
 - За нов Windows билд използвай **File → Build Profiles** със сцената Ravenwatch Outskirts или извикай `DarkRealms.Editor.RavenwatchSceneBuilder.BuildWindows` с `-executeMethod`.
 
+### Редактор на баланса
+
+- Стартирай **Dark Realms Balance Editor.exe** от папката с Windows версията. Избери враг, настрой шансовете и запази. Ако общият процент е под 100%, остатъкът е шансът да няма предмет. Магическите и редките проценти се прилагат след избора на предмет.
+- В другите раздели можеш да променяш базовите характеристики на предметите, отварите, опита, златото и обсега за вземане на плячка. Стартирай играта отново след запис.
+- Windows билдът извежда каталога `DarkRealms.balance.defaults.json`. Редакторът записва персоналните настройки в отделния файл `DarkRealms.balance.json`. За Play Mode задай `DARK_REALMS_BALANCE_FILE` с пълния път до този файл преди стартиране на Unity.
+- За публикуване използвай `dotnet publish Tools/BalanceEditor/BalanceEditor.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o Builds/Windows`.
+
 | Управление | Действие |
 |---|---|
 | Ляв бутон върху терена | Движение до посочената точка |

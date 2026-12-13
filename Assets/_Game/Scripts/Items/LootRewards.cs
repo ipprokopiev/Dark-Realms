@@ -20,7 +20,7 @@ namespace DarkRealms
         [SerializeField] private GroundLoot template;
         [SerializeField] private Material[] highlights;
         [SerializeField] private Material[] potionHighlights;
-        [SerializeField, Min(.1f)] private float pickupRange = 2.2f;
+        public IReadOnlyList<Reward> Rules => rewards;
         [SerializeField] private HeroProgression progression;
         [SerializeField] private HeroInventory inventory;
         private readonly List<GroundLoot> drops = new();
@@ -66,7 +66,7 @@ namespace DarkRealms
         }
 
         public bool CanReach(GroundLoot drop, Vector3 position) =>
-            drop && drop.gameObject.activeSelf && CombatTargeting.InRange(position, drop.transform.position, pickupRange) &&
+            drop && drop.gameObject.activeSelf && CombatTargeting.InRange(position, drop.transform.position, GameBalance.Settings.pickupRange) &&
             !NavMesh.Raycast(position, drop.transform.position, out _, NavMesh.AllAreas);
 
         public GroundLoot NearestReachable(Vector3 position)
@@ -138,16 +138,27 @@ namespace DarkRealms
         private void Drop(Reward reward)
         {
             int previous = progression.Level;
-            progression.GrantExperience(reward.Experience);
-            if (reward.Table)
-            {
-                var item = reward.Table.Generate(random);
+            var settings = GameBalance.Settings;
+            var rule = GameBalance.EnemyRule(reward.Enemy.name, reward.Table);
+            int experience = Mathf.RoundToInt(Mathf.Clamp(rule?.experience ?? reward.Experience, 0, 100000) * settings.xpPercent / 100f);
+            progression.GrantExperience(experience);
+            inventory.GrantGold(settings.goldPerKill);
+            var item = rule != null ? GameBalance.Roll(rule, random) : DefaultDrop();
+            if (item != null)
                 Place(item, reward.Enemy.transform.position);
-            }
-            if (++defeats <= 2 || defeats % 2 == 0)
+            defeats++;
+            if (settings.potionDrop < 0 ? defeats <= 2 || defeats % 2 == 0 : random.Next(100) < settings.potionDrop)
                 PlacePotion(reward.Enemy.transform);
             ShowNotice(progression.Level > previous ? $"Level {progression.Level}  ·  Press I to spend points" :
-                $"+{reward.Experience} XP");
+                settings.goldPerKill > 0 ? $"+{experience} XP  ·  +{settings.goldPerKill} gold" :
+                experience > 0 ? $"+{experience} XP" : "");
+
+            ItemRoll DefaultDrop()
+            {
+                bool boss = reward.Enemy.TryGetComponent<BossCombat>(out _);
+                int chance = boss ? settings.bossDrop : settings.normalDrop;
+                return reward.Table && random.Next(100) < chance ? reward.Table.Generate(random) : null;
+            }
         }
 
         private void PlacePotion(Transform enemy)

@@ -107,6 +107,7 @@ namespace DarkRealms.Editor
             const string fontLicense = "Inter-LICENSE.txt";
             File.Copy(Root + "/UI/Fonts/" + fontLicense,
                 Path.Combine(Path.GetDirectoryName(summary.outputPath), fontLicense), true);
+            ExportBalanceDefaults(Path.GetDirectoryName(summary.outputPath));
             Debug.Log($"Windows build ready: {summary.outputPath}");
         }
 

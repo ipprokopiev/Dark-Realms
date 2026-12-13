@@ -8,10 +8,11 @@ namespace DarkRealms
     internal static class Potions
     {
         public const int StackLimit = 20;
-        public const float Cooldown = 1.2f;
+        public static float Cooldown => GameBalance.Settings.potionCooldown;
         public static int PurchasePrice(PotionKind kind) => kind == PotionKind.Life ? 6 : 7;
 
-        public static int RecoveryPercent(PotionKind kind) => kind == PotionKind.Life ? 35 : 40;
+        public static int RecoveryPercent(PotionKind kind) => kind == PotionKind.Life
+            ? GameBalance.Settings.lifeRecovery : GameBalance.Settings.manaRecovery;
         public static int RecoveryAmount(PotionKind kind, CombatVitals vitals)
         {
             int capacity = kind == PotionKind.Life ? vitals.MaxHealth : vitals.MaxMana;

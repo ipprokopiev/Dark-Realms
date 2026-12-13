@@ -16,13 +16,17 @@ namespace DarkRealms
         {
             if (Items == null || Items.Length == 0)
                 throw new InvalidOperationException($"{name} needs at least one item.");
-            var item = Items[random.Next(Items.Length)];
+            return RollRarity(Items[random.Next(Items.Length)], random, RareChance, MagicChance, MaxAffixPower);
+        }
+
+        internal static ItemRoll RollRarity(ItemDefinition item, Random random, int rareChance, int magicChance, int affixPower)
+        {
             int roll = random.Next(100);
-            if (roll >= RareChance + MagicChance)
+            if (roll >= rareChance + magicChance)
                 return new ItemRoll(item, ItemRarity.Common, null, default);
 
-            bool rare = roll < RareChance;
-            int power = random.Next(1, MaxAffixPower + 1) * (rare ? 2 : 1);
+            bool rare = roll < rareChance;
+            int power = random.Next(1, affixPower + 1) * (rare ? 2 : 1);
             ItemRarity rarity = rare ? ItemRarity.Rare : ItemRarity.Magic;
             bool vigorous = random.Next(2) == 0;
             if (vigorous)

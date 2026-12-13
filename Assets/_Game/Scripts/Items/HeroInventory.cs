@@ -43,6 +43,14 @@ namespace DarkRealms
 
         internal void RestoreGold(int gold) => Gold = Mathf.Max(0, gold);
 
+        internal void GrantGold(int amount)
+        {
+            if (amount <= 0)
+                return;
+            Gold += Math.Min(amount, int.MaxValue - Gold);
+            Changed?.Invoke();
+        }
+
         internal bool Sell(ItemRoll item)
         {
             var entry = entries.Find(candidate => candidate.Item == item);
