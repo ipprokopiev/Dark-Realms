@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 
 namespace DarkRealms.Editor
 {
-    public static class RavenwatchSceneBuilder
+    public static partial class RavenwatchSceneBuilder
     {
         private const string Root = "Assets/_Game";
         private const string Materials = Root + "/Art/Materials";
@@ -20,6 +20,8 @@ namespace DarkRealms.Editor
         private const string SceneFolder = Root + "/Scenes/Act01";
         public const string ScenePath = SceneFolder + "/RavenwatchOutskirts.unity";
         private const int GroundLayer = 8;
+        private const int EnemyLayer = 9;
+        private const int CombatObstacles = (1 << GroundLayer) | 1;
 
         [MenuItem("Dark Realms/Create Ravenwatch Prototype")]
         private static void RebuildFromMenu()
@@ -42,6 +44,7 @@ namespace DarkRealms.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             var layers = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
             layers.FindProperty("layers").GetArrayElementAtIndex(GroundLayer).stringValue = "Walkable Ground";
+            layers.FindProperty("layers").GetArrayElementAtIndex(EnemyLayer).stringValue = "Combat Target";
             layers.ApplyModifiedPropertiesWithoutUndo();
             ConfigureEnvironment();
 
@@ -151,7 +154,7 @@ namespace DarkRealms.Editor
             Part("Blade", blade, Vector3.down * .36f, new Vector3(.12f, .66f, .055f), iron);
             Part("Crossguard", blade, Vector3.down * .08f, new Vector3(.29f, .07f, .09f), trim);
 
-            actor.AddComponent<LocomotionPose>().Configure(motor, rig, leftLeg, rightLeg, leftArm, rightArm);
+            actor.AddComponent<LocomotionPose>().Configure(agent, rig, leftLeg, rightLeg, leftArm, rightArm);
             return motor;
 
             Transform Leg(float x)
@@ -204,9 +207,11 @@ namespace DarkRealms.Editor
                 MaterialAt("Destination Gold", "#d9b477", "#d9b477"), 30);
             marker.SetActive(false);
             var gameplay = new GameObject("Exploration");
-            gameplay.AddComponent<ClickNavigation>().Configure(player, camera, virtualCamera, marker, 1 << GroundLayer);
+            var encounter = CreateCombat(player, gameplay.transform);
             var route = gameplay.AddComponent<WatchstoneRoute>();
             route.Configure(player, target);
+            gameplay.AddComponent<ClickNavigation>().Configure(player, camera, virtualCamera, marker, route,
+                1 << GroundLayer, CombatObstacles | (1 << EnemyLayer));
 
             var hud = new GameObject("Exploration HUD");
             var panel = LoadOrCreate<PanelSettings>(Settings + "/Exploration Panel.asset");
@@ -217,7 +222,7 @@ namespace DarkRealms.Editor
             var document = hud.AddComponent<UIDocument>();
             document.panelSettings = panel;
             document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Root + "/UI/Exploration.uxml");
-            hud.AddComponent<ExplorationHud>().Configure(route);
+            hud.AddComponent<ExplorationHud>().Configure(route, player.GetComponent<PlayerCombat>(), encounter);
         }
 
         internal static void Ring(string name, Transform parent, Vector3 position, float radius, float width,

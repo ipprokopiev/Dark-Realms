@@ -11,7 +11,36 @@
         <ui:Label name="objective" text="Find the Watchstone" class="objective" picking-mode="Ignore" />
         <ui:Label name="distance" class="distance" picking-mode="Ignore" />
     </ui:VisualElement>
+    <ui:VisualElement name="target" class="target" picking-mode="Ignore">
+        <ui:Label name="target-name" class="eyebrow" picking-mode="Ignore" />
+        <ui:VisualElement class="meter target-meter" picking-mode="Ignore">
+            <ui:VisualElement name="target-health-fill" class="fill health-fill" picking-mode="Ignore" />
+            <ui:Label name="target-health-value" class="meter-value" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
     <ui:VisualElement class="footer" picking-mode="Ignore">
-        <ui:Label text="LMB  Move     ·     Wheel  Zoom     ·     R  Return     ·     Esc  Exit" picking-mode="Ignore" />
+        <ui:VisualElement class="resources" picking-mode="Ignore">
+            <ui:VisualElement class="meter" picking-mode="Ignore">
+                <ui:VisualElement name="health-fill" class="fill health-fill" picking-mode="Ignore" />
+                <ui:Label text="LIFE" class="meter-label" picking-mode="Ignore" />
+                <ui:Label name="health-value" class="meter-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="meter" picking-mode="Ignore">
+                <ui:VisualElement name="mana-fill" class="fill mana-fill" picking-mode="Ignore" />
+                <ui:Label text="MANA" class="meter-label" picking-mode="Ignore" />
+                <ui:Label name="mana-value" class="meter-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="controls" picking-mode="Ignore">
+            <ui:Label text="LMB  Move / Attack" picking-mode="Ignore" />
+            <ui:Label name="skill" class="skill" picking-mode="Ignore" />
+            <ui:Label text="Wheel  Zoom  ·  R  Restart  ·  Esc  Exit" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="defeated" class="defeated" picking-mode="Ignore">
+        <ui:VisualElement class="defeated-card" picking-mode="Ignore">
+            <ui:Label text="THE VEILMARKED HAS FALLEN" class="defeated-title" picking-mode="Ignore" />
+            <ui:Label text="Press R to return to Ravenwatch" class="defeated-help" picking-mode="Ignore" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

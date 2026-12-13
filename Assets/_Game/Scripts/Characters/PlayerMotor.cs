@@ -11,8 +11,6 @@ namespace DarkRealms
         private Vector3 spawn;
         private NavMeshPath path;
 
-        public float SpeedFraction => agent != null && settings != null
-            ? Mathf.Clamp01(agent.velocity.magnitude / settings.Speed) : 0f;
         public bool IsNavigating => agent != null && agent.isOnNavMesh &&
             (agent.pathPending || (agent.hasPath && agent.remainingDistance > agent.stoppingDistance));
 
@@ -59,6 +57,12 @@ namespace DarkRealms
         public void ResetToSpawn()
         {
             if (agent.Warp(spawn))
+                agent.ResetPath();
+        }
+
+        public void Stop()
+        {
+            if (agent.isOnNavMesh && (agent.hasPath || agent.pathPending))
                 agent.ResetPath();
         }
     }

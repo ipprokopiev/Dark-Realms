@@ -42,6 +42,61 @@
     border-top-width: 1px;
     border-top-color: #9e8557;
     color: #ead9b5;
-    padding: 6px 15px;
+    padding: 10px 12px 7px;
     font-size: 13px;
 }
+.resources, .controls { flex-direction: row; }
+.controls { align-items: center; justify-content: space-between; margin-top: 6px; }
+.controls Label { margin: 0 7px; }
+.skill { color: #a1e2f0; -unity-font-style: bold; }
+.skill.unavailable { color: #8c939a; }
+.meter {
+    position: relative;
+    height: 23px;
+    flex-grow: 1;
+    background-color: #24292c;
+    border-width: 1px;
+    border-color: #5a5143;
+    margin: 0 4px;
+    overflow: hidden;
+}
+.fill { position: absolute; left: 0; top: 0; bottom: 0; }
+.health-fill { background-color: #8d3c38; }
+.mana-fill { background-color: #386780; }
+.meter-label, .meter-value { position: absolute; top: 1px; -unity-font-style: bold; font-size: 11px; }
+.meter-label { left: 6px; }
+.meter-value { right: 6px; }
+.target {
+    display: none;
+    position: absolute;
+    top: 29px;
+    align-self: center;
+    width: 215px;
+    background-color: rgba(15, 20, 23, 0.94);
+    padding: 7px 10px;
+    align-items: stretch;
+    color: #ead9b5;
+}
+.target .eyebrow { -unity-text-align: middle-center; }
+.target-meter { margin: 4px 0 0; height: 20px; flex-grow: 0; }
+.defeated {
+    display: none;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: rgba(15, 11, 16, .69);
+    align-items: center;
+    justify-content: center;
+}
+.defeated-card {
+    background-color: #211b21;
+    border-top-width: 2px;
+    border-top-color: #aa6859;
+    padding: 23px 34px;
+    color: #edccad;
+    align-items: center;
+}
+.defeated-title { font-size: 26px; -unity-font-style: bold; }
+.defeated-help { font-size: 14px; margin-top: 9px; }

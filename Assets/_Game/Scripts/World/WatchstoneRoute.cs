@@ -16,6 +16,8 @@ namespace DarkRealms
             watchstone = target;
         }
 
+        public void ResetDiscovery() => Reached = false;
+
         private void Update()
         {
             if (!Reached && Distance <= discoveryRadius)

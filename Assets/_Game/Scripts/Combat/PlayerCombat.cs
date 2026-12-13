@@ -1,0 +1,155 @@
+using UnityEngine;
+
+namespace DarkRealms
+{
+    [RequireComponent(typeof(CombatVitals), typeof(PlayerMotor), typeof(LocomotionPose))]
+    public sealed class PlayerCombat : MonoBehaviour
+    {
+        [SerializeField] private CombatFeedback feedback;
+        [SerializeField] private CombatEncounter encounter;
+        [SerializeField] private LayerMask obstacles;
+        private PlayerMotor motor;
+        private LocomotionPose pose;
+        private RavenwatchEnemy target, strikeTarget;
+        private bool casting;
+        private Vector3 castPoint;
+        private float nextPath, hitAt, readyAt;
+        public CombatVitals Vitals { get; private set; }
+        public RavenwatchEnemy Target => target && target.Vitals.IsAlive ? target : null;
+        public bool CanMove => Vitals.IsAlive && !casting;
+        public bool SkillReady => Vitals.IsAlive && Time.time >= readyAt && Vitals.Mana >= Vitals.Profile.Skill.ManaCost;
+
+        public void Configure(CombatFeedback effects, CombatEncounter battle, LayerMask obstructionMask)
+        {
+            feedback = effects;
+            encounter = battle;
+            obstacles = obstructionMask;
+        }
+
+        private void Awake()
+        {
+            motor = GetComponent<PlayerMotor>();
+            pose = GetComponent<LocomotionPose>();
+            Vitals = GetComponent<CombatVitals>();
+            Vitals.Died += Die;
+        }
+
+        private void OnDestroy() => Vitals.Died -= Die;
+
+        private void Update()
+        {
+            if (!Vitals.IsAlive)
+                return;
+
+            if (casting)
+            {
+                if (Time.time >= hitAt)
+                {
+                    var skill = Vitals.Profile.Skill;
+                    feedback.Burst(castPoint, skill.Radius);
+                    encounter.HitArea(castPoint, skill, obstacles);
+                    casting = false;
+                }
+                return;
+            }
+
+            var primary = Vitals.Profile.Primary;
+            if (strikeTarget)
+            {
+                if (Time.time < hitAt)
+                    return;
+
+                feedback.Swing(transform.position, transform.forward, primary.Range, true);
+                if (CanReach(strikeTarget, primary.Range))
+                    strikeTarget.ReceiveHit(primary.Damage);
+                strikeTarget = null;
+            }
+
+            if (!Target)
+            {
+                if (target)
+                {
+                    motor.Stop();
+                    target = null;
+                }
+                return;
+            }
+
+            if (CanReach(target, primary.Range))
+            {
+                motor.Stop();
+                CombatTargeting.Face(transform, target.transform.position);
+                if (Time.time >= readyAt)
+                {
+                    strikeTarget = target;
+                    hitAt = Time.time + primary.Windup;
+                    readyAt = hitAt + primary.Recovery;
+                    pose.PlayAttack(primary.Windup + .19f);
+                }
+            }
+            else if (Time.time >= nextPath)
+            {
+                nextPath = Time.time + .16f;
+                motor.TryMove(target.transform.position, out _);
+            }
+        }
+
+        public bool SelectTarget(RavenwatchEnemy enemy)
+        {
+            if (!CanMove || !enemy || !enemy.Vitals.IsAlive)
+                return false;
+            target = enemy;
+            nextPath = 0f;
+            return true;
+        }
+
+        public bool TryCast(Vector3 point)
+        {
+            var skill = Vitals.Profile.Skill;
+            if (!SkillReady || !CombatTargeting.CanReach(transform.position, point, skill.Range, obstacles)
+                || !Vitals.TrySpendMana(skill.ManaCost))
+                return false;
+
+            CancelAttack();
+            motor.Stop();
+            CombatTargeting.Face(transform, point);
+            casting = true;
+            castPoint = point;
+            hitAt = Time.time + skill.Windup;
+            readyAt = hitAt + skill.Recovery;
+            pose.PlayAttack(skill.Windup + .2f, true);
+            feedback.Channel(point, skill.Radius, skill.Windup);
+            return true;
+        }
+
+        public void CancelAttack()
+        {
+            target = null;
+            strikeTarget = null;
+        }
+
+        public void Restart()
+        {
+            CancelAttack();
+            casting = false;
+            readyAt = 0f;
+            Vitals.Restore();
+            pose.SetFallen(false);
+            motor.ResetToSpawn();
+            encounter.ResetEnemies();
+            feedback.Clear();
+        }
+
+        private bool CanReach(RavenwatchEnemy enemy, float range) => enemy.Vitals.IsAlive &&
+            CombatTargeting.CanReach(transform.position, enemy.transform.position, range, obstacles);
+
+        private void Die()
+        {
+            CancelAttack();
+            casting = false;
+            motor.Stop();
+            pose.SetFallen(true);
+            feedback.Fall(transform.position);
+        }
+    }
+}
