@@ -6,6 +6,7 @@ namespace DarkRealms
     public sealed class PlayerCombat : MonoBehaviour
     {
         private const float ArcaneEchoRadius = 3.2f;
+        private const float InputBufferWindow = .28f;
         [SerializeField] private CombatFeedback feedback;
         [SerializeField] private CombatEncounter encounter;
         [SerializeField] private LayerMask obstacles;
@@ -22,6 +23,9 @@ namespace DarkRealms
         private bool finishingStrike;
         private Vector3 castPoint;
         private float nextPath, hitAt, readyAt;
+        private float abilityReadyAt, primaryAbilityReadyAt, bufferedUntil;
+        private ActiveSkill bufferedSkill;
+        private Vector3 bufferedPoint;
         private float nextStep;
         private float comboUntil;
         private int comboHits;
@@ -31,7 +35,8 @@ namespace DarkRealms
         public int ComboHits => Target && progression.Class == comboClass && Time.time <= comboUntil ? comboHits : 0;
         public RavenwatchEnemy Target => target && target.Vitals.IsAlive ? target : null;
         public bool CanMove => Vitals.IsAlive && !casting;
-        public bool SkillReady => CanMove && Time.time >= readyAt && Vitals.Mana >= Vitals.Profile.Skill.ManaCost;
+        private float AbilityReadyAt => Mathf.Max(abilityReadyAt, primaryAbilityReadyAt);
+        public bool SkillReady => CanMove && Time.time >= AbilityReadyAt && Vitals.Mana >= Vitals.Profile.Skill.ManaCost;
         public bool StepReady => CanMove && Time.time >= nextStep;
 
         public void Configure(CombatFeedback effects, CombatEncounter battle, LayerMask obstructionMask)
@@ -55,24 +60,22 @@ namespace DarkRealms
 
         private void Update()
         {
-            if (!Vitals.IsAlive)
+            if (!Vitals.IsAlive || Time.deltaTime == 0f)
                 return;
 
             if (casting)
             {
-                if (Time.time >= hitAt)
+                if (Time.time < hitAt)
+                    return;
+                if (charging == ActiveSkill.VeilBurst)
                 {
-                    if (charging == ActiveSkill.VeilBurst)
-                    {
-                        var skill = Vitals.Profile.Skill;
-                        feedback.Burst(castPoint, skill.Radius);
-                        encounter.HitArea(castPoint, skill.Radius, stats.SkillDamage, obstacles);
-                    }
-                    else
-                        ApplyClassSkill(ClassSkills.Get(charging));
-                    casting = false;
+                    var skill = Vitals.Profile.Skill;
+                    feedback.Burst(castPoint, skill.Radius);
+                    encounter.HitArea(castPoint, skill.Radius, stats.SkillDamage, obstacles);
                 }
-                return;
+                else
+                    ApplyClassSkill(ClassSkills.Get(charging));
+                casting = false;
             }
 
             var primary = Vitals.Profile.Primary;
@@ -84,6 +87,9 @@ namespace DarkRealms
                 ResolvePrimaryStrike();
                 strikeTarget = null;
             }
+
+            if (TryBufferedSkill())
+                return;
 
             if (!Target)
             {
@@ -99,7 +105,7 @@ namespace DarkRealms
             {
                 motor.Stop();
                 CombatTargeting.Face(transform, target.transform.position);
-                if (Time.time >= readyAt)
+                if (Time.time >= readyAt && bufferedSkill == ActiveSkill.Empty)
                 {
                     comboHits = ComboHits;
                     finishingStrike = comboHits == 2;
@@ -107,11 +113,15 @@ namespace DarkRealms
                     var hero = progression.Class;
                     bool caster = hero != HeroClass.Warrior;
                     float tempo = hero == HeroClass.Sorcerer ? .83f : hero == HeroClass.Necromancer ? .92f : 1f;
-                    float windup = primary.Windup * tempo;
+                    float windup = primary.Windup * tempo + (finishingStrike ? .055f : 0f);
                     hitAt = Time.time + windup;
+                    primaryAbilityReadyAt = hitAt + .055f;
                     readyAt = hitAt + primary.Recovery * stats.MeleeRecoveryFactor * tempo
                         + (finishingStrike ? (caster ? .06f : .12f) : 0f);
-                    pose.PlayAttack(windup + .19f, caster, reverse: comboHits == 1);
+                    if (finishingStrike)
+                        pose.PlayFinisher(hero, windup);
+                    else
+                        pose.PlayAttack(windup + .19f, caster, reverse: comboHits == 1);
                 }
             }
             else if (Time.time >= nextPath)
@@ -162,8 +172,9 @@ namespace DarkRealms
 
         public bool SelectTarget(RavenwatchEnemy enemy)
         {
-            if (!CanMove || !enemy || !enemy.Vitals.IsAlive)
+            if (!Vitals.IsAlive || !enemy || !enemy.Vitals.IsAlive)
                 return false;
+            ClearBufferedSkill();
             if (target != enemy)
                 comboHits = 0;
             target = enemy;
@@ -185,7 +196,8 @@ namespace DarkRealms
             charging = ActiveSkill.VeilBurst;
             castPoint = point;
             hitAt = Time.time + skill.Windup;
-            readyAt = hitAt + skill.Recovery;
+            abilityReadyAt = hitAt + skill.Recovery;
+            readyAt = hitAt + .12f;
             pose.PlayAttack(skill.Windup + .2f, true);
             feedback.Channel(point, skill.Radius, skill.Windup);
             return true;
@@ -198,7 +210,7 @@ namespace DarkRealms
             if (skill == ActiveSkill.VeilStep)
                 return StepReady;
             return CanMove && ClassSkills.IsClassSkill(skill) && ClassSkills.Available(skill, progression.Class, progression.Level) &&
-                Time.time >= readyAt && Time.time >= cooldowns[(int)skill] && Vitals.Mana >= ClassSkills.Get(skill).Mana;
+                Time.time >= AbilityReadyAt && Time.time >= cooldowns[(int)skill] && Vitals.Mana >= ClassSkills.Get(skill).Mana;
         }
 
         public float CooldownRemaining(ActiveSkill skill)
@@ -206,8 +218,47 @@ namespace DarkRealms
             if (skill == ActiveSkill.VeilStep)
                 return Mathf.Max(0f, nextStep - Time.time);
             if (skill == ActiveSkill.VeilBurst)
-                return Mathf.Max(0f, readyAt - Time.time);
-            return ClassSkills.IsClassSkill(skill) ? Mathf.Max(0f, Mathf.Max(readyAt, cooldowns[(int)skill]) - Time.time) : 0f;
+                return Mathf.Max(0f, AbilityReadyAt - Time.time);
+            return ClassSkills.IsClassSkill(skill) ? Mathf.Max(0f, Mathf.Max(AbilityReadyAt, cooldowns[(int)skill]) - Time.time) : 0f;
+        }
+
+        public bool RequestSkill(ActiveSkill skill, Vector3 point)
+        {
+            ClearBufferedSkill();
+            if (TryUse(skill, point))
+                return true;
+            if (!Vitals.IsAlive || (skill != ActiveSkill.VeilBurst && skill != ActiveSkill.VeilStep && !ClassSkills.IsClassSkill(skill)))
+                return false;
+            float wait = Mathf.Max(CooldownRemaining(skill), casting ? hitAt - Time.time : 0f);
+            if (wait <= 0f || wait > InputBufferWindow)
+                return false;
+            if (skill == ActiveSkill.VeilBurst && Vitals.Mana < Vitals.Profile.Skill.ManaCost)
+                return false;
+            if (ClassSkills.IsClassSkill(skill) && (!ClassSkills.Available(skill, progression.Class, progression.Level) ||
+                    Vitals.Mana < ClassSkills.Get(skill).Mana))
+                return false;
+            bufferedSkill = skill;
+            bufferedPoint = point;
+            bufferedUntil = Time.time + InputBufferWindow;
+            return true;
+        }
+
+        public void ClearBufferedSkill() => bufferedSkill = ActiveSkill.Empty;
+        public bool IsBuffered(ActiveSkill skill) => skill != ActiveSkill.Empty && skill == bufferedSkill;
+
+        private bool TryBufferedSkill()
+        {
+            if (bufferedSkill == ActiveSkill.Empty)
+                return false;
+            if (Time.time > bufferedUntil)
+            {
+                ClearBufferedSkill();
+                return false;
+            }
+            if (!TryUse(bufferedSkill, bufferedPoint))
+                return false;
+            ClearBufferedSkill();
+            return true;
         }
 
         public bool TryUse(ActiveSkill skill, Vector3 point)
@@ -226,10 +277,8 @@ namespace DarkRealms
                     return false;
                 Vitals.TrySpendMana(design.Mana);
                 Vitals.Protect(.28f);
-                feedback.Channel(before, .65f, .25f);
-                feedback.Channel(transform.position, design.Radius, .28f);
                 InterruptForAbility();
-                nextPath = Time.time + .2f;
+                FinishStep(before, design.Radius);
             }
             else
             {
@@ -245,7 +294,8 @@ namespace DarkRealms
                 charging = skill;
                 castPoint = point;
                 hitAt = Time.time + .21f;
-                readyAt = hitAt + .38f;
+                abilityReadyAt = hitAt + .38f;
+                readyAt = hitAt + .12f;
                 pose.PlayAttack(.4f, true);
                 feedback.Channel(point, design.Radius, .21f);
             }
@@ -274,6 +324,7 @@ namespace DarkRealms
 
         public void CancelAttack()
         {
+            ClearBufferedSkill();
             InterruptStrike();
             target = null;
             comboHits = 0;
@@ -292,6 +343,7 @@ namespace DarkRealms
             if (strikeTarget)
                 pose.CancelAttack();
             strikeTarget = null;
+            primaryAbilityReadyAt = 0f;
         }
 
         public bool TryStep(Vector3 toward)
@@ -302,19 +354,26 @@ namespace DarkRealms
             if (!motor.StepToward(toward, stepDistance))
                 return false;
             InterruptForAbility();
-            nextPath = Time.time + .2f;
-            feedback.Channel(before, .65f, .22f);
-            feedback.Channel(transform.position, .49f, .23f);
+            FinishStep(before, .49f);
             Vitals.Protect(stepProtection);
             nextStep = Time.time + stepCooldown;
             return true;
+        }
+
+        private void FinishStep(Vector3 before, float radius)
+        {
+            CombatTargeting.Face(transform, transform.position + (transform.position - before));
+            pose.PlayDodge(before);
+            feedback.StepTrail(before, transform.position, radius);
+            nextPath = Time.time + .18f;
+            readyAt = Time.time + .12f;
         }
 
         public void RecoverAtCheckpoint()
         {
             CancelAttack();
             casting = false;
-            readyAt = 0f;
+            readyAt = abilityReadyAt = 0f;
             nextStep = 0f;
             System.Array.Clear(cooldowns, 0, cooldowns.Length);
             Vitals.Restore();

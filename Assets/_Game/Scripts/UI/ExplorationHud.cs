@@ -152,14 +152,16 @@ namespace DarkRealms
                 if (label.text != text)
                     label.text = text;
                 var timer = skillTimers[i];
-                string countdown = cooldown > 0f ? $"{Mathf.Ceil(cooldown * 10f) * .1f:0.0}s" : "";
+                string countdown = combat.IsBuffered(skill) ? "Next" :
+                    cooldown > 0f ? $"{Mathf.Ceil(cooldown * 10f) * .1f:0.0}s" : "";
                 if (timer.text != countdown)
                     timer.text = countdown;
                 bool ready = combat.IsReady(skill);
                 label.parent.EnableInClassList("unavailable", !ready);
             }
             float dodgeCooldown = combat.CooldownRemaining(ActiveSkill.VeilStep);
-            dodge.text = dodgeCooldown > 0f ? $"SPACE  Dodge  {Mathf.Ceil(dodgeCooldown * 10f) * .1f:0.0}s" : "SPACE  Dodge";
+            dodge.text = combat.IsBuffered(ActiveSkill.VeilStep) ? "SPACE  Dodge  ·  Next" :
+                dodgeCooldown > 0f ? $"SPACE  Dodge  {Mathf.Ceil(dodgeCooldown * 10f) * .1f:0.0}s" : "SPACE  Dodge";
             dodge.EnableInClassList("unavailable", !combat.StepReady);
             int comboHits = combat.ComboHits;
             combo.text = comboHits switch

@@ -252,6 +252,49 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator BufferedDodgeFiresAfterTheQueuedCastLands()
+        {
+            yield return WarpToCourtyard();
+            var enemy = WestGuardian();
+            int health = enemy.Vitals.Health;
+            float mana = combat.Vitals.Mana;
+            var before = player.transform.position;
+
+            Assert.That(combat.TryCast(enemy.transform.position), Is.True);
+            Assert.That(combat.RequestSkill(ActiveSkill.VeilStep, before + Vector3.back * 2f), Is.True);
+            Assert.That(combat.IsBuffered(ActiveSkill.VeilStep), Is.True);
+            Assert.That(player.transform.position, Is.EqualTo(before));
+            yield return Until(() => Vector3.Distance(before, player.transform.position) > 1f);
+            Assert.That(enemy.Vitals.Health, Is.EqualTo(health - combat.Vitals.Profile.Skill.Damage));
+            Assert.That(combat.Vitals.Mana, Is.EqualTo(mana - combat.Vitals.Profile.Skill.ManaCost));
+            Assert.That(combat.CooldownRemaining(ActiveSkill.VeilStep), Is.GreaterThan(.5f));
+            Assert.That(combat.IsBuffered(ActiveSkill.VeilStep), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator BufferedSkillLetsTheWeaponHitAndCutsItsRecovery()
+        {
+            var enemy = Object.FindObjectsByType<RavenwatchEnemy>().Single(foe => foe.name == "Fallen Watchman");
+            var start = enemy.transform.position + Vector3.back * 1.35f;
+            Assert.That(NavMesh.SamplePosition(start, out var surface, .5f, NavMesh.AllAreas), Is.True);
+            Assert.That(player.GetComponent<NavMeshAgent>().Warp(surface.position), Is.True);
+            int health = enemy.Vitals.Health;
+            float mana = combat.Vitals.Mana;
+            Assert.That(combat.SelectTarget(enemy), Is.True);
+            yield return Until(() => combat.CooldownRemaining(ActiveSkill.VeilBurst) > 0f);
+            Assert.That(enemy.Vitals.Health, Is.EqualTo(health));
+            Assert.That(combat.RequestSkill(ActiveSkill.VeilBurst, enemy.transform.position), Is.True);
+            Assert.That(combat.IsBuffered(ActiveSkill.VeilBurst), Is.True);
+            Assert.That(combat.Vitals.Mana, Is.EqualTo(mana));
+            yield return Until(() => combat.Vitals.Mana < mana);
+            int strike = player.GetComponent<HeroStats>().MeleeDamage;
+            Assert.That(enemy.Vitals.Health, Is.EqualTo(health - strike));
+            yield return Until(() => enemy.Vitals.Health < health - strike);
+            Assert.That(enemy.Vitals.Health, Is.EqualTo(health - strike - combat.Vitals.Profile.Skill.Damage));
+            Assert.That(combat.IsBuffered(ActiveSkill.VeilBurst), Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator GuardiansPursueAndAttackAndRestartRestoresTheEncounter()
         {
             var enemy = WestGuardian();

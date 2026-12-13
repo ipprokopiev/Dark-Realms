@@ -111,7 +111,10 @@ namespace DarkRealms
         public void ToggleInventory()
         {
             if (!world.Talking)
+            {
+                combat.ClearBufferedSkill();
                 sheet.Toggle();
+            }
         }
 
         public void PickUpNearby()
@@ -254,7 +257,7 @@ namespace DarkRealms
                 return;
             if (ClassSkills.IsClassSkill(skill) && ClassSkills.Get(skill).Range == 0f)
             {
-                if (combat.TryUse(skill, player.transform.position))
+                if (combat.RequestSkill(skill, player.transform.position))
                     CancelPickup();
                 return;
             }
@@ -264,13 +267,13 @@ namespace DarkRealms
                 var target = EnemyAt(point);
                 if (target)
                 {
-                    if (combat.TryUse(skill, target.transform.position))
+                    if (combat.RequestSkill(skill, target.transform.position))
                         CancelPickup();
                     return;
                 }
             }
             if (Physics.Raycast(view.ScreenPointToRay(point), out var hit, view.farClipPlane, walkableSurfaces) &&
-                combat.TryUse(skill, hit.point))
+                combat.RequestSkill(skill, hit.point))
                 CancelPickup();
         }
 

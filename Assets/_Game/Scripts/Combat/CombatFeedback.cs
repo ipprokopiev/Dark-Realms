@@ -108,7 +108,35 @@ namespace DarkRealms
         {
             Draw(position + Vector3.up * .76f, radius, facing, CombatTargeting.MeleeArc,
                 hero ? steel : danger, finisher ? .29f : .19f, finisher ? .26f : .15f);
+            if (finisher)
+            {
+                var impactPoint = position + facing * radius * .78f;
+                Draw(position + Vector3.up * 1.12f, radius * .83f, facing, 94f, steel, .25f, .15f);
+                Draw(impactPoint + Vector3.up * .15f, radius * .38f, facing, 360f, impact, .36f, .16f);
+                for (int i = -2; i <= 2; i++)
+                {
+                    var ray = Quaternion.Euler(0f, i * 22f, 0f) * facing;
+                    var spark = BeginTrace(steel, .26f, .1f, 2);
+                    spark.SetPosition(0, impactPoint + Vector3.up * .15f);
+                    spark.SetPosition(1, impactPoint + ray * (.7f + .12f * Mathf.Abs(i)) + Vector3.up * .86f);
+                }
+                speaker.PlayOneShot(blow, .44f);
+            }
             speaker.PlayOneShot(blade, hero ? .35f : .19f);
+        }
+
+        public void StepTrail(Vector3 from, Vector3 to, float radius)
+        {
+            var side = Vector3.Cross(Vector3.up, (to - from).normalized) * .28f;
+            for (int i = -1; i <= 1; i++)
+            {
+                var trail = BeginTrace(veil, .22f, i == 0 ? .12f : .065f, 3);
+                var offset = side * i;
+                trail.SetPosition(0, from + offset + Vector3.up * .45f);
+                trail.SetPosition(1, Vector3.Lerp(from, to, .6f) + offset + Vector3.up * .28f);
+                trail.SetPosition(2, to + offset + Vector3.up * .38f);
+            }
+            Channel(to, radius, .19f);
         }
 
         public void Burst(Vector3 position, float radius)
@@ -122,11 +150,12 @@ namespace DarkRealms
         public void ArcaneEcho(Vector3 position, float radius)
         {
             Burst(position, radius);
+            Draw(position + Vector3.up * .21f, radius * .96f, Vector3.forward, 360f, steel, .32f, .18f);
             var center = position + Vector3.up * .32f;
             for (int i = 0; i < 6; i++)
             {
                 var direction = Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward;
-                var spark = BeginTrace(veil, .28f, .09f, 4);
+                var spark = BeginTrace(i % 2 == 0 ? steel : veil, .35f, .13f, 4);
                 var side = Vector3.Cross(Vector3.up, direction);
                 spark.SetPosition(0, center + direction * radius * .15f);
                 spark.SetPosition(1, center + direction * radius * .47f + side * .25f + Vector3.up * .22f);
@@ -139,12 +168,19 @@ namespace DarkRealms
         {
             var from = source + Vector3.up * 1.08f;
             var to = hero + Vector3.up * 1.08f;
-            var trail = BeginTrace(impact, .43f, .13f, 9);
-            for (int i = 0; i < trail.positionCount; i++)
+            var side = Vector3.Cross(Vector3.up, (to - from).normalized);
+            for (int ribbon = -1; ribbon <= 1; ribbon++)
             {
-                float t = i / (trail.positionCount - 1f);
-                trail.SetPosition(i, Vector3.Lerp(from, to, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * .75f));
+                var trail = BeginTrace(ribbon == 0 ? impact : veil, .48f, ribbon == 0 ? .19f : .09f, 13);
+                for (int i = 0; i < trail.positionCount; i++)
+                {
+                    float t = i / (trail.positionCount - 1f);
+                    float arc = Mathf.Sin(t * Mathf.PI);
+                    var curl = side * (ribbon * arc * .62f);
+                    trail.SetPosition(i, Vector3.Lerp(from, to, t) + curl + Vector3.up * (arc * .85f));
+                }
             }
+            Draw(source + Vector3.up * .15f, .72f, Vector3.forward, 360f, impact, .35f, .14f);
             Draw(hero + Vector3.up * .13f, .85f, Vector3.forward, 360f, impact, .5f, .10f);
             speaker.PlayOneShot(arcane, .28f);
             if (healing > 0)
