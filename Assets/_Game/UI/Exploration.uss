@@ -235,6 +235,11 @@
 .inventory-item:hover, .inventory-item.selected, .gear-slot:hover {
     background-color: #3e382c; border-color: #e2bb75;
 }
+.inventory-drag-source { opacity: .35; }
+.inventory-drag-ghost { position: absolute; opacity: .88; padding: 5px; }
+.inventory-placement { position: absolute; border-width: 2px; }
+.inventory-drop-valid { background-color: rgba(68, 109, 88, .75); border-color: #9bd4ac; }
+.inventory-drop-invalid { background-color: rgba(119, 62, 51, .75); border-color: #e58b77; }
 .item-inspection {
     flex-direction: row; align-items: center;
     min-height: 64px; margin: 7px 0 1px; padding: 3px 6px;

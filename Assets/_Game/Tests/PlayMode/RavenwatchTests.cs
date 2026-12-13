@@ -281,6 +281,68 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator MouseDragsItemsAcrossGridAndOntoMatchingEquipmentSlots()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var tables = Resources.FindObjectsOfTypeAll<LootTable>();
+            var swordTable = tables.Single(table => table.name == "Crypt Weapons");
+            var armorTable = tables.Single(table => table.name == "Crypt Armor");
+            var random = new System.Random(12);
+            var sword = swordTable.Generate(random);
+            var coat = armorTable.Generate(random);
+            Assert.That(inventory.Store(sword) && inventory.Store(coat), Is.True);
+
+            var (sheet, hud) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            yield return null;
+            var board = hud.Q("inventory-board");
+            var weaponSlot = hud.Q<Button>("weapon-slot");
+            var armorSlot = hud.Q<Button>("armor-slot");
+            var swordStart = Position(sword);
+            var coatStart = Position(coat);
+            float cellSize = board.worldBound.width / inventory.Grid.x;
+            var gridDestination = new Vector2Int(inventory.Grid.x - sword.Definition.Size.x, 1);
+            var insideCell = new Vector2(18f, 19f);
+
+            yield return DragMouse(board.panel, Grab(sword), At(coatStart) + insideCell);
+            Assert.That(Position(sword), Is.EqualTo(swordStart));
+            Assert.That(Position(coat), Is.EqualTo(coatStart));
+            yield return DragMouse(board.panel, Grab(sword), armorSlot.worldBound.center);
+            Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.Null);
+            Assert.That(Position(sword), Is.EqualTo(swordStart));
+
+            yield return DragMouse(board.panel, Grab(sword), At(gridDestination) + insideCell);
+            Assert.That(Position(sword), Is.EqualTo(gridDestination));
+            Assert.That(hud.Q("inventory-drag-ghost"), Is.Null);
+            yield return DragMouse(board.panel, Grab(sword), weaponSlot.worldBound.center);
+            Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(sword));
+
+            var replacement = swordTable.Generate(random);
+            Assert.That(inventory.Store(replacement), Is.True);
+            yield return null;
+            var replacementStart = Position(replacement);
+            yield return DragMouse(board.panel, Grab(replacement), weaponSlot.worldBound.center);
+            Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(replacement));
+            Assert.That(Position(sword), Is.EqualTo(replacementStart));
+
+            yield return DragMouse(board.panel, Grab(coat), armorSlot.worldBound.center);
+            Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.SameAs(coat));
+            var coatTarget = new Vector2Int(3, 0);
+            yield return DragMouse(board.panel, armorSlot.worldBound.center,
+                At(coatTarget) + (Vector2)coat.Definition.Size * (cellSize * .5f));
+            Assert.That(inventory.Equipped(EquipmentSlot.Armor), Is.Null);
+            Assert.That(Position(coat), Is.EqualTo(coatTarget));
+            Assert.That(inventory.Entries.Count, Is.EqualTo(2));
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.items.Any(entry => entry.id == coat.Definition.Id &&
+                entry.position == coatTarget && !entry.equipped) == true);
+
+            Vector2Int Position(ItemRoll item) => inventory.Entries.Single(entry => entry.Item == item).Position;
+            Vector2 At(Vector2Int cell) => board.worldBound.position + (Vector2)cell * cellSize;
+            Vector2 Grab(ItemRoll item) => At(Position(item)) + insideCell;
+        }
+
+        [UnityTest]
         public IEnumerator MouseAssignsSkillsAndKeysUseTheSavedLoadout()
         {
             var progression = player.GetComponent<HeroProgression>();
@@ -706,10 +768,7 @@ namespace DarkRealms.Tests
             Assert.That(button, Is.Not.Null);
             yield return null;
             yield return null;
-            Vector2 bottomRight = RuntimePanelUtils.ScreenToPanel(button.panel, new Vector2(Screen.width, Screen.height));
-            Vector2 panelPoint = button.worldBound.center;
-            var position = new Vector2(panelPoint.x * Screen.width / bottomRight.x,
-                Screen.height - panelPoint.y * Screen.height / bottomRight.y);
+            var position = PanelToScreen(button.panel, button.worldBound.center);
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
             yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(key));
@@ -717,6 +776,31 @@ namespace DarkRealms.Tests
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
             yield return null;
             yield return null;
+        }
+
+        private IEnumerator DragMouse(IPanel panel, Vector2 start, Vector2 end)
+        {
+            var press = PanelToScreen(panel, start);
+            var release = PanelToScreen(panel, end);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = press });
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = press }.WithButton(MouseButton.Left));
+            yield return null;
+            InputSystem.QueueStateEvent(mouse,
+                new MouseState { position = Vector2.Lerp(press, release, .55f) }.WithButton(MouseButton.Left));
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = release }.WithButton(MouseButton.Left));
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = release });
+            yield return null;
+            yield return null;
+        }
+
+        private static Vector2 PanelToScreen(IPanel panel, Vector2 point)
+        {
+            Vector2 bottomRight = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(Screen.width, Screen.height));
+            return new Vector2(point.x * Screen.width / bottomRight.x,
+                Screen.height - point.y * Screen.height / bottomRight.y);
         }
 
         private static IEnumerator Until(System.Func<bool> condition)

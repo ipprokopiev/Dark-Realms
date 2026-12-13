@@ -79,16 +79,59 @@ namespace DarkRealms
                 return false;
             int slot = (int)item.Definition.Slot;
             var previous = gear[slot];
+            if (!TryFindReplacementSpace(selected, previous, out var position))
+                return false;
             if (previous != null)
-            {
-                if (!FindSpace(previous.Definition.Size, selected, out var position))
-                    return false;
                 entries.Add(new Entry(previous, position));
-            }
             entries.Remove(selected);
             gear[slot] = item;
             Changed?.Invoke();
             return true;
+        }
+
+        public bool CanEquip(ItemRoll item, EquipmentSlot slot)
+        {
+            if (item == null || item.Definition.Slot != slot)
+                return false;
+            var selected = entries.Find(entry => entry.Item == item);
+            return selected != null && TryFindReplacementSpace(selected, gear[(int)slot], out _);
+        }
+
+        public bool CanPlace(ItemRoll item, Vector2Int position)
+        {
+            if (item == null)
+                return false;
+            var selected = entries.Find(entry => entry.Item == item);
+            return (selected != null || Equipped(item.Definition.Slot) == item) &&
+                Fits(new RectInt(position, item.Definition.Size), selected);
+        }
+
+        public bool Place(ItemRoll item, Vector2Int position)
+        {
+            if (!CanPlace(item, position))
+                return false;
+            int current = entries.FindIndex(entry => entry.Item == item);
+            var destination = new Entry(item, position);
+            if (current >= 0)
+            {
+                if (entries[current].Position == position)
+                    return true;
+                entries[current] = destination;
+            }
+            else
+            {
+                gear[(int)item.Definition.Slot] = null;
+                entries.Add(destination);
+            }
+            Changed?.Invoke();
+            return true;
+        }
+
+        private bool TryFindReplacementSpace(Entry selected, ItemRoll previous, out Vector2Int position)
+        {
+            position = selected.Position;
+            return previous == null || Fits(new RectInt(position, previous.Definition.Size), selected) ||
+                FindSpace(previous.Definition.Size, selected, out position);
         }
 
         public bool Remove(ItemRoll item)

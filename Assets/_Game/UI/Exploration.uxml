@@ -114,7 +114,7 @@
                         <ui:Button name="equip-item" text="Equip" class="sheet-button equip-item" />
                         <ui:Button name="drop-item" text="Drop" class="sheet-button equip-item" />
                     </ui:VisualElement>
-                    <ui:Label text="Right-click an item to equip it." class="equipment-hint" />
+                    <ui:Label text="Drag to move or equip. Right-click to quick equip." class="equipment-hint" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="skill-preparation">

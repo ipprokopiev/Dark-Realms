@@ -25,6 +25,7 @@ namespace DarkRealms
         private VisualElement skillChoiceRow;
         private ActiveSkill selectedSkill = ActiveSkill.VeilBurst;
         private ItemRoll selected;
+        private InventoryDrag inventoryDrag;
         private string actionNote;
         private float timeScaleBeforeOpen;
         public bool IsOpen { get; private set; }
@@ -65,6 +66,8 @@ namespace DarkRealms
             equipButton.clicked += EquipSelected;
             dropButton.clicked += DropSelected;
             close.clicked += Close;
+            inventoryDrag = new InventoryDrag(inventory, sheet, board, weapon, armor, Cell,
+                Select, SelectGear, ShowInventoryNote);
 
             skillChoiceRow = root.Q("skill-choices");
             for (int i = 0; i < classButtons.Length; i++)
@@ -103,6 +106,7 @@ namespace DarkRealms
         private void OnDisable()
         {
             Close();
+            inventoryDrag.Dispose();
             progression.Changed -= RefreshIfOpen;
             inventory.Changed -= RefreshIfOpen;
             weapon.clicked -= SelectWeapon;
@@ -139,6 +143,7 @@ namespace DarkRealms
         {
             if (!IsOpen)
                 return;
+            inventoryDrag.Cancel();
             IsOpen = false;
             Time.timeScale = timeScaleBeforeOpen;
             sheet.style.display = DisplayStyle.None;
@@ -183,6 +188,7 @@ namespace DarkRealms
 
         private void RefreshBoard()
         {
+            inventoryDrag.Cancel();
             board.Clear();
             Vector2Int size = inventory.Grid;
             int used = 0;
@@ -224,6 +230,12 @@ namespace DarkRealms
                 board.Add(button);
             }
             capacity.text = $"{used} / {size.x * size.y} cells";
+        }
+
+        private void ShowInventoryNote(string message)
+        {
+            actionNote = message;
+            RefreshSelection();
         }
 
         private static void Position(VisualElement element, Vector2Int origin, Vector2Int size, float inset)
