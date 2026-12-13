@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.RavenwatchQuest
   <Title>k__BackingField: A Light Below Ravenwatch
   <Opening>k__BackingField: The dead have taken our road. Clear the Watchstone and follow its light into the crypt. Bring back Ravenwatch's seal.
-  <Report>k__BackingField: You found the seal. Now we can close the inner gate before the rest of the dead reach the camp.
+  <Report>k__BackingField: The Castellan kept this seal to hide the royal passage. It opens the catacombs from here. Find Queen Elara, and learn what the Order left beneath her throne.
   <RewardExperience>k__BackingField: 80

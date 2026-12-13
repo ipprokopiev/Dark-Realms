@@ -14,6 +14,7 @@ namespace DarkRealms
         [SerializeField] private LayerMask obstacles;
         private NavMeshAgent agent;
         private LocomotionPose pose;
+        private BossCombat boss;
         private Vector3 home;
         private Quaternion homeRotation;
         private float nextPath, hitAt, nextStrike;
@@ -33,6 +34,7 @@ namespace DarkRealms
             Vitals = GetComponent<CombatVitals>();
             agent = GetComponent<NavMeshAgent>();
             pose = GetComponent<LocomotionPose>();
+            boss = GetComponent<BossCombat>();
             home = transform.position;
             homeRotation = transform.rotation;
             agent.speed = Vitals.Profile.MoveSpeed;
@@ -49,7 +51,7 @@ namespace DarkRealms
 
         private void Update()
         {
-            if (!Vitals.IsAlive || !agent.isOnNavMesh)
+            if (boss || !Vitals.IsAlive || !agent.isOnNavMesh)
                 return;
 
             var primary = Vitals.Profile.Primary;
@@ -126,6 +128,8 @@ namespace DarkRealms
             pose.SetFallen(false);
             state = State.Idle;
             nextPath = nextStrike = 0f;
+            if (boss)
+                boss.ResetCycle();
             agent.enabled = true;
         }
 

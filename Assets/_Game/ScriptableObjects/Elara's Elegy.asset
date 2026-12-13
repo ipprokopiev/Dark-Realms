@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Elara's Elegy
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: elara_elegy
+  <DisplayName>k__BackingField: Elara's Elegy
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 17
+    Health: 12
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 6cece78d39057a6489efcf21f7412e3e, type: 2}
+  <VisualScale>k__BackingField: {x: 1.7, y: 1.4, z: 1.16}

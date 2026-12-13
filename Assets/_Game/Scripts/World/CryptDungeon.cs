@@ -13,6 +13,7 @@ namespace DarkRealms
         [SerializeField] private RavenwatchEnemy[] guards;
         [SerializeField] private int groundLayer;
         public DungeonLayout Layout { get; private set; }
+        public BossCombat Castellan => guards[1].GetComponent<BossCombat>();
         public int Remaining
         {
             get
@@ -54,7 +55,8 @@ namespace DarkRealms
             seal.gameObject.SetActive(true);
             for (int i = 0; i < guards.Length; i++)
             {
-                guards[i].transform.position = At(Layout.Rooms[i + 2]) + new Vector3(.8f, .05f, .7f);
+                var room = i == 0 ? Layout.Rooms[2] : Layout.Vault;
+                guards[i].transform.position = At(room) + new Vector3(.8f, .05f, .15f);
                 guards[i].gameObject.SetActive(true);
             }
         }
@@ -66,13 +68,21 @@ namespace DarkRealms
             if (Layout == null)
                 return;
             foreach (var guard in guards)
-                guard.ResetEnemy();
+                if (guard.isActiveAndEnabled)
+                    guard.ResetEnemy();
+        }
+
+        public void MarkCleared()
+        {
+            foreach (var guard in guards)
+                guard.gameObject.SetActive(false);
+            seal.gameObject.SetActive(false);
         }
 
         private void BuildRoom(Vector2Int cell)
         {
             Vector3 center = DungeonLayout.Position(cell);
-            float side = DungeonLayout.RoomSide;
+            float side = Layout.SideOf(cell);
             float opening = DungeonLayout.CorridorWidth;
             Cube("Crypt foundation", center + Vector3.down * .17f, new Vector3(side, .36f, side), floor, groundLayer);
             for (int x = -2; x <= 2; x++)
@@ -97,8 +107,9 @@ namespace DarkRealms
                     Wall(edge + tangent * ((opening + flank) * .5f), tangent, flank);
                     if (direction.x > 0 || direction.y > 0)
                     {
-                        Vector3 corridor = center + normal * (DungeonLayout.Spacing * .5f);
-                        float length = DungeonLayout.Spacing - side + .28f;
+                        float neighborSide = Layout.SideOf(cell + direction);
+                        Vector3 corridor = center + normal * (DungeonLayout.Spacing * .5f + (side - neighborSide) * .25f);
+                        float length = DungeonLayout.Spacing - (side + neighborSide) * .5f + .28f;
                         Vector3 size = direction.x != 0 ? new Vector3(length, .36f, opening) : new Vector3(opening, .36f, length);
                         Cube("Passage", corridor + Vector3.down * .17f, size, floor, groundLayer);
                     }

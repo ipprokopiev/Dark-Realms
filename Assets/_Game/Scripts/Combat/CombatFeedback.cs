@@ -65,6 +65,31 @@ namespace DarkRealms
         public void Channel(Vector3 center, float radius, float duration) =>
             Draw(center + Vector3.up * .11f, radius, Vector3.forward, 360f, veil, duration, .065f);
 
+        public void BossMark(BossMove move, Vector3 origin, Vector3 forward, float duration, bool struck)
+        {
+            origin += Vector3.up * .16f;
+            var material = struck ? impact : danger;
+            float width = struck ? .22f : .11f;
+            if (move.Shape == BossShape.Lane)
+            {
+                var line = BeginTrace(material, duration, width, 5);
+                var side = Vector3.Cross(Vector3.up, forward) * move.Size;
+                var end = origin + forward * move.Reach;
+                line.SetPosition(0, origin - side);
+                line.SetPosition(1, end - side);
+                line.SetPosition(2, end + side);
+                line.SetPosition(3, origin + side);
+                line.SetPosition(4, origin - side);
+            }
+            else
+            {
+                Draw(origin, move.Size, Vector3.forward, 360f, material, duration, width);
+                Draw(origin, move.Size * .84f, Vector3.forward, 360f, material, duration, width * .62f);
+            }
+            if (struck)
+                speaker.PlayOneShot(arcane, .58f);
+        }
+
         public void Swing(Vector3 position, Vector3 facing, float radius, bool hero)
         {
             Draw(position + Vector3.up * .76f, radius * .75f, facing, 116f, hero ? steel : danger, .19f, .15f);
@@ -103,6 +128,16 @@ namespace DarkRealms
         {
             if (duration <= 0f)
                 return;
+            var path = BeginTrace(material, duration, width, arc >= 360f ? 37 : 15);
+            for (int i = 0; i < path.positionCount; i++)
+            {
+                float angle = arc * (i / (path.positionCount - 1f) - .5f);
+                path.SetPosition(i, center + Quaternion.AngleAxis(angle, Vector3.up) * direction * radius);
+            }
+        }
+
+        private LineRenderer BeginTrace(Material material, float duration, float width, int positions)
+        {
             var trace = traces.Find(entry => !entry.Line.enabled);
             if (trace == null)
             {
@@ -117,16 +152,12 @@ namespace DarkRealms
             var path = trace.Line;
             path.enabled = true;
             path.sharedMaterial = material;
-            path.positionCount = arc >= 360f ? 37 : 15;
+            path.positionCount = positions;
             path.widthMultiplier = width;
             trace.Duration = duration;
             trace.Ends = Time.time + duration;
             trace.Width = width;
-            for (int i = 0; i < path.positionCount; i++)
-            {
-                float angle = arc * (i / (path.positionCount - 1f) - .5f);
-                path.SetPosition(i, center + Quaternion.AngleAxis(angle, Vector3.up) * direction * radius);
-            }
+            return path;
         }
 
         private static AudioClip Tone(string label, float seconds, float startHz, float endHz, float grit)

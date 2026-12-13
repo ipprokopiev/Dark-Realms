@@ -11,11 +11,13 @@ namespace DarkRealms
         [SerializeField] private WorldJourney world;
         [SerializeField] private PlayerMotor player;
         [SerializeField] private ClickNavigation navigation;
-        private VisualElement map, heroDot, dialogue, journal;
-        private Label place, title, objective, speaker, message, hint;
-        private Button confirm, close;
+        private VisualElement map, heroDot, dialogue, journal, bossPanel, bossFill;
+        private Label place, title, objective, speaker, message, hint, bossName, bossPhase;
+        private Button confirm, preserve, close;
         private WorldArea lastArea = (WorldArea)(-1);
         private QuestStage lastStage = (QuestStage)(-1);
+        private bool lastReading;
+        private bool lastReward;
         private Rect bounds;
 
         public void Configure(WorldJourney journey, PlayerMotor actor, ClickNavigation input)
@@ -37,17 +39,26 @@ namespace DarkRealms
             speaker = root.Q<Label>("dialogue-speaker");
             message = root.Q<Label>("dialogue-message");
             hint = root.Q<Label>("world-hint");
+            bossPanel = root.Q("boss-panel");
+            bossFill = root.Q("boss-fill");
+            bossName = root.Q<Label>("boss-name");
+            bossPhase = root.Q<Label>("boss-phase");
             confirm = root.Q<Button>("dialogue-confirm");
+            preserve = root.Q<Button>("dialogue-preserve");
             close = root.Q<Button>("dialogue-close");
             confirm.clicked += world.ConfirmDialogue;
+            preserve.clicked += world.PreserveSouls;
             close.clicked += world.CloseDialogue;
             lastArea = (WorldArea)(-1);
             lastStage = (QuestStage)(-1);
+            lastReading = false;
+            lastReward = false;
         }
 
         private void OnDisable()
         {
             confirm.clicked -= world.ConfirmDialogue;
+            preserve.clicked -= world.PreserveSouls;
             close.clicked -= world.CloseDialogue;
         }
 
@@ -61,29 +72,26 @@ namespace DarkRealms
                 {
                     WorldArea.Camp => "RAVENWATCH CAMP",
                     WorldArea.Crypt => "WATCHSTONE CRYPT",
+                    WorldArea.Throne => "ROYAL CATACOMBS",
                     _ => "VALENOR ROAD"
                 };
                 journal.style.display = lastArea == WorldArea.Outskirts ? DisplayStyle.Flex : DisplayStyle.None;
             }
-            if (lastStage != world.Stage)
+            if (lastStage != world.Stage || lastReading != world.ReadingTestimony)
             {
+                if (lastStage != world.Stage && (lastArea == WorldArea.Crypt || lastArea == WorldArea.Throne))
+                    BuildMap();
                 lastStage = world.Stage;
+                lastReading = world.ReadingTestimony;
                 title.text = world.Quest.Title;
                 objective.text = world.Quest.Objective(lastStage);
-                speaker.text = "Kael Draven";
-                message.text = lastStage switch
-                {
-                    QuestStage.MeetKael => world.Quest.Opening,
-                    QuestStage.ReturnSeal => world.Quest.Report,
-                    QuestStage.Complete => "Ravenwatch owes you a watchfire and a night's rest.",
-                    _ => world.Quest.Objective(lastStage)
-                };
-                confirm.text = lastStage switch
-                {
-                    QuestStage.MeetKael => "Accept quest",
-                    QuestStage.ReturnSeal => "Hand over the seal",
-                    _ => "Continue"
-                };
+                RenderDialogue();
+            }
+            if (lastReward != world.RoyalRewardClaimed)
+            {
+                lastReward = world.RoyalRewardClaimed;
+                if (lastArea == WorldArea.Throne)
+                    BuildMap();
             }
 
             var marker = Project(player.transform.position.x, player.transform.position.z);
@@ -94,6 +102,39 @@ namespace DarkRealms
             if (hint.text != text)
                 hint.text = text;
             hint.style.display = string.IsNullOrEmpty(text) || world.Talking ? DisplayStyle.None : DisplayStyle.Flex;
+            var boss = world.ActiveBoss;
+            bool showBoss = boss && boss.Engaged && boss.Vitals.IsAlive;
+            bossPanel.style.display = showBoss ? DisplayStyle.Flex : DisplayStyle.None;
+            if (showBoss)
+            {
+                bossName.text = boss.Title;
+                bossPhase.text = boss.TelegraphName ?? boss.PhaseName;
+                bossFill.style.width = Length.Percent(100f * boss.Vitals.Health / boss.Vitals.MaxHealth);
+            }
+        }
+
+        private void RenderDialogue()
+        {
+            bool choice = lastReading && lastStage == QuestStage.ReadTestimony;
+            preserve.style.display = choice ? DisplayStyle.Flex : DisplayStyle.None;
+            speaker.text = lastStage == QuestStage.Finale ? "Act I  /  The Forgotten Lands" :
+                lastReading ? "Elara's Testimony" : "Kael Draven";
+            message.text = lastStage switch
+            {
+                QuestStage.MeetKael => world.Quest.Opening,
+                QuestStage.ReturnSeal => world.Quest.Report,
+                QuestStage.ConfrontQueen => world.Quest.Report,
+                QuestStage.ReadTestimony when lastReading => world.Quest.Testimony,
+                QuestStage.Finale => world.Quest.Epilogue(world.Decision),
+                _ => world.Quest.Objective(lastStage)
+            };
+            confirm.text = lastStage switch
+            {
+                QuestStage.MeetKael => "Accept quest",
+                QuestStage.ReturnSeal => "Hand over the seal",
+                QuestStage.ReadTestimony when choice => "Release the souls",
+                _ => "Continue"
+            };
         }
 
         private void BuildMap()
@@ -103,6 +144,7 @@ namespace DarkRealms
             {
                 WorldArea.Camp => new Rect(-95, -14, 26, 28),
                 WorldArea.Crypt => new Rect(71, -6, 42, 37),
+                WorldArea.Throne => new Rect(157, -15, 28, 30),
                 _ => new Rect(-22, -24, 44, 48)
             };
             var stone = new Color(.27f, .34f, .35f);
@@ -111,7 +153,8 @@ namespace DarkRealms
                 foreach (var room in world.Crypt.Layout.Rooms)
                 {
                     var center = world.Crypt.At(room);
-                    Rectangle(center.x, center.z, DungeonLayout.RoomSide, DungeonLayout.RoomSide, stone);
+                    float side = world.Crypt.Layout.SideOf(room);
+                    Rectangle(center.x, center.z, side, side, stone);
                     if (world.Crypt.Layout.Contains(room + Vector2Int.right))
                         Rectangle(center.x + 4f, center.z, 3f, 2.45f, stone);
                     if (world.Crypt.Layout.Contains(room + Vector2Int.up))
@@ -122,6 +165,12 @@ namespace DarkRealms
             {
                 Rectangle(-82f, 0, 23f, 24f, stone);
                 Rectangle(-82f, 0, 3f, 20f, new Color(.37f, .40f, .38f));
+            }
+            else if (lastArea == WorldArea.Throne)
+            {
+                Rectangle(171f, 0f, 23f, 27f, stone);
+                Rectangle(171f, 3f, 11f, 11f, new Color(.39f, .34f, .45f));
+                Rectangle(171f, 9.4f, 5.5f, 3.2f, new Color(.53f, .43f, .35f));
             }
             else
             {

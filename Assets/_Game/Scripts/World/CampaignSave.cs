@@ -9,6 +9,8 @@ namespace DarkRealms
     {
         public WorldArea area;
         public QuestStage quest;
+        public SoulDecision decision;
+        public bool royalRewardClaimed;
         public int seed;
         public int level, experience, attributePoints, skillPoints, veilBurstRank;
         public int[] attributes;

@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace DarkRealms
 {
-    public enum WorldArea { Camp, Outskirts, Crypt }
-    public enum SiteAction { Talk, Travel, ClaimSeal }
+    public enum WorldArea { Camp, Outskirts, Crypt, Throne }
+    public enum SiteAction { Talk, Travel, ClaimSeal, Testimony, ClaimRegalia }
 
     public sealed class WorldSite : MonoBehaviour
     {

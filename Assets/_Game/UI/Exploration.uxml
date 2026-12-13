@@ -24,6 +24,13 @@
             <ui:Label name="target-health-value" class="meter-value" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:VisualElement name="boss-panel" class="boss-panel" picking-mode="Ignore">
+        <ui:Label name="boss-name" class="boss-name" picking-mode="Ignore" />
+        <ui:VisualElement class="boss-track" picking-mode="Ignore">
+            <ui:VisualElement name="boss-fill" class="fill boss-fill" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="boss-phase" class="boss-phase" picking-mode="Ignore" />
+    </ui:VisualElement>
     <ui:VisualElement class="footer" picking-mode="Ignore">
         <ui:VisualElement class="meter xp-meter" picking-mode="Ignore">
             <ui:VisualElement name="xp-fill" class="fill xp-fill" picking-mode="Ignore" />
@@ -45,7 +52,7 @@
         <ui:VisualElement class="controls" picking-mode="Ignore">
             <ui:Label text="LMB  Move / Attack / Loot" picking-mode="Ignore" />
             <ui:Label name="skill" class="skill" picking-mode="Ignore" />
-            <ui:Label text="I  Character  ·  R  Restart  ·  Esc  Exit" picking-mode="Ignore" />
+            <ui:Label text="Space  Step  ·  I  Character  ·  R  Restart" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:Label name="loot-notice" class="loot-notice" picking-mode="Ignore" />
@@ -91,6 +98,7 @@
             <ui:Label name="dialogue-message" class="dialogue-message" />
             <ui:VisualElement class="inventory-actions">
                 <ui:Button name="dialogue-confirm" class="sheet-button" />
+                <ui:Button name="dialogue-preserve" text="Preserve the bond" class="sheet-button" />
                 <ui:Button name="dialogue-close" text="Leave" class="sheet-button" />
             </ui:VisualElement>
         </ui:VisualElement>

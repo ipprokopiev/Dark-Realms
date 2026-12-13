@@ -215,3 +215,19 @@
     color: #ead9b5;
 }
 .dialogue-message { white-space: normal; font-size: 15px; margin: 12px 0 15px; }
+.boss-panel {
+    display: none;
+    position: absolute;
+    align-self: center;
+    top: 86px;
+    width: 430px;
+    padding: 8px 14px 6px;
+    border-top-width: 1px;
+    border-top-color: #b89a6d;
+    background-color: rgba(15, 15, 24, .93);
+    color: #ead9b5;
+}
+.boss-name { font-size: 17px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.boss-track { height: 8px; background-color: #34303d; margin: 5px 0 3px; }
+.boss-fill { background-color: #a64e58; }
+.boss-phase { color: #d3b59b; font-size: 12px; -unity-text-align: middle-center; }

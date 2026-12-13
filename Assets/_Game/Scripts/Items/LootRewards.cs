@@ -112,8 +112,11 @@ namespace DarkRealms
         {
             int previous = progression.Level;
             progression.GrantExperience(reward.Experience);
-            var item = reward.Table.Generate(random);
-            Place(item, reward.Enemy.transform.position);
+            if (reward.Table)
+            {
+                var item = reward.Table.Generate(random);
+                Place(item, reward.Enemy.transform.position);
+            }
             ShowNotice(progression.Level > previous ? $"Level {progression.Level}  ·  Press I to spend points" :
                 $"+{reward.Experience} XP");
         }

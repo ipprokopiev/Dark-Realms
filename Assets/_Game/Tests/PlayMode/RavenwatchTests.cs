@@ -274,7 +274,7 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
-        public IEnumerator KaelQuestOpensConnectedCryptAndAcceptsReturnedSeal()
+        public IEnumerator ActOneRunsFromKaelThroughBothBossesToSavedFinale()
         {
             var world = Object.FindAnyObjectByType<WorldJourney>();
             var agent = player.GetComponent<NavMeshAgent>();
@@ -290,7 +290,7 @@ namespace DarkRealms.Tests
             Assert.That(world.Stage, Is.EqualTo(QuestStage.ClearWatchstone));
             Assert.That(Time.timeScale, Is.EqualTo(1f));
 
-            var road = world.MapSites.Single(site => site.Area == WorldArea.Camp && site.Action == SiteAction.Travel);
+            var road = world.MapSites.Single(site => site.Area == WorldArea.Camp && site.Destination == WorldArea.Outskirts);
             Assert.That(agent.Warp(road.transform.position + Vector3.back), Is.True);
             Assert.That(world.Interact(road), Is.True);
             var encounter = Object.FindAnyObjectByType<CombatEncounter>();
@@ -313,6 +313,11 @@ namespace DarkRealms.Tests
             Assert.That(agent.Warp(vault), Is.True);
             var seal = world.MapSites.Single(site => site.Action == SiteAction.ClaimSeal);
             Assert.That(world.Interact(seal), Is.False);
+            var castellan = world.ActiveBoss;
+            Assert.That(castellan.Title, Is.EqualTo("The Crypt Castellan"));
+            yield return Until(() => castellan.Engaged && castellan.TelegraphName != null);
+            castellan.GetComponent<RavenwatchEnemy>().ReceiveHit(100);
+            yield return Until(() => castellan.Phase == 2);
             foreach (var guard in Object.FindObjectsByType<RavenwatchEnemy>().Where(enemy => enemy.name.StartsWith("Crypt ")))
                 guard.ReceiveHit(guard.Vitals.Health);
             Assert.That(world.Interact(seal), Is.True);
@@ -325,7 +330,72 @@ namespace DarkRealms.Tests
             Assert.That(agent.Warp(kael.transform.position + Vector3.back), Is.True);
             Assert.That(world.Interact(kael), Is.True);
             Submit(hud.Q<Button>("dialogue-confirm"));
-            Assert.That(world.Stage, Is.EqualTo(QuestStage.Complete));
+            Assert.That(world.Stage, Is.EqualTo(QuestStage.ConfrontQueen));
+
+            var royalGate = world.MapSites.Single(site => site.Destination == WorldArea.Throne && site.Action == SiteAction.Travel);
+            Assert.That(agent.Warp(royalGate.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(royalGate), Is.True);
+            var queen = world.ActiveBoss;
+            Assert.That(queen.Title, Does.Contain("Queen Elara"));
+            yield return Until(() => queen.Engaged && queen.TelegraphName == "Soulbrand");
+            var firstStrike = queen.TelegraphMove;
+            var marked = queen.TelegraphOrigin;
+            var direction = queen.TelegraphDirection;
+            var start = player.transform.position;
+            int life = combat.Vitals.Health;
+            Assert.That(firstStrike.Contains(marked, direction, start), Is.True);
+            var screen = (Vector2)Camera.main.WorldToScreenPoint(start + Vector3.right * 5f);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            yield return Until(() => Vector3.Distance(start, player.transform.position) > 2.5f);
+            Assert.That(firstStrike.Contains(marked, direction, player.transform.position), Is.False);
+            yield return Until(() => queen.TelegraphName == null);
+            Assert.That(combat.Vitals.Health, Is.EqualTo(life));
+
+            // A second telegraph must actually damage a hero who remains in the marked space.
+            yield return Until(() => queen.TelegraphName != null);
+            yield return Until(() => combat.Vitals.Health < life);
+            Assert.That(agent.Warp(queen.transform.position + Vector3.back * 4f), Is.True);
+            int queenLife = queen.Vitals.Health;
+            Assert.That(combat.TryCast(queen.transform.position), Is.True);
+            yield return Until(() => queen.Vitals.Health < queenLife);
+            queen.GetComponent<RavenwatchEnemy>().ReceiveHit(200);
+            yield return Until(() => queen.Phase == 2);
+            queen.GetComponent<RavenwatchEnemy>().ReceiveHit(queen.Vitals.Health);
+            Assert.That(world.Stage, Is.EqualTo(QuestStage.ReadTestimony));
+            var record = world.MapSites.Single(site => site.Action == SiteAction.Testimony);
+            Assert.That(record.gameObject.activeSelf, Is.True);
+            Assert.That(agent.CalculatePath(record.transform.position, path) && path.status == NavMeshPathStatus.PathComplete, Is.True);
+            Assert.That(agent.Warp(record.transform.position), Is.True);
+            Assert.That(world.Interact(record), Is.True);
+            yield return null;
+            Assert.That(hud.Q<Label>("dialogue-message").text, Does.Contain("The Order broke"));
+            Submit(hud.Q<Button>("dialogue-preserve"));
+            Assert.That(world.Stage, Is.EqualTo(QuestStage.Finale));
+            Assert.That(world.Decision, Is.EqualTo(SoulDecision.Preserve));
+            world.CloseDialogue();
+            world.RestartArea();
+            Assert.That(queen.Vitals.IsAlive, Is.False);
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.decision == SoulDecision.Preserve);
+
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var restored = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(restored.Area, Is.EqualTo(WorldArea.Throne));
+            Assert.That(restored.Stage, Is.EqualTo(QuestStage.Finale));
+            Assert.That(restored.Decision, Is.EqualTo(SoulDecision.Preserve));
+            Assert.That(restored.ActiveBoss.gameObject.activeSelf, Is.False);
+            var chest = restored.MapSites.Single(site => site.Action == SiteAction.ClaimRegalia);
+            Assert.That(chest.gameObject.activeSelf, Is.True);
+            var restoredPlayer = Object.FindAnyObjectByType<PlayerMotor>();
+            Assert.That(restoredPlayer.GetComponent<NavMeshAgent>().Warp(chest.transform.position), Is.True);
+            Assert.That(restored.Interact(chest), Is.True);
+            Assert.That(restored.Interact(chest), Is.False);
+            Assert.That(restoredPlayer.GetComponent<HeroInventory>().Entries.Any(entry =>
+                entry.Item.Definition.Id == "elara_elegy"), Is.True);
+            yield return Until(() => store.Load()?.royalRewardClaimed == true);
         }
 
         [UnityTest]

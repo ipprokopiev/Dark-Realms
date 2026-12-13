@@ -220,13 +220,14 @@ namespace DarkRealms.Editor
             var gameplay = new GameObject("Exploration");
             var encounter = CreateCombat(player, gameplay.transform);
             var zones = CreateZones(player, encounter);
-            var loot = CreateLoot(player, encounter, zones.Guards, gameplay.transform, out var catalog);
+            var loot = CreateLoot(player, encounter, zones.Guards, zones.Queen, gameplay.transform, out var catalog,
+                out var royalReward);
             var route = gameplay.AddComponent<WatchstoneRoute>();
             route.Configure(player, target);
             var world = gameplay.AddComponent<WorldJourney>();
             world.Configure(player, virtualCamera, zones.Camp, zones.Road, zones.Crypt, zones.Return,
                 route, encounter, loot, zones.Dungeon, LoadOrCreate<RavenwatchQuest>(Settings + "/Ravenwatch Quest.asset"),
-                catalog, zones.Sites);
+                catalog, zones.Sites, zones.Throne, zones.Queen, zones.Testimony, zones.Chest, royalReward);
 
             var hud = new GameObject("Exploration HUD");
             var panel = LoadOrCreate<PanelSettings>(Settings + "/Exploration Panel.asset");
@@ -244,6 +245,8 @@ namespace DarkRealms.Editor
                 CombatObstacles | (1 << EnemyLayer), sheet, loot, 1 << LootLayer, world, 1 << SiteLayer);
             hud.AddComponent<ExplorationHud>().Configure(route, player.GetComponent<PlayerCombat>(), encounter, loot, navigation);
             hud.AddComponent<WorldHud>().Configure(world, player, navigation);
+            var score = new GameObject("Forgotten Lands Score").AddComponent<ActScore>();
+            score.Configure(world);
         }
 
         internal static void Ring(string name, Transform parent, Vector3 position, float radius, float width,

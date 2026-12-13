@@ -11,11 +11,14 @@ namespace DarkRealms
     {
         [SerializeField] private PlayerMotor player;
         [SerializeField] private CinemachineCamera cameraRig;
-        [SerializeField] private Transform campArrival, roadArrival, cryptArrival, cryptReturn;
+        [SerializeField] private Transform campArrival, roadArrival, cryptArrival, cryptReturn, throneArrival;
         [SerializeField] private WatchstoneRoute watchstone;
         [SerializeField] private CombatEncounter encounter;
         [SerializeField] private LootRewards loot;
         [SerializeField] private CryptDungeon crypt;
+        [SerializeField] private RavenwatchEnemy queen;
+        [SerializeField] private WorldSite testimony, chest;
+        [SerializeField] private LootTable royalReward;
         [SerializeField] private RavenwatchQuest quest;
         [SerializeField] private ItemDefinition[] items;
         [SerializeField] private WorldSite[] sites;
@@ -33,11 +36,21 @@ namespace DarkRealms
         public IReadOnlyList<WorldSite> MapSites => sites;
         public string Notice { get; private set; }
         public bool Talking { get; private set; }
+        public bool ReadingTestimony { get; private set; }
+        public SoulDecision Decision { get; private set; }
+        public bool RoyalRewardClaimed { get; private set; }
+        public BossCombat ActiveBoss => Area switch
+        {
+            WorldArea.Crypt => crypt.Castellan,
+            WorldArea.Throne => queen.GetComponent<BossCombat>(),
+            _ => null
+        };
 
         public void Configure(PlayerMotor actor, CinemachineCamera rig, Transform camp, Transform road,
             Transform cryptEntrance, Transform returnFromCrypt, WatchstoneRoute route, CombatEncounter battle,
             LootRewards rewards, CryptDungeon dungeon, RavenwatchQuest mission, ItemDefinition[] catalog,
-            WorldSite[] markers)
+            WorldSite[] markers, Transform throne, RavenwatchEnemy finalBoss, WorldSite finalRecord,
+            WorldSite royalChest, LootTable reward)
         {
             player = actor;
             cameraRig = rig;
@@ -52,6 +65,11 @@ namespace DarkRealms
             quest = mission;
             items = catalog;
             sites = markers;
+            throneArrival = throne;
+            queen = finalBoss;
+            testimony = finalRecord;
+            chest = royalChest;
+            royalReward = reward;
         }
 
         private void Start()
@@ -59,6 +77,7 @@ namespace DarkRealms
             inventory = player.GetComponent<HeroInventory>();
             progression = player.GetComponent<HeroProgression>();
             combat = player.GetComponent<PlayerCombat>();
+            queen.GetComponent<CombatVitals>().Died += QueenDefeated;
             string directory = Environment.GetEnvironmentVariable("DARK_REALMS_SAVE_DIR");
             store = new CampaignSaveStore(string.IsNullOrEmpty(directory) ? Application.persistentDataPath : directory);
             var save = store.Load();
@@ -70,7 +89,11 @@ namespace DarkRealms
                 progression.Restore(save);
                 inventory.Restore(save.items, items);
                 Stage = save.quest;
-                var area = save.area == WorldArea.Crypt && Stage < QuestStage.ExploreCrypt ? WorldArea.Camp : save.area;
+                Decision = Enum.IsDefined(typeof(SoulDecision), save.decision) ? save.decision : SoulDecision.None;
+                RoyalRewardClaimed = save.royalRewardClaimed;
+                if (Stage >= QuestStage.ReadTestimony)
+                    queen.gameObject.SetActive(false);
+                var area = IsUnlocked(save.area) ? save.area : WorldArea.Camp;
                 if (!Arrive(area, Arrival(area)))
                     Arrive(WorldArea.Camp, campArrival);
                 combat.Vitals.Restore();
@@ -87,6 +110,8 @@ namespace DarkRealms
                 progression.Changed -= MarkDirty;
             if (inventory)
                 inventory.Changed -= MarkDirty;
+            if (queen)
+                queen.GetComponent<CombatVitals>().Died -= QueenDefeated;
         }
 
         private void OnApplicationQuit()
@@ -118,12 +143,7 @@ namespace DarkRealms
             switch (site.Action)
             {
                 case SiteAction.Talk:
-                    if (!Talking)
-                    {
-                        previousTimeScale = Time.timeScale;
-                        Time.timeScale = 0f;
-                        Talking = true;
-                    }
+                    OpenDialogue(false);
                     return true;
                 case SiteAction.Travel:
                     return Travel(site.Destination);
@@ -136,8 +156,16 @@ namespace DarkRealms
                         return false;
                     }
                     Advance(QuestStage.ReturnSeal);
+                    crypt.MarkCleared();
                     Notify("Ravenwatch Seal recovered.");
                     return true;
+                case SiteAction.Testimony:
+                    if (Stage < QuestStage.ReadTestimony)
+                        return false;
+                    OpenDialogue(true);
+                    return true;
+                case SiteAction.ClaimRegalia:
+                    return ClaimRoyalReward();
                 default:
                     return false;
             }
@@ -145,9 +173,10 @@ namespace DarkRealms
 
         public bool Travel(WorldArea area)
         {
-            if (area == WorldArea.Crypt && Stage < QuestStage.ExploreCrypt)
+            if (!IsUnlocked(area))
             {
-                Notify("The crypt is sealed. Follow Kael's orders at the Watchstone.");
+                Notify(area == WorldArea.Throne ? "Bring Kael the Ravenwatch Seal first." :
+                    "The crypt is sealed. Follow Kael's orders at the Watchstone.");
                 return false;
             }
             var arrival = Area == WorldArea.Crypt && area == WorldArea.Outskirts ? cryptReturn : Arrival(area);
@@ -157,10 +186,26 @@ namespace DarkRealms
             return true;
         }
 
+        private bool IsUnlocked(WorldArea area) => area switch
+        {
+            WorldArea.Crypt => Stage >= QuestStage.ExploreCrypt,
+            WorldArea.Throne => Stage >= QuestStage.ConfrontQueen,
+            _ => true
+        };
+
         private bool Arrive(WorldArea area, Transform arrival)
         {
             if (area == WorldArea.Crypt)
+            {
                 crypt.Prepare(Seed);
+                if (Stage >= QuestStage.ReturnSeal)
+                    crypt.MarkCleared();
+            }
+            if (area == WorldArea.Throne)
+            {
+                testimony.gameObject.SetActive(Stage >= QuestStage.ReadTestimony);
+                chest.gameObject.SetActive(Stage >= QuestStage.ReadTestimony && !RoyalRewardClaimed);
+            }
             Vector3 previous = player.transform.position;
             if (!player.ChangeCheckpoint(arrival.position))
             {
@@ -177,13 +222,19 @@ namespace DarkRealms
         {
             if (!Talking)
                 return;
+            if (ReadingTestimony && Stage == QuestStage.ReadTestimony)
+            {
+                Resolve(SoulDecision.Release);
+                return;
+            }
             if (Stage == QuestStage.MeetKael)
                 Advance(QuestStage.ClearWatchstone);
             else if (Stage == QuestStage.ReturnSeal)
             {
-                Advance(QuestStage.Complete);
+                Advance(QuestStage.ConfrontQueen);
                 progression.GrantExperience(quest.RewardExperience);
-                Notify($"Quest complete  ·  +{quest.RewardExperience} XP");
+                combat.Vitals.Restore();
+                Notify($"Royal passage opened  ·  +{quest.RewardExperience} XP");
             }
             CloseDialogue();
         }
@@ -193,6 +244,7 @@ namespace DarkRealms
             if (!Talking)
                 return;
             Talking = false;
+            ReadingTestimony = false;
             Time.timeScale = previousTimeScale;
         }
 
@@ -206,15 +258,67 @@ namespace DarkRealms
             }
             else if (Area == WorldArea.Crypt)
                 crypt.ResetGuards();
+            else if (Area == WorldArea.Throne && Stage == QuestStage.ConfrontQueen)
+                queen.ResetEnemy();
             loot.Clear();
         }
 
         private Transform Arrival(WorldArea area) => area switch
         {
             WorldArea.Crypt => cryptArrival,
+            WorldArea.Throne => throneArrival,
             WorldArea.Outskirts => roadArrival,
             _ => campArrival
         };
+
+        public void PreserveSouls()
+        {
+            if (Talking && ReadingTestimony && Stage == QuestStage.ReadTestimony)
+                Resolve(SoulDecision.Preserve);
+        }
+
+        private void OpenDialogue(bool reading)
+        {
+            if (Talking)
+                return;
+            previousTimeScale = Time.timeScale;
+            Time.timeScale = 0f;
+            ReadingTestimony = reading;
+            Talking = true;
+        }
+
+        private void Resolve(SoulDecision decision)
+        {
+            Decision = decision;
+            Advance(QuestStage.Finale);
+            Notify("ACT I COMPLETE  ·  THE FORGOTTEN LANDS");
+        }
+
+        private void QueenDefeated()
+        {
+            if (Stage != QuestStage.ConfrontQueen)
+                return;
+            Advance(QuestStage.ReadTestimony);
+            testimony.gameObject.SetActive(true);
+            chest.gameObject.SetActive(!RoyalRewardClaimed);
+            Notify("Queen Elara has fallen. Read her testimony.");
+        }
+
+        private bool ClaimRoyalReward()
+        {
+            if (RoyalRewardClaimed || Stage < QuestStage.ReadTestimony)
+                return false;
+            var item = royalReward.Generate(new System.Random(Seed ^ 39183));
+            if (!inventory.Store(item))
+            {
+                Notify("Make room in your inventory for Elara's Elegy.");
+                return false;
+            }
+            RoyalRewardClaimed = true;
+            chest.gameObject.SetActive(false);
+            Notify($"Recovered {item.DisplayName}.");
+            return true;
+        }
 
         private void Advance(QuestStage stage)
         {
@@ -238,7 +342,11 @@ namespace DarkRealms
         {
             try
             {
-                var state = new CampaignSave { area = Area, quest = Stage, seed = Seed, items = inventory.Record() };
+                var state = new CampaignSave
+                {
+                    area = Area, quest = Stage, decision = Decision, seed = Seed, items = inventory.Record(),
+                    royalRewardClaimed = RoyalRewardClaimed
+                };
                 progression.Record(state);
                 store.Write(state);
                 dirty = false;

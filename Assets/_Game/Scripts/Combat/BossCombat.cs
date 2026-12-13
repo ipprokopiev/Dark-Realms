@@ -1,0 +1,138 @@
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace DarkRealms
+{
+    [RequireComponent(typeof(RavenwatchEnemy))]
+    public sealed class BossCombat : MonoBehaviour
+    {
+        [SerializeField] private BossDefinition definition;
+        [SerializeField] private CombatVitals hero;
+        [SerializeField] private CombatFeedback feedback;
+        [SerializeField] private LayerMask obstacles;
+        [SerializeField] private bool pursues;
+        private NavMeshAgent agent;
+        private LocomotionPose pose;
+        private Vector3 origin, direction, home;
+        private float due, ready, repathAt;
+        private int next;
+        private bool windingUp;
+        private BossMove pending;
+        public CombatVitals Vitals { get; private set; }
+        public string Title => definition.Title;
+        public string PhaseName => definition.PhaseName(Phase);
+        public int Phase { get; private set; } = 1;
+        public bool Engaged { get; private set; }
+        public string TelegraphName => windingUp ? pending.Name : null;
+        public Vector3 TelegraphOrigin => origin;
+        public Vector3 TelegraphDirection => direction;
+        public BossMove TelegraphMove => pending;
+
+        public void Configure(BossDefinition design, CombatVitals target, CombatFeedback effects, LayerMask walls, bool mobile)
+        {
+            definition = design;
+            hero = target;
+            feedback = effects;
+            obstacles = walls;
+            pursues = mobile;
+        }
+
+        private void Awake()
+        {
+            Vitals = GetComponent<CombatVitals>();
+            agent = GetComponent<NavMeshAgent>();
+            pose = GetComponent<LocomotionPose>();
+            home = transform.position;
+        }
+
+        private void Update()
+        {
+            Vector3 target = hero.transform.position;
+            if (!Vitals.IsAlive || !hero.IsAlive || !agent.isOnNavMesh ||
+                !CombatTargeting.InRange(home, target, Vitals.Profile.LeashRange))
+            {
+                if (Engaged)
+                {
+                    windingUp = false;
+                    Engaged = false;
+                    if (agent.isOnNavMesh)
+                        agent.SetDestination(home);
+                }
+                return;
+            }
+
+            if (!Engaged)
+            {
+                if (!CombatTargeting.CanReach(transform.position, target, Vitals.Profile.DetectionRange, obstacles))
+                    return;
+                Engaged = true;
+                ready = Time.time + 1.05f;
+            }
+
+            if (windingUp)
+            {
+                if (Time.time >= due)
+                    Strike(target);
+                return;
+            }
+            if (Phase == 1 && Vitals.Health <= Vitals.MaxHealth * definition.Threshold)
+            {
+                Phase = 2;
+                next = 0;
+                ready = Time.time + .75f;
+                feedback.Burst(transform.position, 2.3f);
+            }
+            if (Time.time < ready)
+                return;
+
+            var moves = definition.Moves(Phase);
+            for (int attempt = 0; attempt < moves.Length; attempt++)
+            {
+                int index = (next + attempt) % moves.Length;
+                var attack = moves[index];
+                if (!CombatTargeting.CanReach(transform.position, target, attack.Reach, obstacles))
+                    continue;
+                next = (index + 1) % moves.Length;
+                Warn(attack, target);
+                return;
+            }
+            if (pursues && Time.time >= repathAt)
+            {
+                repathAt = Time.time + .2f;
+                agent.SetDestination(target);
+            }
+        }
+
+        public void ResetCycle()
+        {
+            Engaged = windingUp = false;
+            Phase = 1;
+            next = 0;
+            ready = repathAt = 0f;
+        }
+
+        private void Warn(BossMove attack, Vector3 target)
+        {
+            agent.ResetPath();
+            CombatTargeting.Face(transform, target);
+            pending = attack;
+            origin = attack.Shape == BossShape.AtTarget ? target : transform.position;
+            direction = transform.forward;
+            windingUp = true;
+            due = Time.time + attack.Windup;
+            pose.PlayAttack(attack.Windup + .23f, attack.Shape == BossShape.AtTarget);
+            feedback.BossMark(attack, origin, direction, attack.Windup, false);
+        }
+
+        private void Strike(Vector3 target)
+        {
+            feedback.BossMark(pending, origin, direction, .3f, true);
+            if (pending.Contains(origin, direction, target) &&
+                CombatTargeting.CanReach(transform.position, target, pending.Reach + pending.Size, obstacles) &&
+                hero.TakeDamage(pending.Damage))
+                feedback.Hit(target);
+            windingUp = false;
+            ready = Time.time + pending.Recovery;
+        }
+    }
+}

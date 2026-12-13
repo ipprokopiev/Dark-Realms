@@ -18,7 +18,7 @@ namespace DarkRealms
         [SerializeField] private LayerMask targetSurfaces;
         [SerializeField] private LayerMask lootSurfaces;
         [SerializeField] private LayerMask siteSurfaces;
-        private InputAction move, skill, zoom, reset, exit, inventory;
+        private InputAction move, skill, zoom, reset, exit, inventory, step;
         private GroundLoot pickup;
         private WorldSite visit;
         public GroundLoot HoveredLoot { get; private set; }
@@ -52,6 +52,7 @@ namespace DarkRealms
             reset = new InputAction(binding: "<Keyboard>/r", type: InputActionType.Button);
             exit = new InputAction(binding: "<Keyboard>/escape", type: InputActionType.Button);
             inventory = new InputAction(binding: "<Keyboard>/i", type: InputActionType.Button);
+            step = new InputAction(binding: "<Keyboard>/space", type: InputActionType.Button);
             zoomTarget = followCamera.Lens.OrthographicSize;
             move.performed += OnClick;
             skill.performed += OnSkill;
@@ -66,6 +67,7 @@ namespace DarkRealms
             reset.Enable();
             exit.Enable();
             inventory.Enable();
+            step.Enable();
         }
 
         private void OnDisable()
@@ -76,6 +78,7 @@ namespace DarkRealms
             reset.Disable();
             exit.Disable();
             inventory.Disable();
+            step.Disable();
         }
 
         private void OnDestroy()
@@ -86,6 +89,7 @@ namespace DarkRealms
             reset.Dispose();
             exit.Dispose();
             inventory.Dispose();
+            step.Dispose();
         }
 
         private void Update()
@@ -113,6 +117,10 @@ namespace DarkRealms
                 world.RestartArea();
                 CancelPickup();
             }
+            if (step.WasPressedThisFrame() && Mouse.current != null &&
+                Physics.Raycast(view.ScreenPointToRay(Mouse.current.position.ReadValue()), out var point, view.farClipPlane, walkableSurfaces) &&
+                combat.TryStep(point.point))
+                CancelPickup();
 
             HoveredLoot = Mouse.current != null ? GroundLootAt(Mouse.current.position.ReadValue()) : null;
             HoveredSite = Mouse.current != null ? SiteAt(Mouse.current.position.ReadValue()) : null;

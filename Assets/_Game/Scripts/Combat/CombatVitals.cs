@@ -14,6 +14,7 @@ namespace DarkRealms
         public int MaxMana => profile.Mana + bonusMana;
         public event Action Died;
         private float recoverManaAt;
+        private float invulnerableUntil;
         private int bonusHealth, bonusMana, armor;
 
         public void Configure(CombatProfile source) => profile = source;
@@ -37,7 +38,7 @@ namespace DarkRealms
 
         public bool TakeDamage(int amount)
         {
-            if (!IsAlive || amount <= 0)
+            if (!IsAlive || amount <= 0 || Time.time < invulnerableUntil)
                 return false;
 
             Health = Mathf.Max(0, Health - (amount - Mathf.Min(armor, amount / 2)));
@@ -51,7 +52,10 @@ namespace DarkRealms
             Health = MaxHealth;
             Mana = MaxMana;
             recoverManaAt = 0f;
+            invulnerableUntil = 0f;
         }
+
+        public void Protect(float seconds) => invulnerableUntil = Time.time + seconds;
 
         public void SetBonuses(int health, int mana, int damageReduction)
         {

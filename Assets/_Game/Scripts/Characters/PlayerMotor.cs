@@ -69,6 +69,27 @@ namespace DarkRealms
             return true;
         }
 
+        public bool StepToward(Vector3 point, float distance)
+        {
+            if (!agent.isOnNavMesh)
+                return false;
+            Vector3 direction = point - transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < .04f)
+                return false;
+
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            Vector3 tip = agent.nextPosition + direction.normalized * Mathf.Min(distance, direction.magnitude);
+            if (NavMesh.Raycast(agent.nextPosition, tip, out var obstruction, filter))
+                tip = obstruction.position - direction.normalized * .18f;
+            if (!CombatTargeting.InRange(transform.position, tip, .25f) && agent.Warp(tip))
+            {
+                agent.ResetPath();
+                return true;
+            }
+            return false;
+        }
+
         public void Stop()
         {
             if (agent.isOnNavMesh && (agent.hasPath || agent.pathPending))

@@ -5,7 +5,8 @@ namespace DarkRealms.Editor
     public static partial class RavenwatchSceneBuilder
     {
         private static (Transform Camp, Transform Road, Transform Crypt, Transform Return,
-            WorldSite[] Sites, CryptDungeon Dungeon, RavenwatchEnemy[] Guards) CreateZones(PlayerMotor player,
+            WorldSite[] Sites, CryptDungeon Dungeon, RavenwatchEnemy[] Guards,
+            Transform Throne, RavenwatchEnemy Queen, WorldSite Testimony, WorldSite Chest) CreateZones(PlayerMotor player,
             CombatEncounter encounter)
         {
             var camp = new GameObject("Ravenwatch Camp").transform;
@@ -60,6 +61,8 @@ namespace DarkRealms.Editor
                 new Vector3(.52f, .53f, .37f), masonry);
             var roadGate = CreateSite("Valenor Road", camp, new Vector3(0, .03f, 8.65f), WorldArea.Camp,
                 SiteAction.Travel, WorldArea.Outskirts, teal);
+            var royalGate = CreateSite("Royal Catacombs", camp, new Vector3(7.7f, .03f, -2.15f), WorldArea.Camp,
+                SiteAction.Travel, WorldArea.Throne, MaterialAt("Royal Violet", "#bda2ff", "#bda2ff"));
 
             var lanes = new GameObject("Ravenwatch passages").transform;
             var road = Group("Road arrival", lanes, new Vector3(0, .05f, -11.9f));
@@ -81,21 +84,25 @@ namespace DarkRealms.Editor
             var feedback = encounter.GetComponentInChildren<CombatFeedback>();
             var hero = player.GetComponent<CombatVitals>();
             var grave = UnityEditor.AssetDatabase.LoadAssetAtPath<CombatProfile>(Settings + "/Restless Dead.asset");
-            var knight = UnityEditor.AssetDatabase.LoadAssetAtPath<CombatProfile>(Settings + "/Fallen Watchman.asset");
+            var knight = CreateProfile("Castellan Combat", 190, 0, 0, 0, 6.6f, 10.1f, 2.45f,
+                CreateAttack("Gatekeeper's Cut", 21, 2.4f, 0, 0, .7f, .85f));
             var guards = new[]
             {
                 CreateEnemy("Crypt Sentry", cryptSites, Vector3.zero, grave, hero, feedback, false),
                 CreateEnemy("Crypt Castellan", cryptSites, Vector3.zero, knight, hero, feedback, true)
             };
+            ConfigureCastellan(guards[1], hero, feedback);
             foreach (var guard in guards)
                 guard.gameObject.SetActive(false);
-            encounter.SetAdditional(guards);
+            var throne = CreateThrone(hero, feedback);
+            encounter.SetAdditional(new[] { guards[0], guards[1], throne.Queen });
 
             var dungeon = crypt.gameObject.AddComponent<CryptDungeon>();
             dungeon.Configure(MaterialAt("Crypt Foundation", "#262a35"), MaterialAt("Crypt Flagstone", "#464b55"),
                 MaterialAt("Crypt Masonry", "#333742"), MaterialAt("Crypt Coping", "#5a5964"), seal, guards, GroundLayer);
             return (landing, road, cryptArrival, roadReturn,
-                new[] { captain, roadGate, campGate, cryptGate, cryptExit, seal }, dungeon, guards);
+                new[] { captain, roadGate, campGate, cryptGate, cryptExit, seal, royalGate, throne.Exit, throne.Record, throne.Chest },
+                dungeon, guards, throne.Arrival, throne.Queen, throne.Record, throne.Chest);
         }
 
         private static WorldSite CreateSite(string title, Transform parent, Vector3 position, WorldArea area,

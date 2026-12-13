@@ -8,6 +8,7 @@ namespace DarkRealms
         [SerializeField] private CombatFeedback feedback;
         [SerializeField] private CombatEncounter encounter;
         [SerializeField] private LayerMask obstacles;
+        [SerializeField, Min(.1f)] private float stepDistance = 3.4f, stepCooldown = 1.05f, stepProtection = .24f;
         private PlayerMotor motor;
         private LocomotionPose pose;
         private HeroStats stats;
@@ -15,6 +16,7 @@ namespace DarkRealms
         private bool casting;
         private Vector3 castPoint;
         private float nextPath, hitAt, readyAt;
+        private float nextStep;
         public CombatVitals Vitals { get; private set; }
         public RavenwatchEnemy Target => target && target.Vitals.IsAlive ? target : null;
         public bool CanMove => Vitals.IsAlive && !casting;
@@ -130,11 +132,27 @@ namespace DarkRealms
             strikeTarget = null;
         }
 
+        public bool TryStep(Vector3 toward)
+        {
+            if (!CanMove || Time.time < nextStep)
+                return false;
+            Vector3 before = transform.position;
+            if (!motor.StepToward(toward, stepDistance))
+                return false;
+            CancelAttack();
+            feedback.Channel(before, .65f, .22f);
+            feedback.Channel(transform.position, .49f, .23f);
+            Vitals.Protect(stepProtection);
+            nextStep = Time.time + stepCooldown;
+            return true;
+        }
+
         public void RecoverAtCheckpoint()
         {
             CancelAttack();
             casting = false;
             readyAt = 0f;
+            nextStep = 0f;
             Vitals.Restore();
             pose.SetFallen(false);
             motor.ResetToSpawn();

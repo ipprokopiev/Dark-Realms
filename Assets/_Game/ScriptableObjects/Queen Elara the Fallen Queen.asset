@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bf55837d5835ed468d5a52de4ffc06a, type: 3}
+  m_Name: Queen Elara the Fallen Queen
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.BossDefinition
+  title: Queen Elara, the Fallen Queen
+  firstPhase: The Binding
+  finalPhase: The Severing
+  threshold: 0.52
+  opening:
+  - Name: Soulbrand
+    Shape: 1
+    Reach: 13.2
+    Size: 2.05
+    Windup: 1.03
+    Recovery: 0.93
+    Damage: 23
+  - Name: Royal Rebuke
+    Shape: 0
+    Reach: 3.9
+    Size: 3.9
+    Windup: 0.99
+    Recovery: 0.95
+    Damage: 26
+  - Name: Covenant Spear
+    Shape: 2
+    Reach: 12.5
+    Size: 1.15
+    Windup: 1.06
+    Recovery: 0.9
+    Damage: 27
+  desperate:
+  - Name: Severing Brand
+    Shape: 1
+    Reach: 13.7
+    Size: 2.65
+    Windup: 0.86
+    Recovery: 0.86
+    Damage: 29
+  - Name: Choir of the Bound
+    Shape: 0
+    Reach: 4.85
+    Size: 4.85
+    Windup: 1.03
+    Recovery: 0.88
+    Damage: 33
+  - Name: Splintered Covenant
+    Shape: 2
+    Reach: 13.25
+    Size: 1.62
+    Windup: 0.93
+    Recovery: 0.88
+    Damage: 32

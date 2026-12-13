@@ -35,6 +35,7 @@ namespace DarkRealms
         }
 
         public bool Contains(Vector2Int cell) => rooms.Contains(cell);
+        public float SideOf(Vector2Int cell) => cell == Vault ? 7.25f : RoomSide;
 
         public static Vector3 Position(Vector2Int cell) => new(cell.x * Spacing, 0, cell.y * Spacing);
     }
