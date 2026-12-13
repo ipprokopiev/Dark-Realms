@@ -32,27 +32,31 @@
         <ui:Label name="boss-phase" class="boss-phase" picking-mode="Ignore" />
     </ui:VisualElement>
     <ui:VisualElement class="footer" picking-mode="Ignore">
-        <ui:VisualElement class="meter xp-meter" picking-mode="Ignore">
-            <ui:VisualElement name="xp-fill" class="fill xp-fill" picking-mode="Ignore" />
-            <ui:Label name="level" text="LEVEL 1  ·  XP" class="meter-label" picking-mode="Ignore" />
-            <ui:Label name="xp-value" class="meter-value" picking-mode="Ignore" />
-        </ui:VisualElement>
-        <ui:VisualElement class="resources" picking-mode="Ignore">
-            <ui:VisualElement class="meter" picking-mode="Ignore">
-                <ui:VisualElement name="health-fill" class="fill health-fill" picking-mode="Ignore" />
-                <ui:Label text="LIFE" class="meter-label" picking-mode="Ignore" />
-                <ui:Label name="health-value" class="meter-value" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement class="meter" picking-mode="Ignore">
-                <ui:VisualElement name="mana-fill" class="fill mana-fill" picking-mode="Ignore" />
-                <ui:Label text="MANA" class="meter-label" picking-mode="Ignore" />
-                <ui:Label name="mana-value" class="meter-value" picking-mode="Ignore" />
+        <ui:VisualElement class="vital-seal life-seal" picking-mode="Ignore">
+            <ui:VisualElement class="vital-well" picking-mode="Ignore">
+                <ui:VisualElement name="health-fill" class="vital-fill health-fill" picking-mode="Ignore" />
+                <ui:Label text="LIFE" class="vital-label" picking-mode="Ignore" />
+                <ui:Label name="health-value" class="vital-value" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="active-bar" class="active-bar" picking-mode="Ignore" />
-        <ui:VisualElement class="controls" picking-mode="Ignore">
-            <ui:Label text="LMB  Move / Attack / Loot" picking-mode="Ignore" />
-            <ui:Label text="Space  Step  ·  I  Character  ·  R  Restart" picking-mode="Ignore" />
+        <ui:VisualElement class="action-tray" picking-mode="Ignore">
+            <ui:VisualElement class="meter xp-meter" picking-mode="Ignore">
+                <ui:VisualElement name="xp-fill" class="fill xp-fill" picking-mode="Ignore" />
+                <ui:Label name="level" text="LEVEL 1  ·  XP" class="meter-label" picking-mode="Ignore" />
+                <ui:Label name="xp-value" class="meter-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="active-bar" class="active-bar" picking-mode="Ignore" />
+            <ui:VisualElement class="controls" picking-mode="Ignore">
+                <ui:Label text="LMB  Move / Attack / Loot" picking-mode="Ignore" />
+                <ui:Label text="Space  Step  ·  I  Character  ·  R  Restart" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="vital-seal mana-seal" picking-mode="Ignore">
+            <ui:VisualElement class="vital-well" picking-mode="Ignore">
+                <ui:VisualElement name="mana-fill" class="vital-fill mana-fill" picking-mode="Ignore" />
+                <ui:Label text="MANA" class="vital-label" picking-mode="Ignore" />
+                <ui:Label name="mana-value" class="vital-value" picking-mode="Ignore" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:Label name="loot-notice" class="loot-notice" picking-mode="Ignore" />
@@ -67,31 +71,50 @@
     <ui:VisualElement name="character-sheet" class="sheet-overlay">
         <ui:VisualElement class="character-card">
             <ui:VisualElement class="sheet-header">
-                <ui:Label name="character-heading" class="sheet-title" />
+                <ui:VisualElement class="sheet-heading">
+                    <ui:Label text="RAVENWATCH ARMORY" class="armory-kicker" />
+                    <ui:Label name="character-heading" class="sheet-title" />
+                </ui:VisualElement>
                 <ui:Button name="close-sheet" text="Close  [I]" class="sheet-button close-sheet" />
             </ui:VisualElement>
             <ui:Label text="Class · Change in Ravenwatch Camp" class="equipment-hint" />
             <ui:VisualElement name="class-choices" class="skill-choices" />
             <ui:VisualElement class="sheet-columns">
                 <ui:VisualElement class="sheet-stats">
+                    <ui:Label text="EQUIPMENT" class="armory-section" />
+                    <ui:VisualElement class="gear-row">
+                        <ui:Button name="weapon-slot" class="sheet-button gear-slot">
+                            <ui:Label text="WEAPON" class="gear-caption" picking-mode="Ignore" />
+                            <ui:Image name="weapon-portrait" class="gear-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
+                            <ui:Label name="gear-name" class="gear-name" picking-mode="Ignore" />
+                        </ui:Button>
+                        <ui:Button name="armor-slot" class="sheet-button gear-slot">
+                            <ui:Label text="ARMOR" class="gear-caption" picking-mode="Ignore" />
+                            <ui:Image name="armor-portrait" class="gear-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
+                            <ui:Label name="gear-name" class="gear-name" picking-mode="Ignore" />
+                        </ui:Button>
+                    </ui:VisualElement>
                     <ui:Label name="character-summary" class="sheet-summary" />
                     <ui:Label name="attribute-points" class="sheet-label" />
                     <ui:VisualElement name="attributes" class="attribute-grid" />
                     <ui:Label name="skill-points" class="sheet-label" />
                     <ui:Button name="train-veil" class="sheet-button" />
-                    <ui:Label text="Equipped" class="sheet-label" />
-                    <ui:Button name="weapon-slot" class="sheet-button gear-slot" />
-                    <ui:Button name="armor-slot" class="sheet-button gear-slot" />
                 </ui:VisualElement>
                 <ui:VisualElement class="sheet-inventory">
-                    <ui:Label text="Inventory" class="sheet-label inventory-title" />
-                    <ui:Label text="Select a slot or use right-click to equip." class="equipment-hint" />
+                    <ui:VisualElement class="inventory-header">
+                        <ui:Label text="INVENTORY" class="armory-section" />
+                        <ui:Label name="inventory-capacity" class="inventory-capacity" />
+                    </ui:VisualElement>
                     <ui:VisualElement name="inventory-board" class="inventory-board" />
-                    <ui:Label name="item-detail" class="item-detail" />
+                    <ui:VisualElement class="item-inspection">
+                        <ui:Image name="detail-portrait" class="detail-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
+                        <ui:Label name="item-detail" class="item-detail" />
+                    </ui:VisualElement>
                     <ui:VisualElement class="inventory-actions">
                         <ui:Button name="equip-item" text="Equip" class="sheet-button equip-item" />
                         <ui:Button name="drop-item" text="Drop" class="sheet-button equip-item" />
                     </ui:VisualElement>
+                    <ui:Label text="Right-click an item to equip it." class="equipment-hint" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="skill-preparation">

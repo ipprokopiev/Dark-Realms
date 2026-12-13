@@ -7,7 +7,7 @@ namespace DarkRealms
     [RequireComponent(typeof(UIDocument))]
     public sealed class CharacterSheet : MonoBehaviour
     {
-        private const int Cell = 53;
+        private const int Cell = 67;
         [SerializeField] private HeroProgression progression;
         [SerializeField] private HeroInventory inventory;
         [SerializeField] private HeroStats stats;
@@ -15,7 +15,8 @@ namespace DarkRealms
         [SerializeField] private LootRewards loot;
         [SerializeField] private WorldJourney world;
         private VisualElement sheet, board;
-        private Label heading, summary, attributePoints, skillPoints, detail;
+        private Label heading, summary, attributePoints, skillPoints, detail, capacity;
+        private Image detailPortrait, weaponPortrait, armorPortrait;
         private Button train, equipButton, dropButton, weapon, armor, close;
         private readonly Button[] attributeButtons = new Button[4];
         private readonly Button[] slotButtons = new Button[ActiveSkills.SlotCount];
@@ -48,8 +49,12 @@ namespace DarkRealms
             attributePoints = root.Q<Label>("attribute-points");
             skillPoints = root.Q<Label>("skill-points");
             detail = root.Q<Label>("item-detail");
+            capacity = root.Q<Label>("inventory-capacity");
+            detailPortrait = root.Q<Image>("detail-portrait");
             weapon = root.Q<Button>("weapon-slot");
             armor = root.Q<Button>("armor-slot");
+            weaponPortrait = weapon.Q<Image>("weapon-portrait");
+            armorPortrait = armor.Q<Image>("armor-portrait");
             train = root.Q<Button>("train-veil");
             equipButton = root.Q<Button>("equip-item");
             dropButton = root.Q<Button>("drop-item");
@@ -180,6 +185,7 @@ namespace DarkRealms
         {
             board.Clear();
             Vector2Int size = inventory.Grid;
+            int used = 0;
             board.style.width = size.x * Cell;
             board.style.height = size.y * Cell;
             for (int y = 0; y < size.y; y++)
@@ -193,10 +199,15 @@ namespace DarkRealms
             foreach (var entry in inventory.Entries)
             {
                 var item = entry.Item;
+                used += item.Definition.Size.x * item.Definition.Size.y;
                 var button = new Button(() => Select(item))
                 {
-                    text = item.DisplayName, tooltip = item.DisplayName, userData = item
+                    tooltip = item.DisplayName, userData = item
                 };
+                var icon = new Image { name = "item-portrait", scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+                icon.AddToClassList("inventory-portrait");
+                ItemPortraits.Show(icon, item.Definition, item.Definition.Slot);
+                button.Add(icon);
                 button.RegisterCallback<PointerUpEvent>(evt =>
                 {
                     if (evt.button != 1)
@@ -208,10 +219,11 @@ namespace DarkRealms
                 button.name = $"item-{entry.Position.x}-{entry.Position.y}";
                 button.AddToClassList("inventory-item");
                 button.EnableInClassList("selected", item == selected);
-                button.style.color = RarityColor(item.Rarity);
+                ApplyRarity(button, item.Rarity);
                 Position(button, entry.Position, item.Definition.Size, 2f);
                 board.Add(button);
             }
+            capacity.text = $"{used} / {size.x * size.y} cells";
         }
 
         private static void Position(VisualElement element, Vector2Int origin, Vector2Int size, float inset)
@@ -225,8 +237,12 @@ namespace DarkRealms
         private void ShowGear(Button button, EquipmentSlot slot, string fallback)
         {
             var item = inventory.Equipped(slot);
-            button.text = $"{slot}  ·  {item?.DisplayName ?? fallback}";
-            button.style.color = RarityColor(item?.Rarity ?? ItemRarity.Common);
+            var label = button.Q<Label>("gear-name");
+            label.text = item?.DisplayName ?? fallback;
+            label.style.color = RarityColor(item?.Rarity ?? ItemRarity.Common);
+            button.tooltip = label.text;
+            ItemPortraits.Show(slot == EquipmentSlot.Weapon ? weaponPortrait : armorPortrait, item?.Definition, slot);
+            ApplyRarity(button, item?.Rarity ?? ItemRarity.Common);
         }
 
         private void RefreshSelection()
@@ -234,12 +250,16 @@ namespace DarkRealms
             if (selected == null)
             {
                 detail.text = "Select an item to inspect it.";
+                detailPortrait.sprite = null;
+                detailPortrait.style.display = DisplayStyle.None;
                 equipButton.SetEnabled(false);
                 dropButton.SetEnabled(false);
                 return;
             }
 
             var item = selected;
+            ItemPortraits.Show(detailPortrait, item.Definition, item.Definition.Slot);
+            detailPortrait.style.display = DisplayStyle.Flex;
             var equipped = inventory.Equipped(item.Definition.Slot);
             bool wearing = equipped == item;
             var bonus = item.Bonuses;
@@ -357,6 +377,12 @@ namespace DarkRealms
         }
 
         private static string Delta(int number) => number > 0 ? $"+{number}" : number.ToString();
+
+        private static void ApplyRarity(VisualElement tile, ItemRarity rarity)
+        {
+            tile.EnableInClassList("rarity-magic", rarity == ItemRarity.Magic);
+            tile.EnableInClassList("rarity-rare", rarity == ItemRarity.Rare);
+        }
 
         public static Color RarityColor(ItemRarity rarity) => rarity switch
         {

@@ -233,12 +233,16 @@ namespace DarkRealms.Tests
             var blade = player.GetComponentsInChildren<MeshRenderer>().Single(mesh => mesh.name == "Blade");
             var initialMaterial = blade.sharedMaterial;
             int initialDamage = stats.MeleeDamage;
+            Assert.That(hud.Q<Button>("item-0-0").Q<Image>("item-portrait").sprite, Is.Not.Null);
+            Assert.That(hud.Q<Label>("inventory-capacity").text, Does.EndWith("/ 24 cells"));
             yield return ClickButton(hud.Q<Button>("item-0-0"));
             Assert.That(hud.Q<Label>("item-detail").text, Does.Contain(item.DisplayName));
+            Assert.That(hud.Q<Image>("detail-portrait").sprite, Is.Not.Null);
             yield return ClickButton(hud.Q<Button>("weapon-slot"));
             Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(item));
             Assert.That(inventory.Entries, Is.Empty);
             Assert.That(blade.sharedMaterial, Is.SameAs(item.Definition.Material));
+            Assert.That(hud.Q<Image>("weapon-portrait").sprite, Is.SameAs(hud.Q<Image>("detail-portrait").sprite));
             Assert.That(stats.MeleeDamage, Is.EqualTo(initialDamage + item.Bonuses.Damage));
 
             yield return ClickButton(hud.Q<Button>("equip-item"));
@@ -251,6 +255,29 @@ namespace DarkRealms.Tests
             yield return ClickButton(hud.Q<Button>("drop-item"));
             Assert.That(inventory.Entries, Is.Empty);
             Assert.That(Object.FindAnyObjectByType<GroundLoot>().Item, Is.SameAs(item));
+        }
+
+        [UnityTest]
+        public IEnumerator EveryItemDefinitionResolvesToAnInventoryPortrait()
+        {
+            var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()
+                .Where(item => !string.IsNullOrEmpty(item.Id))
+                .GroupBy(item => item.Id).Select(group => group.First()).ToArray();
+            Assert.That(items, Has.Length.EqualTo(100));
+            var image = new Image();
+            foreach (var item in items)
+            {
+                ItemPortraits.Show(image, item, item.Slot);
+                Assert.That(image.sprite, Is.Not.Null, item.Id);
+            }
+
+            var variants = items.Where(item => item.Id.StartsWith("expedition_0_")).Select(item =>
+            {
+                ItemPortraits.Show(image, item, item.Slot);
+                return image.tintColor;
+            }).Distinct();
+            Assert.That(variants.Count(), Is.EqualTo(5));
+            yield return null;
         }
 
         [UnityTest]

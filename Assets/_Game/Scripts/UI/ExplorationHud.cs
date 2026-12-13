@@ -50,8 +50,8 @@ namespace DarkRealms
             foePanel = root.Q("target");
             foeName = root.Q<Label>("target-name");
             defeated = root.Q("defeated");
-            health = new Meter(root, "health");
-            mana = new Meter(root, "mana");
+            health = new Meter(root, "health", vertical: true);
+            mana = new Meter(root, "mana", vertical: true);
             foeHealth = new Meter(root, "target-health");
             experience = new Meter(root, "xp");
             progression = combat.GetComponent<HeroProgression>();
@@ -126,19 +126,25 @@ namespace DarkRealms
         {
             private readonly VisualElement fill;
             private readonly Label value;
+            private readonly bool vertical;
             private int previous = -1, previousMax = -1;
 
-            public Meter(VisualElement root, string name)
+            public Meter(VisualElement root, string name, bool vertical = false)
             {
                 fill = root.Q(name + "-fill");
                 value = root.Q<Label>(name + "-value");
+                this.vertical = vertical;
             }
 
             public void Refresh(int amount, int max)
             {
                 if (previous == amount && previousMax == max)
                     return;
-                fill.style.width = Length.Percent(max > 0 ? 100f * amount / max : 0f);
+                var fraction = Length.Percent(max > 0 ? 100f * amount / max : 0f);
+                if (vertical)
+                    fill.style.height = fraction;
+                else
+                    fill.style.width = fraction;
                 value.text = $"{amount} / {max}";
                 previous = amount;
                 previousMax = max;
