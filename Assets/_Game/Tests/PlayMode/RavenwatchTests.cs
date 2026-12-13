@@ -753,6 +753,41 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator SortInventoryPacksItemsAndSavesTheirNewPositions()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var tables = Resources.FindObjectsOfTypeAll<LootTable>();
+            var weapons = tables.Single(table => table.name == "Crypt Weapons");
+            var armor = tables.Single(table => table.name == "Crypt Armor");
+            var random = new System.Random(12);
+            var equipped = weapons.Generate(random);
+            var sword = weapons.Generate(random);
+            var coat = armor.Generate(random);
+            Assert.That(inventory.Store(equipped) && inventory.Equip(equipped), Is.True);
+            Assert.That(inventory.Store(sword) && inventory.Store(coat), Is.True);
+            Assert.That(inventory.Place(sword, inventory.Grid - sword.Definition.Size), Is.True);
+            Assert.That(inventory.Place(coat, new Vector2Int(9, 2)), Is.True);
+            Assert.That(inventory.StorePotion(PotionKind.Life), Is.True);
+
+            var (sheet, hud) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            var sort = hud.Q<Button>("sort-inventory");
+            yield return ClickButton(sort);
+            Assert.That(inventory.Entries.Single(entry => entry.Item == coat).Position, Is.EqualTo(Vector2Int.zero));
+            Assert.That(inventory.Entries.Single(entry => entry.Item == sword).Position,
+                Is.EqualTo(new Vector2Int(coat.Definition.Size.x, 0)));
+            Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(equipped));
+            Assert.That(inventory.PotionCount(PotionKind.Life), Is.EqualTo(1));
+            Assert.That(hud.Q<Label>("item-detail").text, Is.EqualTo("Inventory sorted."));
+
+            yield return ClickButton(sort);
+            Assert.That(hud.Q<Label>("item-detail").text, Is.EqualTo("No items moved."));
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.items.Any(entry => entry.id == coat.Definition.Id &&
+                entry.position == Vector2Int.zero && !entry.equipped) == true);
+        }
+
+        [UnityTest]
         public IEnumerator MouseAssignsSkillsAndKeysUseTheSavedLoadout()
         {
             var progression = player.GetComponent<HeroProgression>();

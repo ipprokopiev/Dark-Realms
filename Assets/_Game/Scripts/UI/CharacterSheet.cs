@@ -20,7 +20,7 @@ namespace DarkRealms
         private Label heading, summary, attributePoints, skillPoints, detail, itemStats, itemComparison, capacity;
         private Label hoverName, hoverStats, hoverComparison;
         private Image detailPortrait, weaponPortrait, armorPortrait;
-        private Button train, equipButton, dropButton, weapon, armor, close;
+        private Button train, equipButton, dropButton, sortButton, weapon, armor, close;
         private readonly Button[] attributeButtons = new Button[4];
         private readonly Button[] slotButtons = new Button[ActiveSkills.SlotCount];
         private readonly Dictionary<ActiveSkill, Button> skillChoices = new();
@@ -68,12 +68,14 @@ namespace DarkRealms
             train = root.Q<Button>("train-veil");
             equipButton = root.Q<Button>("equip-item");
             dropButton = root.Q<Button>("drop-item");
+            sortButton = root.Q<Button>("sort-inventory");
             close = root.Q<Button>("close-sheet");
             weapon.clicked += SelectWeapon;
             armor.clicked += SelectArmor;
             train.clicked += Train;
             equipButton.clicked += EquipSelected;
             dropButton.clicked += DropSelected;
+            sortButton.clicked += SortInventory;
             close.clicked += Close;
             inventoryDrag = new InventoryDrag(inventory, sheet, board, weapon, armor, Cell,
                 Select, SelectGear, ShowInventoryNote);
@@ -123,6 +125,7 @@ namespace DarkRealms
             train.clicked -= Train;
             equipButton.clicked -= EquipSelected;
             dropButton.clicked -= DropSelected;
+            sortButton.clicked -= SortInventory;
             close.clicked -= Close;
             foreach (var button in attributeButtons)
                 button.RemoveFromHierarchy();
@@ -293,7 +296,11 @@ namespace DarkRealms
                 board.Add(button);
             }
             capacity.text = $"{used} / {size.x * size.y} cells";
+            sortButton.SetEnabled(inventory.Entries.Count > 0);
         }
+
+        private void SortInventory() =>
+            ShowInventoryNote(inventory.Sort() ? "Inventory sorted." : "No items moved.");
 
         private void ShowInventoryNote(string message)
         {
@@ -336,7 +343,7 @@ namespace DarkRealms
             var item = selected;
             if (item == null)
             {
-                detail.text = "Hover over an item to see its stats.";
+                detail.text = actionNote ?? "Hover over an item to see its stats.";
                 detail.style.color = RarityColor(ItemRarity.Common);
                 itemStats.style.display = itemComparison.style.display = DisplayStyle.None;
                 detailPortrait.sprite = null;

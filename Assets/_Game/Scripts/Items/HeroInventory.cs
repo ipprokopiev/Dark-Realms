@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace DarkRealms
@@ -102,6 +103,47 @@ namespace DarkRealms
 
         public bool CanStore(ItemRoll item) => TryFindStorage(item, out _);
 
+        public bool Sort()
+        {
+            var ordered = entries
+                .OrderByDescending(entry => entry.Item.Definition.Size.x * entry.Item.Definition.Size.y)
+                .ThenBy(entry => entry.Item.Definition.Slot)
+                .ThenByDescending(entry => entry.Item.Rarity)
+                .ThenBy(entry => entry.Item.Definition.Id, StringComparer.Ordinal)
+                .ThenBy(entry => entry.Position.y)
+                .ThenBy(entry => entry.Position.x);
+            var packed = new List<Entry>(entries.Count);
+            foreach (var entry in ordered)
+            {
+                if (!FindSpace(entry.Item.Definition.Size, null, out var cell, packed))
+                {
+                    // A dense bag can fit in its current layout even if size-first packing fails.
+                    packed = CompactExisting();
+                    break;
+                }
+                packed.Add(cell == entry.Position ? entry : new Entry(entry.Item, cell));
+            }
+
+            if (packed.All(entries.Contains))
+                return false;
+            entries.Clear();
+            entries.AddRange(packed);
+            Changed?.Invoke();
+            return true;
+        }
+
+        private List<Entry> CompactExisting()
+        {
+            var packed = entries.OrderBy(entry => entry.Position.y).ThenBy(entry => entry.Position.x).ToList();
+            for (int i = 0; i < packed.Count; i++)
+            {
+                var entry = packed[i];
+                if (FindSpace(entry.Item.Definition.Size, entry, out var cell, packed) && cell != entry.Position)
+                    packed[i] = new Entry(entry.Item, cell);
+            }
+            return packed;
+        }
+
         private bool TryFindStorage(ItemRoll item, out Vector2Int position)
         {
             position = default;
@@ -193,7 +235,7 @@ namespace DarkRealms
             return true;
         }
 
-        private bool FindSpace(Vector2Int size, Entry ignore, out Vector2Int position)
+        private bool FindSpace(Vector2Int size, Entry ignore, out Vector2Int position, List<Entry> occupied = null)
         {
             position = default;
             if (size.x <= 0 || size.y <= 0)
@@ -202,7 +244,7 @@ namespace DarkRealms
             for (int x = 0; x <= grid.x - size.x; x++)
             {
                 var area = new RectInt(new Vector2Int(x, y), size);
-                if (!Fits(area, ignore))
+                if (!Fits(area, ignore, occupied))
                     continue;
                 position = area.position;
                 return true;
@@ -210,10 +252,10 @@ namespace DarkRealms
             return false;
         }
 
-        private bool Fits(RectInt area, Entry ignore) =>
+        private bool Fits(RectInt area, Entry ignore, List<Entry> occupied = null) =>
             area.width > 0 && area.height > 0 && area.xMin >= 0 && area.yMin >= 0 &&
             area.xMax <= grid.x && area.yMax <= grid.y &&
-            !entries.Exists(entry => entry != ignore &&
+            !(occupied ?? entries).Exists(entry => entry != ignore &&
                 area.Overlaps(new RectInt(entry.Position, entry.Item.Definition.Size)));
     }
 }

@@ -135,6 +135,7 @@
                     <ui:VisualElement class="inventory-actions">
                         <ui:Button name="equip-item" text="Equip" class="sheet-button equip-item" />
                         <ui:Button name="drop-item" text="Drop" class="sheet-button equip-item" />
+                        <ui:Button name="sort-inventory" text="Sort inventory" class="sheet-button equip-item" />
                     </ui:VisualElement>
                     <ui:Label text="Drag to move or equip. Right-click to quick equip." class="equipment-hint" />
                 </ui:VisualElement>
