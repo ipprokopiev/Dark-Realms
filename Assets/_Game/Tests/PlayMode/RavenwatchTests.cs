@@ -258,6 +258,47 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator InventoryButtonAndNearbyLootWorkWithoutAimingAtTheDrop()
+        {
+            var sheet = Object.FindAnyObjectByType<CharacterSheet>();
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var bag = player.GetComponent<HeroInventory>();
+            var loot = Object.FindAnyObjectByType<LootRewards>();
+            var enemy = WestGuardian();
+            enemy.ReceiveHit(enemy.Vitals.Health);
+            var drop = Object.FindAnyObjectByType<GroundLoot>();
+            var item = drop.Item;
+
+            var inventoryButton = hud.Q<Button>("open-inventory");
+            var pickupButton = hud.Q<Button>("pickup-nearby");
+            yield return ClickButton(inventoryButton);
+            Assert.That(sheet.IsOpen, Is.True);
+            Assert.That(player.IsNavigating, Is.False);
+            yield return ClickButton(hud.Q<Button>("close-sheet"));
+            Assert.That(sheet.IsOpen, Is.False);
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
+            yield return null;
+            Assert.That(bag.Entries, Is.Empty);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+
+            Vector3 near = drop.transform.position + Vector3.back * 1.35f;
+            Assert.That(player.GetComponent<NavMeshAgent>().Warp(near), Is.True);
+            yield return Until(() => pickupButton.resolvedStyle.display == DisplayStyle.Flex);
+            Assert.That(pickupButton.text, Does.Contain(item.DisplayName));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
+            yield return Until(() => bag.Entries.Count == 1);
+            Assert.That(bag.Entries[0].Item, Is.SameAs(item));
+
+            Assert.That(loot.DropFromInventory(item, player.transform), Is.True);
+            yield return Until(() => pickupButton.resolvedStyle.display == DisplayStyle.Flex);
+            yield return ClickButton(pickupButton);
+            Assert.That(bag.Entries.Count, Is.EqualTo(1));
+            Assert.That(player.IsNavigating, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator EveryItemDefinitionResolvesToAnInventoryPortrait()
         {
             var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()

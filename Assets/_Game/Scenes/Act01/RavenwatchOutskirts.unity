@@ -40660,7 +40660,7 @@ MonoBehaviour:
   - {fileID: 2100000, guid: f0f38c4e200ea1341977a04254696371, type: 2}
   - {fileID: 2100000, guid: cf7d4317b841cbd45bac69d2c23c6f1c, type: 2}
   - {fileID: 2100000, guid: a68e3dc7b1caed64c8fa1e95e05637d5, type: 2}
-  pickupRange: 1.65
+  pickupRange: 2.2
   progression: {fileID: 319902801}
   inventory: {fileID: 319902800}
 --- !u!1 &453557289
@@ -99933,7 +99933,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 0.48
+  m_Radius: 0.7
   m_Center: {x: 0, y: 0.39, z: 0}
 --- !u!1 &1138191794
 GameObject:

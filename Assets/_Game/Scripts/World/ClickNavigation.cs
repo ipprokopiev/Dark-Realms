@@ -18,12 +18,14 @@ namespace DarkRealms
         [SerializeField] private LayerMask targetSurfaces;
         [SerializeField] private LayerMask lootSurfaces;
         [SerializeField] private LayerMask siteSurfaces;
-        private InputAction move, zoom, reset, exit, inventory, step;
+        private InputAction move, zoom, reset, exit, inventory, step, grab;
+        private System.Func<Vector2, bool> isHudButton;
         private readonly InputAction[] activeSlots = new InputAction[ActiveSkills.SlotCount];
         private HeroProgression progression;
         private GroundLoot pickup;
         private WorldSite visit;
         public GroundLoot HoveredLoot { get; private set; }
+        public GroundLoot NearbyLoot { get; private set; }
         public WorldSite HoveredSite { get; private set; }
         private int moveFrame = -1;
         private float zoomTarget;
@@ -59,6 +61,7 @@ namespace DarkRealms
             exit = new InputAction(binding: "<Keyboard>/escape", type: InputActionType.Button);
             inventory = new InputAction(binding: "<Keyboard>/i", type: InputActionType.Button);
             step = new InputAction(binding: "<Keyboard>/space", type: InputActionType.Button);
+            grab = new InputAction(binding: "<Keyboard>/f", type: InputActionType.Button);
             zoomTarget = followCamera.Lens.OrthographicSize;
             move.performed += OnClick;
             zoom.performed += OnScroll;
@@ -74,6 +77,7 @@ namespace DarkRealms
             exit.Enable();
             inventory.Enable();
             step.Enable();
+            grab.Enable();
         }
 
         private void OnDisable()
@@ -86,6 +90,7 @@ namespace DarkRealms
             exit.Disable();
             inventory.Disable();
             step.Disable();
+            grab.Disable();
         }
 
         private void OnDestroy()
@@ -98,12 +103,34 @@ namespace DarkRealms
             exit.Dispose();
             inventory.Dispose();
             step.Dispose();
+            grab.Dispose();
+        }
+
+        public void SetHudHitTest(System.Func<Vector2, bool> hitTest) => isHudButton = hitTest;
+
+        public void ToggleInventory()
+        {
+            if (!world.Talking)
+                sheet.Toggle();
+        }
+
+        public void PickUpNearby()
+        {
+            if (sheet.IsOpen || world.Talking || !combat.CanMove)
+                return;
+            var nearest = loot.NearestReachable(player.transform.position);
+            if (!nearest)
+                return;
+            combat.CancelAttack();
+            player.Stop();
+            CancelPickup();
+            loot.TryPickup(nearest, player.transform.position);
         }
 
         private void Update()
         {
-            if (inventory.WasPressedThisFrame() && !world.Talking)
-                sheet.Toggle();
+            if (inventory.WasPressedThisFrame())
+                ToggleInventory();
             if (exit.WasPressedThisFrame())
             {
                 if (world.Talking)
@@ -116,6 +143,7 @@ namespace DarkRealms
             if (sheet.IsOpen || world.Talking)
             {
                 HoveredLoot = null;
+                NearbyLoot = null;
                 HoveredSite = null;
                 return;
             }
@@ -127,9 +155,12 @@ namespace DarkRealms
             }
             if (step.WasPressedThisFrame() && Mouse.current != null)
                 UseAimedSkill(ActiveSkill.VeilStep, Mouse.current.position.ReadValue());
+            if (grab.WasPressedThisFrame())
+                PickUpNearby();
 
             HoveredLoot = Mouse.current != null ? GroundLootAt(Mouse.current.position.ReadValue()) : null;
             HoveredSite = Mouse.current != null ? SiteAt(Mouse.current.position.ReadValue()) : null;
+            NearbyLoot = combat.CanMove ? loot.NearestReachable(player.transform.position) : null;
             if (visit && combat.CanMove && world.InReach(visit))
             {
                 player.Stop();
@@ -162,6 +193,8 @@ namespace DarkRealms
             if (sheet.IsOpen || world.Talking || context.control.device is not Mouse mouse)
                 return;
             Vector2 point = mouse.position.ReadValue();
+            if (isHudButton?.Invoke(point) == true)
+                return;
             var site = SiteAt(point);
             if (site)
             {

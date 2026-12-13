@@ -15,6 +15,7 @@ namespace DarkRealms
         private Label objective, distance, foeName;
         private readonly Label[] skillLabels = new Label[ActiveSkills.SlotCount];
         private Label level, lootText;
+        private Button inventoryButton, nearbyButton;
         private Meter health, mana, foeHealth;
         private Meter experience;
         private VisualElement foePanel, defeated;
@@ -46,6 +47,11 @@ namespace DarkRealms
                 skillLabels[i] = label;
             }
             lootText = root.Q<Label>("loot-notice");
+            inventoryButton = root.Q<Button>("open-inventory");
+            nearbyButton = root.Q<Button>("pickup-nearby");
+            inventoryButton.clicked += navigation.ToggleInventory;
+            nearbyButton.clicked += navigation.PickUpNearby;
+            navigation.SetHudHitTest(IsHudButton);
             level = root.Q<Label>("level");
             foePanel = root.Q("target");
             foeName = root.Q<Label>("target-name");
@@ -59,6 +65,23 @@ namespace DarkRealms
             reached = false;
         }
 
+        private void OnDisable()
+        {
+            inventoryButton.clicked -= navigation.ToggleInventory;
+            nearbyButton.clicked -= navigation.PickUpNearby;
+            navigation.SetHudHitTest(null);
+        }
+
+        private bool IsHudButton(Vector2 screenPosition)
+        {
+            var panel = inventoryButton.panel;
+            if (panel == null)
+                return false;
+            var point = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenPosition.x, Screen.height - screenPosition.y));
+            return inventoryButton.worldBound.Contains(point) ||
+                (nearbyButton.resolvedStyle.display != DisplayStyle.None && nearbyButton.worldBound.Contains(point));
+        }
+
         private void Update()
         {
             var vitals = combat.Vitals;
@@ -69,7 +92,19 @@ namespace DarkRealms
             if (level.text != levelText)
                 level.text = levelText;
             var hovered = navigation.HoveredLoot;
-            if (hovered)
+            var nearby = navigation.NearbyLoot;
+            nearbyButton.style.display = nearby && nearby.gameObject.activeSelf ? DisplayStyle.Flex : DisplayStyle.None;
+            if (nearby && nearby.gameObject.activeSelf)
+            {
+                nearbyButton.text = $"[F]  Pick up {nearby.Item.DisplayName}";
+                nearbyButton.style.color = CharacterSheet.RarityColor(nearby.Item.Rarity);
+            }
+            if (loot.Notice == "Inventory full")
+            {
+                lootText.text = "Inventory full · [I] Make room";
+                lootText.style.color = CharacterSheet.RarityColor(ItemRarity.Common);
+            }
+            else if (hovered && hovered.gameObject.activeSelf && hovered != nearby)
             {
                 lootText.text = $"LMB  Pick up {hovered.Item.DisplayName}";
                 lootText.style.color = CharacterSheet.RarityColor(hovered.Item.Rarity);

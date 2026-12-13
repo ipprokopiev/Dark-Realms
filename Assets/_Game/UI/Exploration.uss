@@ -139,11 +139,16 @@
 .loot-notice {
     display: none;
     position: absolute;
-    bottom: 135px;
+    bottom: 155px;
     align-self: center;
     background-color: rgba(15, 20, 23, .95);
     padding: 5px 12px;
     font-size: 13px;
+}
+.sheet-button.hud-inventory-button { margin: 0 0 0 7px; padding: 2px 9px; min-height: 23px; }
+.sheet-button.hud-loot-button {
+    display: none; position: absolute; bottom: 121px; align-self: center;
+    background-color: #222b30; border-color: #9e8557; -unity-text-align: middle-center;
 }
 .sheet-overlay {
     display: none;
@@ -284,7 +289,7 @@
 .world-hint {
     display: none;
     position: absolute;
-    bottom: 165px;
+    bottom: 185px;
     align-self: center;
     background-color: rgba(15, 20, 23, .95);
     color: #e6d4ad;

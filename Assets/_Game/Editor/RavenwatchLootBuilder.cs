@@ -43,7 +43,7 @@ namespace DarkRealms.Editor
             template.gameObject.layer = LootLayer;
             var collider = template.gameObject.AddComponent<SphereCollider>();
             collider.center = Vector3.up * .39f;
-            collider.radius = .48f;
+            collider.radius = .70f;
             var gem = Part("Loot Gem", template, Vector3.up * .39f, Vector3.one * .27f, rarity[0]);
             gem.transform.localRotation = Quaternion.Euler(35f, 0, 45f);
             Ring("Loot Border", template, Vector3.up * .09f, .44f, .04f, rarity[0], 24);

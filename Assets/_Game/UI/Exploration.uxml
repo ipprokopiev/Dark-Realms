@@ -47,8 +47,8 @@
             </ui:VisualElement>
             <ui:VisualElement name="active-bar" class="active-bar" picking-mode="Ignore" />
             <ui:VisualElement class="controls" picking-mode="Ignore">
-                <ui:Label text="LMB  Move / Attack / Loot" picking-mode="Ignore" />
-                <ui:Label text="Space  Step  ·  I  Character  ·  R  Restart" picking-mode="Ignore" />
+                <ui:Label text="LMB  Move / Attack  ·  F  Loot" picking-mode="Ignore" />
+                <ui:Button name="open-inventory" text="Inventory [I]" class="sheet-button hud-inventory-button" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="vital-seal mana-seal" picking-mode="Ignore">
@@ -60,6 +60,7 @@
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:Label name="loot-notice" class="loot-notice" picking-mode="Ignore" />
+    <ui:Button name="pickup-nearby" class="sheet-button hud-loot-button" />
     <ui:Label name="world-hint" class="world-hint" picking-mode="Ignore" />
     <ui:Label name="mission-journal" class="mission-journal" picking-mode="Ignore" />
     <ui:VisualElement name="defeated" class="defeated" picking-mode="Ignore">

@@ -19,7 +19,7 @@ namespace DarkRealms
         [SerializeField] private Reward[] rewards;
         [SerializeField] private GroundLoot template;
         [SerializeField] private Material[] highlights;
-        [SerializeField, Min(.1f)] private float pickupRange = 1.65f;
+        [SerializeField, Min(.1f)] private float pickupRange = 2.2f;
         [SerializeField] private HeroProgression progression;
         [SerializeField] private HeroInventory inventory;
         private readonly List<GroundLoot> drops = new();
@@ -62,7 +62,25 @@ namespace DarkRealms
         }
 
         public bool CanReach(GroundLoot drop, Vector3 position) =>
-            drop && drop.gameObject.activeSelf && CombatTargeting.InRange(position, drop.transform.position, pickupRange);
+            drop && drop.gameObject.activeSelf && CombatTargeting.InRange(position, drop.transform.position, pickupRange) &&
+            !NavMesh.Raycast(position, drop.transform.position, out _, NavMesh.AllAreas);
+
+        public GroundLoot NearestReachable(Vector3 position)
+        {
+            GroundLoot nearest = null;
+            float distance = float.PositiveInfinity;
+            foreach (var drop in drops)
+            {
+                if (!drop)
+                    continue;
+                float candidate = (drop.transform.position - position).sqrMagnitude;
+                if (candidate >= distance || !CanReach(drop, position))
+                    continue;
+                nearest = drop;
+                distance = candidate;
+            }
+            return nearest;
+        }
 
         public bool TryPickup(GroundLoot drop, Vector3 position)
         {
@@ -123,6 +141,8 @@ namespace DarkRealms
 
         private void Place(ItemRoll item, Vector3 position)
         {
+            if (NavMesh.SamplePosition(position, out var surface, 1.25f, NavMesh.AllAreas))
+                position = surface.position;
             var drop = Instantiate(template, position, Quaternion.identity, transform);
             drop.Assign(item, highlights[(int)item.Rarity]);
             drops.Add(drop);
