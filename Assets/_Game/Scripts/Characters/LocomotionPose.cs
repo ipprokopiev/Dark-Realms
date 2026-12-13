@@ -10,7 +10,7 @@ namespace DarkRealms
         private Vector3 restPosition;
         private float stride, blend;
         private float attackStarted, attackDuration;
-        private bool fallen, casting;
+        private bool fallen, casting, reverseSwing;
 
         public void Configure(NavMeshAgent locomotion, Transform rig, Transform legL, Transform legR,
             Transform armL, Transform armR)
@@ -25,12 +25,15 @@ namespace DarkRealms
 
         private void Awake() => restPosition = body.localPosition;
 
-        public void PlayAttack(float duration, bool cast = false)
+        public void PlayAttack(float duration, bool cast = false, bool reverse = false)
         {
             attackStarted = Time.time;
             attackDuration = duration;
             casting = cast;
+            reverseSwing = reverse;
         }
+
+        public void CancelAttack() => attackDuration = 0f;
 
         public void SetFallen(bool value)
         {
@@ -61,12 +64,13 @@ namespace DarkRealms
             float strike = Mathf.Sin(Mathf.PI * progress);
             body.localPosition = restPosition + Vector3.up *
                 Mathf.Lerp(Mathf.Sin(Time.time * 2.8f) * .022f, Mathf.Abs(Mathf.Cos(stride)) * .095f, blend);
-            body.localRotation = Quaternion.Euler(0, casting ? 0f : strike * Mathf.Lerp(-37f, 48f, progress), 0);
+            float direction = reverseSwing ? -1f : 1f;
+            body.localRotation = Quaternion.Euler(0, casting ? 0f : direction * strike * Mathf.Lerp(-37f, 48f, progress), 0);
             leftLeg.localRotation = Quaternion.Euler(swing, 0f, 0f);
             rightLeg.localRotation = Quaternion.Euler(-swing, 0f, 0f);
             leftArm.localRotation = Quaternion.Euler(-swing * .65f - (casting ? strike * 72f : 0f), 0f, 0f);
             rightArm.localRotation = Quaternion.Euler(swing * .65f - strike * (casting ? 95f : 44f), 0f,
-                casting ? -strike * 14f : strike * Mathf.Lerp(62f, -69f, progress));
+                casting ? -strike * 14f : direction * strike * Mathf.Lerp(62f, -69f, progress));
         }
     }
 }

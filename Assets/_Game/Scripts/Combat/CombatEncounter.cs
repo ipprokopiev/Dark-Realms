@@ -37,9 +37,7 @@ namespace DarkRealms
                     if (enemy.isActiveAndEnabled && enemy.Vitals.IsAlive &&
                         CombatTargeting.CanReach(center, enemy.transform.position, radius, obstacles))
                     {
-                        int before = enemy.Vitals.Health;
-                        enemy.ReceiveHit(damage);
-                        dealt += before - enemy.Vitals.Health;
+                        dealt += enemy.ReceiveHit(damage);
                         if (slows)
                             enemy.Slow(2.4f);
                     }

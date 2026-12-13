@@ -36,12 +36,16 @@ namespace DarkRealms
             return true;
         }
 
-        public bool TakeDamage(int amount)
+        public bool TakeDamage(int amount) => TakeDamage(amount, out _);
+
+        public bool TakeDamage(int amount, out int damage)
         {
+            damage = 0;
             if (!IsAlive || amount <= 0 || Time.time < invulnerableUntil)
                 return false;
 
-            Health = Mathf.Max(0, Health - (amount - Mathf.Min(armor, amount / 2)));
+            damage = Mathf.Min(Health, amount - Mathf.Min(armor, amount / 2));
+            Health -= damage;
             if (!IsAlive)
                 Died?.Invoke();
             return true;

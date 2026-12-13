@@ -18,10 +18,15 @@ namespace DarkRealms
         private ActiveSkill charging;
         private RavenwatchEnemy target, strikeTarget;
         private bool casting;
+        private bool finishingStrike;
         private Vector3 castPoint;
         private float nextPath, hitAt, readyAt;
         private float nextStep;
+        private float comboUntil;
+        private int comboHits;
         public CombatVitals Vitals { get; private set; }
+        public CombatFeedback Feedback => feedback;
+        public int ComboHits => Target && progression.Class == HeroClass.Warrior && Time.time <= comboUntil ? comboHits : 0;
         public RavenwatchEnemy Target => target && target.Vitals.IsAlive ? target : null;
         public bool CanMove => Vitals.IsAlive && !casting;
         public bool SkillReady => CanMove && Time.time >= readyAt && Vitals.Mana >= Vitals.Profile.Skill.ManaCost;
@@ -75,11 +80,14 @@ namespace DarkRealms
                     return;
 
                 if (progression.Class == HeroClass.Warrior)
-                    feedback.Swing(transform.position, transform.forward, primary.Range, true);
+                    feedback.Swing(transform.position, transform.forward, primary.Range, true, finishingStrike);
                 else
                     feedback.Channel(strikeTarget.transform.position, .53f, .22f);
-                if (CanReach(strikeTarget, stats.PrimaryRange))
-                    strikeTarget.ReceiveHit(stats.MeleeDamage);
+                int damage = finishingStrike ? Mathf.RoundToInt(stats.MeleeDamage * 1.5f) : stats.MeleeDamage;
+                int dealt = CanReach(strikeTarget, stats.PrimaryRange) ? strikeTarget.ReceiveHit(damage) : 0;
+                comboHits = dealt > 0 && strikeTarget == target && progression.Class == HeroClass.Warrior &&
+                    !finishingStrike ? comboHits + 1 : 0;
+                comboUntil = Time.time + 1.15f;
                 strikeTarget = null;
             }
 
@@ -99,10 +107,12 @@ namespace DarkRealms
                 CombatTargeting.Face(transform, target.transform.position);
                 if (Time.time >= readyAt)
                 {
+                    comboHits = ComboHits;
+                    finishingStrike = comboHits == 2;
                     strikeTarget = target;
                     hitAt = Time.time + primary.Windup;
-                    readyAt = hitAt + primary.Recovery * stats.MeleeRecoveryFactor;
-                    pose.PlayAttack(primary.Windup + .19f, progression.Class != HeroClass.Warrior);
+                    readyAt = hitAt + primary.Recovery * stats.MeleeRecoveryFactor + (finishingStrike ? .12f : 0f);
+                    pose.PlayAttack(primary.Windup + .19f, progression.Class != HeroClass.Warrior, reverse: comboHits == 1);
                 }
             }
             else if (Time.time >= nextPath)
@@ -116,6 +126,8 @@ namespace DarkRealms
         {
             if (!CanMove || !enemy || !enemy.Vitals.IsAlive)
                 return false;
+            if (target != enemy)
+                comboHits = 0;
             target = enemy;
             nextPath = 0f;
             return true;
@@ -149,6 +161,15 @@ namespace DarkRealms
                 return StepReady;
             return CanMove && ClassSkills.IsClassSkill(skill) && ClassSkills.Available(skill, progression.Class, progression.Level) &&
                 Time.time >= readyAt && Time.time >= cooldowns[(int)skill] && Vitals.Mana >= ClassSkills.Get(skill).Mana;
+        }
+
+        public float CooldownRemaining(ActiveSkill skill)
+        {
+            if (skill == ActiveSkill.VeilStep)
+                return Mathf.Max(0f, nextStep - Time.time);
+            if (skill == ActiveSkill.VeilBurst)
+                return Mathf.Max(0f, readyAt - Time.time);
+            return ClassSkills.IsClassSkill(skill) ? Mathf.Max(0f, Mathf.Max(readyAt, cooldowns[(int)skill]) - Time.time) : 0f;
         }
 
         public bool TryUse(ActiveSkill skill, Vector3 point)
@@ -214,8 +235,11 @@ namespace DarkRealms
 
         public void CancelAttack()
         {
+            if (strikeTarget)
+                pose.CancelAttack();
             target = null;
             strikeTarget = null;
+            comboHits = 0;
         }
 
         public bool TryStep(Vector3 toward)

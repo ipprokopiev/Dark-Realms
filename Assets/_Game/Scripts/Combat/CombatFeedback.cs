@@ -18,6 +18,8 @@ namespace DarkRealms
         private readonly List<Trace> traces = new();
         private AudioSource speaker;
         private AudioClip blade, arcane, blow, collapse;
+        public event Action<Vector3, int, bool> DamageShown;
+        public event Action Cleared;
 
         public void Configure(Material warm, Material warning, Material magic, Material strike)
         {
@@ -59,8 +61,18 @@ namespace DarkRealms
             }
         }
 
-        public void Telegraph(Vector3 center, float radius, float duration) =>
-            Draw(center + Vector3.up * .09f, radius, Vector3.forward, 360f, danger, duration, .068f);
+        public void MeleeWarning(Vector3 origin, Vector3 forward, float range, float duration)
+        {
+            var center = origin + Vector3.up * .09f;
+            var line = BeginTrace(danger, duration, .10f, 19);
+            line.SetPosition(0, center);
+            for (int i = 0; i <= 16; i++)
+            {
+                float angle = CombatTargeting.MeleeArc * (i / 16f - .5f);
+                line.SetPosition(i + 1, center + Quaternion.AngleAxis(angle, Vector3.up) * forward * range);
+            }
+            line.SetPosition(18, center);
+        }
 
         public void Channel(Vector3 center, float radius, float duration) =>
             Draw(center + Vector3.up * .11f, radius, Vector3.forward, 360f, veil, duration, .065f);
@@ -90,9 +102,10 @@ namespace DarkRealms
                 speaker.PlayOneShot(arcane, .58f);
         }
 
-        public void Swing(Vector3 position, Vector3 facing, float radius, bool hero)
+        public void Swing(Vector3 position, Vector3 facing, float radius, bool hero, bool finisher = false)
         {
-            Draw(position + Vector3.up * .76f, radius * .75f, facing, 116f, hero ? steel : danger, .19f, .15f);
+            Draw(position + Vector3.up * .76f, radius, facing, CombatTargeting.MeleeArc,
+                hero ? steel : danger, finisher ? .29f : .19f, finisher ? .26f : .15f);
             speaker.PlayOneShot(blade, hero ? .35f : .19f);
         }
 
@@ -104,10 +117,11 @@ namespace DarkRealms
             speaker.PlayOneShot(arcane, .48f);
         }
 
-        public void Hit(Vector3 position)
+        public void Hit(Vector3 position, int damage, bool hero = false)
         {
             Draw(position + Vector3.up * .91f, .48f, Vector3.forward, 360f, impact, .17f, .10f);
             speaker.PlayOneShot(blow, .27f);
+            DamageShown?.Invoke(position, damage, hero);
         }
 
         public void Fall(Vector3 position)
@@ -121,6 +135,7 @@ namespace DarkRealms
             foreach (var trace in traces)
                 trace.Line.enabled = false;
             speaker.Stop();
+            Cleared?.Invoke();
         }
 
         private void Draw(Vector3 center, float radius, Vector3 direction, float arc, Material material,

@@ -174,8 +174,8 @@ namespace DarkRealms
             feedback.BossMark(pending, origin, direction, .3f, true);
             if (pending.Contains(origin, direction, target) &&
                 CombatTargeting.CanReach(transform.position, target, pending.Reach + pending.Size, obstacles) &&
-                hero.TakeDamage(pending.Damage))
-                feedback.Hit(target);
+                hero.TakeDamage(pending.Damage, out int dealt))
+                feedback.Hit(target, dealt, hero: true);
             windingUp = false;
             ready = Time.time + pending.Recovery;
         }

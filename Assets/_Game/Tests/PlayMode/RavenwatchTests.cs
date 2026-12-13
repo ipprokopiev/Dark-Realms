@@ -124,6 +124,51 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator WarriorBuildsAThreeHitComboAndShowsActualDamage()
+        {
+            var enemy = Object.FindObjectsByType<RavenwatchEnemy>().Single(foe => foe.name == "Fallen Watchman");
+            var start = enemy.transform.position + Vector3.back * 1.35f;
+            Assert.That(NavMesh.SamplePosition(start, out var surface, .5f, NavMesh.AllAreas), Is.True);
+            Assert.That(player.GetComponent<NavMeshAgent>().Warp(surface.position), Is.True);
+            Assert.That(combat.SelectTarget(enemy), Is.True);
+            int health = enemy.Vitals.Health;
+            int damage = player.GetComponent<HeroStats>().MeleeDamage;
+            int heavy = Mathf.RoundToInt(damage * 1.5f);
+
+            yield return Until(() => enemy.Vitals.Health < health);
+            Assert.That(enemy.Vitals.Health, Is.EqualTo(health - damage));
+            Assert.That(combat.ComboHits, Is.EqualTo(1));
+            yield return Until(() => enemy.Vitals.Health < health - damage);
+            Assert.That(enemy.Vitals.Health, Is.EqualTo(health - damage * 2));
+            Assert.That(combat.ComboHits, Is.EqualTo(2));
+            yield return Until(() => enemy.Vitals.Health < health - damage * 2);
+            Assert.That(enemy.Vitals.Health, Is.EqualTo(health - damage * 2 - heavy));
+            Assert.That(combat.ComboHits, Is.Zero);
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.That(hud.Q("damage-numbers").Children().OfType<Label>().Any(label => label.text == heavy.ToString()), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator GuardCannotHitBehindItsTelegraph()
+        {
+            yield return WarpToCourtyard();
+            var effects = combat.Feedback;
+            LineRenderer warning = null;
+            yield return Until(() => (warning = effects.GetComponentsInChildren<LineRenderer>()
+                .FirstOrDefault(line => line.enabled && line.positionCount == 19)) != null);
+
+            var origin = warning.GetPosition(0) - Vector3.up * .09f;
+            var forward = (warning.GetPosition(9) - warning.GetPosition(0)).normalized;
+            var behind = origin - forward * 1.05f;
+            Assert.That(NavMesh.SamplePosition(behind, out var surface, .35f, NavMesh.AllAreas), Is.True);
+            Assert.That(player.GetComponent<NavMeshAgent>().Warp(surface.position), Is.True);
+            int health = combat.Vitals.Health;
+            yield return Until(() => effects.GetComponentsInChildren<LineRenderer>()
+                .Any(line => line.enabled && line.positionCount == 15));
+            Assert.That(combat.Vitals.Health, Is.EqualTo(health));
+        }
+
+        [UnityTest]
         public IEnumerator RightClickSpendsManaAndDamagesOnlyTheTargetArea()
         {
             var enemy = WestGuardian();
@@ -140,6 +185,7 @@ namespace DarkRealms.Tests
             yield return Until(() => enemy.Vitals.Health < enemy.Vitals.Profile.Health);
             Assert.That(enemy.Vitals.Health, Is.EqualTo(enemy.Vitals.Profile.Health - attack.Damage));
             Assert.That(distant.Vitals.Health, Is.EqualTo(distant.Vitals.Profile.Health));
+            Assert.That(combat.CooldownRemaining(ActiveSkill.VeilBurst), Is.GreaterThan(0f));
             yield return Until(() => combat.SkillReady);
             Assert.That(combat.Vitals.TrySpendMana(Mathf.FloorToInt(combat.Vitals.Mana)), Is.True);
             Assert.That(combat.TryCast(enemy.transform.position), Is.False);

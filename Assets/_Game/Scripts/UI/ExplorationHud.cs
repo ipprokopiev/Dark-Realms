@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -14,11 +15,13 @@ namespace DarkRealms
         private HeroProgression progression;
         private Label objective, distance, foeName;
         private readonly Label[] skillLabels = new Label[ActiveSkills.SlotCount];
-        private Label level, lootText;
+        private readonly Label[] skillTimers = new Label[ActiveSkills.SlotCount];
+        private readonly List<DamageNumber> damageNumbers = new();
+        private Label level, lootText, dodge, combo;
         private Button inventoryButton, nearbyButton;
         private Meter health, mana, foeHealth;
         private Meter experience;
-        private VisualElement foePanel, defeated;
+        private VisualElement foePanel, defeated, damageLayer;
         private int lastDistance, lastRemaining;
         private bool reached;
 
@@ -42,11 +45,22 @@ namespace DarkRealms
             for (int i = 0; i < skillLabels.Length; i++)
             {
                 var label = new Label { name = $"active-{(SkillSlot)i}", pickingMode = PickingMode.Ignore };
-                label.AddToClassList("active-slot");
-                bar.Add(label);
+                var timer = new Label { pickingMode = PickingMode.Ignore };
+                timer.AddToClassList("skill-cooldown");
+                var slot = new VisualElement { pickingMode = PickingMode.Ignore };
+                slot.AddToClassList("active-slot");
+                slot.Add(label);
+                slot.Add(timer);
+                bar.Add(slot);
                 skillLabels[i] = label;
+                skillTimers[i] = timer;
             }
             lootText = root.Q<Label>("loot-notice");
+            dodge = root.Q<Label>("dodge-status");
+            combo = root.Q<Label>("combo-status");
+            damageLayer = root.Q("damage-numbers");
+            combat.Feedback.DamageShown += ShowDamage;
+            combat.Feedback.Cleared += ClearDamage;
             inventoryButton = root.Q<Button>("open-inventory");
             nearbyButton = root.Q<Button>("pickup-nearby");
             inventoryButton.clicked += navigation.ToggleInventory;
@@ -70,6 +84,10 @@ namespace DarkRealms
             inventoryButton.clicked -= navigation.ToggleInventory;
             nearbyButton.clicked -= navigation.PickUpNearby;
             navigation.SetHudHitTest(null);
+            combat.Feedback.DamageShown -= ShowDamage;
+            combat.Feedback.Cleared -= ClearDamage;
+            damageLayer.Clear();
+            damageNumbers.Clear();
         }
 
         private bool IsHudButton(Vector2 screenPosition)
@@ -129,12 +147,22 @@ namespace DarkRealms
                 var slot = (SkillSlot)i;
                 ActiveSkill skill = progression.SkillAt(slot);
                 var label = skillLabels[i];
+                float cooldown = combat.CooldownRemaining(skill);
                 string text = $"{ActiveSkills.Key(slot)}  {ActiveSkills.Name(skill)}";
                 if (label.text != text)
                     label.text = text;
+                var timer = skillTimers[i];
+                string countdown = cooldown > 0f ? $"{Mathf.Ceil(cooldown * 10f) * .1f:0.0}s" : "";
+                if (timer.text != countdown)
+                    timer.text = countdown;
                 bool ready = combat.IsReady(skill);
-                label.EnableInClassList("unavailable", !ready);
+                label.parent.EnableInClassList("unavailable", !ready);
             }
+            float dodgeCooldown = combat.CooldownRemaining(ActiveSkill.VeilStep);
+            dodge.text = dodgeCooldown > 0f ? $"SPACE  Dodge  {Mathf.Ceil(dodgeCooldown * 10f) * .1f:0.0}s" : "SPACE  Dodge";
+            dodge.EnableInClassList("unavailable", !combat.StepReady);
+            int comboHits = combat.ComboHits;
+            combo.text = comboHits == 2 ? "Heavy strike next" : comboHits == 1 ? "Blade combo  1/3" : "";
 
             int count = encounter.Remaining;
             int meters = route.Reached ? 0 : Mathf.CeilToInt(route.Distance);
@@ -155,6 +183,70 @@ namespace DarkRealms
                 objective.text = "Find the Watchstone";
                 distance.text = $"{meters} m";
             }
+        }
+
+        private void ShowDamage(Vector3 position, int amount, bool hero)
+        {
+            var number = damageNumbers.Find(entry => Time.time >= entry.Expires);
+            if (number == null)
+            {
+                if (damageNumbers.Count >= 24)
+                    return;
+                var label = new Label { pickingMode = PickingMode.Ignore };
+                label.AddToClassList("damage-number");
+                damageLayer.Add(label);
+                number = new DamageNumber { Label = label };
+                damageNumbers.Add(number);
+            }
+            number.Position = position + Vector3.up * 1.65f;
+            number.Expires = Time.time + DamageNumber.Duration;
+            number.Label.text = hero ? $"-{amount}" : amount.ToString();
+            number.Label.EnableInClassList("hero-damage", hero);
+        }
+
+        private void ClearDamage()
+        {
+            foreach (var number in damageNumbers)
+            {
+                number.Expires = 0f;
+                number.Label.style.display = DisplayStyle.None;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (damageNumbers.Count == 0 || damageLayer.panel == null)
+                return;
+            var camera = Camera.main;
+            if (!camera)
+                return;
+            foreach (var number in damageNumbers)
+            {
+                float remaining = number.Expires - Time.time;
+                if (remaining <= 0f)
+                {
+                    number.Label.style.display = DisplayStyle.None;
+                    continue;
+                }
+                var screen = camera.WorldToScreenPoint(number.Position);
+                bool visible = screen.z > 0f &&
+                    screen.x >= 0f && screen.x <= Screen.width && screen.y >= 0f && screen.y <= Screen.height;
+                number.Label.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!visible)
+                    continue;
+                var point = RuntimePanelUtils.ScreenToPanel(damageLayer.panel, new Vector2(screen.x, Screen.height - screen.y));
+                number.Label.style.left = point.x - 25f;
+                number.Label.style.top = point.y - Mathf.Lerp(35f, 4f, remaining / DamageNumber.Duration);
+                number.Label.style.opacity = Mathf.Clamp01(remaining / .24f);
+            }
+        }
+
+        private sealed class DamageNumber
+        {
+            public const float Duration = .8f;
+            public Label Label;
+            public Vector3 Position;
+            public float Expires;
         }
 
         private sealed class Meter

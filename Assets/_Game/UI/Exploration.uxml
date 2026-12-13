@@ -46,6 +46,10 @@
                 <ui:Label name="xp-value" class="meter-value" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="active-bar" class="active-bar" picking-mode="Ignore" />
+            <ui:VisualElement class="combat-status" picking-mode="Ignore">
+                <ui:Label name="dodge-status" class="dodge-status" picking-mode="Ignore" />
+                <ui:Label name="combo-status" class="combo-status" picking-mode="Ignore" />
+            </ui:VisualElement>
             <ui:VisualElement class="controls" picking-mode="Ignore">
                 <ui:Label text="LMB  Move / Attack  ·  F  Loot" picking-mode="Ignore" />
                 <ui:Button name="open-inventory" text="Inventory [I]" class="sheet-button hud-inventory-button" />
@@ -63,6 +67,7 @@
     <ui:Button name="pickup-nearby" class="sheet-button hud-loot-button" />
     <ui:Label name="world-hint" class="world-hint" picking-mode="Ignore" />
     <ui:Label name="mission-journal" class="mission-journal" picking-mode="Ignore" />
+    <ui:VisualElement name="damage-numbers" class="damage-numbers" picking-mode="Ignore" />
     <ui:VisualElement name="defeated" class="defeated" picking-mode="Ignore">
         <ui:VisualElement class="defeated-card" picking-mode="Ignore">
             <ui:Label text="THE VEILMARKED HAS FALLEN" class="defeated-title" picking-mode="Ignore" />

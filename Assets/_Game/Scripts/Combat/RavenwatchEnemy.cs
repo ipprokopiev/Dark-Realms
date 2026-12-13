@@ -15,7 +15,7 @@ namespace DarkRealms
         private NavMeshAgent agent;
         private LocomotionPose pose;
         private BossCombat boss;
-        private Vector3 home;
+        private Vector3 home, strikeOrigin, strikeForward;
         private Quaternion homeRotation;
         private float nextPath, hitAt, nextStrike;
         private float slowedUntil;
@@ -83,8 +83,10 @@ namespace DarkRealms
                         if (Time.time >= nextStrike)
                         {
                             hitAt = Time.time + primary.Windup;
+                            strikeOrigin = transform.position;
+                            strikeForward = transform.forward;
                             pose.PlayAttack(primary.Windup + .22f);
-                            feedback.Telegraph(transform.position, primary.Range, primary.Windup);
+                            feedback.MeleeWarning(strikeOrigin, strikeForward, primary.Range, primary.Windup);
                             state = State.Windup;
                         }
                     }
@@ -94,10 +96,11 @@ namespace DarkRealms
                 case State.Windup:
                     if (Time.time >= hitAt)
                     {
-                        feedback.Swing(transform.position, transform.forward, primary.Range, false);
-                        if (CombatTargeting.CanReach(transform.position, playerPosition, primary.Range, obstacles)
-                            && hero.TakeDamage(primary.Damage))
-                            feedback.Hit(playerPosition);
+                        feedback.Swing(strikeOrigin, strikeForward, primary.Range, false);
+                        if (CombatTargeting.InMeleeArc(strikeOrigin, strikeForward, playerPosition) &&
+                            CombatTargeting.CanReach(strikeOrigin, playerPosition, primary.Range, obstacles) &&
+                            hero.TakeDamage(primary.Damage, out int dealt))
+                            feedback.Hit(playerPosition, dealt, hero: true);
                         nextStrike = Time.time + primary.Recovery;
                         state = State.Pursue;
                     }
@@ -123,16 +126,17 @@ namespace DarkRealms
             agent.speed = Vitals.Profile.MoveSpeed * (boss ? .82f : .52f);
         }
 
-        public void ReceiveHit(int damage)
+        public int ReceiveHit(int damage)
         {
             if (boss)
                 damage = boss.LimitDamage(damage);
-            if (!Vitals.TakeDamage(damage))
-                return;
-            feedback.Hit(transform.position);
+            if (!Vitals.TakeDamage(damage, out int dealt))
+                return 0;
+            feedback.Hit(transform.position, dealt);
             if (Vitals.IsAlive && state != State.Windup
                 && CombatTargeting.InRange(home, hero.transform.position, Vitals.Profile.LeashRange))
                 state = State.Pursue;
+            return dealt;
         }
 
         public void ResetEnemy()
