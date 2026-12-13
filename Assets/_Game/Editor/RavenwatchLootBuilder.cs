@@ -1,4 +1,6 @@
 using UnityEditor;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace DarkRealms.Editor
@@ -6,7 +8,7 @@ namespace DarkRealms.Editor
     public static partial class RavenwatchSceneBuilder
     {
         private static LootRewards CreateLoot(PlayerMotor player, CombatEncounter encounter, RavenwatchEnemy[] guards,
-            RavenwatchEnemy queen, Transform parent, out ItemDefinition[] catalog, out LootTable royalReward)
+            RavenwatchEnemy queen, ExpeditionRoute[] routes, Transform parent, out ItemDefinition[] catalog, out LootTable royalReward)
         {
             var blueSteel = MaterialAt("Pale Valenor Steel", "#99b7c1");
             var copper = MaterialAt("Watchman Copper", "#be784c");
@@ -23,7 +25,8 @@ namespace DarkRealms.Editor
             var royal = CreateItem("elara_elegy", "Elara's Elegy", EquipmentSlot.Weapon,
                 new Vector2Int(2, 3), new ItemBonuses { Damage = 17, Health = 12 },
                 MaterialAt("Elegy Moonsteel", "#aa9bd0"), new Vector3(1.7f, 1.4f, 1.16f));
-            catalog = new[] { blade, cleaver, coat, plate, royal };
+            var supplies = GenerateExpeditionItems();
+            catalog = new[] { blade, cleaver, coat, plate, royal }.Concat(supplies).ToArray();
 
             var weapons = CreateLootTable("Crypt Weapons", 10, 52, blade);
             var armor = CreateLootTable("Crypt Armor", 12, 55, coat);
@@ -48,7 +51,7 @@ namespace DarkRealms.Editor
             drop.Configure(gem.GetComponent<MeshRenderer>(), template.GetComponentInChildren<LineRenderer>());
             template.gameObject.SetActive(false);
             var loot = root.gameObject.AddComponent<LootRewards>();
-            loot.Configure(player.GetComponent<HeroProgression>(), player.GetComponent<HeroInventory>(), new[]
+            var rewards = new List<LootRewards.Reward>
             {
                 new LootRewards.Reward { Enemy = encounter.Guardians[0], Experience = 35, Table = weapons },
                 new LootRewards.Reward { Enemy = encounter.Guardians[1], Experience = 35, Table = armor },
@@ -56,7 +59,22 @@ namespace DarkRealms.Editor
                 new LootRewards.Reward { Enemy = guards[0], Experience = 40, Table = weapons },
                 new LootRewards.Reward { Enemy = guards[1], Experience = 80, Table = elite },
                 new LootRewards.Reward { Enemy = queen, Experience = 160 }
-            }, drop, rarity);
+            };
+            var field = CreateLootTable("Expedition Road Loot", 14, 53,
+                supplies.Where((_, index) => index % 5 <= 1).ToArray());
+            var crypt = CreateLootTable("Expedition Vault Loot", 38, 60,
+                supplies.Where((_, index) => index % 5 >= 2).ToArray());
+            foreach (var route in routes)
+            {
+                foreach (var enemy in route.Patrol)
+                    rewards.Add(new LootRewards.Reward { Enemy = enemy, Experience = 40, Table = field });
+                for (int i = 0; i < route.Guards.Length; i++)
+                    rewards.Add(new LootRewards.Reward
+                    {
+                        Enemy = route.Guards[i], Experience = i == 0 ? 55 : 120, Table = i == 0 ? field : crypt
+                    });
+            }
+            loot.Configure(player.GetComponent<HeroProgression>(), player.GetComponent<HeroInventory>(), rewards.ToArray(), drop, rarity);
             return loot;
         }
 
@@ -68,6 +86,13 @@ namespace DarkRealms.Editor
             if (item)
                 return item;
             item = LoadOrCreate<ItemDefinition>(path);
+            SetItem(item, id, name, slot, size, bonuses, material, scale);
+            return item;
+        }
+
+        private static void SetItem(ItemDefinition item, string id, string name, EquipmentSlot slot, Vector2Int size,
+            ItemBonuses bonuses, Material material, Vector3 scale)
+        {
             var data = new SerializedObject(item);
             Field(data, nameof(ItemDefinition.Id)).stringValue = id;
             Field(data, nameof(ItemDefinition.DisplayName)).stringValue = name;
@@ -80,7 +105,47 @@ namespace DarkRealms.Editor
             Field(data, nameof(ItemDefinition.Material)).objectReferenceValue = material;
             Field(data, nameof(ItemDefinition.VisualScale)).vector3Value = scale;
             data.ApplyModifiedPropertiesWithoutUndo();
-            return item;
+        }
+
+        private static ItemDefinition[] GenerateExpeditionItems()
+        {
+            string path = Settings + "/Expedition Armory.asset";
+            var record = LoadOrCreate<ExpeditionItemCatalog>(path);
+            if (record.Items is { Length: 95 })
+                return record.Items;
+            string[] families =
+            {
+                "Arming Sword", "Longsword", "Falchion", "Shortsword", "Estoc", "Ritual Dagger", "Bastard Sword",
+                "Grave Cleaver", "Watch Blade", "Sepulchral Edge", "Coat", "Mail", "Brigandine", "Cuirass",
+                "Lamellar", "Hauberk", "Scale Vest", "Warden Plate", "Pilgrim Mantle"
+            };
+            string[] schools = { "Pilgrim's", "Militia", "Ravenwatch", "Cryptforged", "Royal" };
+            var metal = new[]
+            {
+                MaterialAt("Pilgrim Iron", "#777d7c"), MaterialAt("Militia Steel", "#767f9c"),
+                MaterialAt("Ravenwatch Bronze", "#ab7351"), MaterialAt("Cryptforged Alloy", "#668e83"),
+                MaterialAt("Royal Temper", "#b6a47b")
+            };
+            var results = new List<ItemDefinition>(95);
+            for (int family = 0; family < families.Length; family++)
+            for (int grade = 0; grade < schools.Length; grade++)
+            {
+                string label = $"{schools[grade]} {families[family]}";
+                bool weapon = family < 10;
+                var item = ScriptableObject.CreateInstance<ItemDefinition>();
+                item.name = label;
+                AssetDatabase.AddObjectToAsset(item, record);
+                var size = new Vector2Int(weapon && (family % 3 != 0) ? 1 : 2, family % 3 == 0 ? 2 : 3);
+                var bonus = weapon
+                    ? new ItemBonuses { Damage = 3 + family % 5 + grade * 3, Health = family % 2 * grade }
+                    : new ItemBonuses { Armor = 1 + grade + family % 3, Health = 6 + family % 5 * 2 + grade * 4 };
+                SetItem(item, $"expedition_{family}_{grade}", label, weapon ? EquipmentSlot.Weapon : EquipmentSlot.Armor,
+                    size, bonus, metal[grade], new Vector3(1f + family % 5 * .12f, .95f + grade * .065f, 1f + grade * .075f));
+                results.Add(item);
+            }
+            record.Configure(results.ToArray());
+            EditorUtility.SetDirty(record);
+            return record.Items;
         }
 
         private static LootTable CreateLootTable(string name, int rare, int magic, params ItemDefinition[] items)

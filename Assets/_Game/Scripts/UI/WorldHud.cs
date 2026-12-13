@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.InputSystem;
+using System.Text;
 
 namespace DarkRealms
 {
@@ -18,6 +20,9 @@ namespace DarkRealms
         private QuestStage lastStage = (QuestStage)(-1);
         private bool lastReading;
         private int lastWards;
+        private int lastMissions = -1;
+        private Label missions;
+        private InputAction journalToggle;
         private bool lastReward;
         private Rect bounds;
 
@@ -54,6 +59,11 @@ namespace DarkRealms
             lastStage = (QuestStage)(-1);
             lastReading = false;
             lastWards = 0;
+            missions = root.Q<Label>("mission-journal");
+            journalToggle = new InputAction(binding: "<Keyboard>/j", type: InputActionType.Button);
+            journalToggle.Enable();
+            missions.style.display = DisplayStyle.None;
+            lastMissions = -1;
             lastReward = false;
         }
 
@@ -62,10 +72,13 @@ namespace DarkRealms
             confirm.clicked -= world.ConfirmDialogue;
             preserve.clicked -= world.PreserveSouls;
             close.clicked -= world.CloseDialogue;
+            journalToggle.Dispose();
         }
 
         private void Update()
         {
+            if (journalToggle.WasPressedThisFrame())
+                missions.style.display = missions.style.display.value == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
             if (world.Area != lastArea)
             {
                 lastArea = world.Area;
@@ -75,16 +88,31 @@ namespace DarkRealms
                     WorldArea.Camp => "RAVENWATCH CAMP",
                     WorldArea.Crypt => "WATCHSTONE CRYPT",
                     WorldArea.Throne => "ROYAL CATACOMBS",
-                    _ => "VALENOR ROAD"
+                    WorldArea.Outskirts => "VALENOR ROAD",
+                    _ => (world.Area == world.Expedition.Exterior ? world.Expedition.ExteriorName :
+                        world.Expedition.InteriorName).ToUpperInvariant()
                 };
                 journal.style.display = lastArea == WorldArea.Outskirts ? DisplayStyle.Flex : DisplayStyle.None;
             }
-            if (lastStage != world.Stage || lastReading != world.ReadingTestimony)
+            if (lastStage != world.Stage || lastReading != world.ReadingTestimony || lastMissions != world.MissionFlags)
             {
                 if (lastStage != world.Stage && (lastArea == WorldArea.Crypt || lastArea == WorldArea.Throne))
                     BuildMap();
                 lastStage = world.Stage;
                 lastReading = world.ReadingTestimony;
+                lastMissions = world.MissionFlags;
+                var journalText = new StringBuilder("ACT I  /  MISSIONS\n\n");
+                journalText.Append(world.Stage == QuestStage.Finale ? "✓  " : "○  ").AppendLine(world.Quest.Title);
+                for (int i = 0; i < ExpeditionMissions.Titles.Length; i++)
+                {
+                    bool done = world.MissionDone(i);
+                    journalText.Append(done ? "✓  " : "○  ").Append(ExpeditionMissions.Titles[i]);
+                    if (!done)
+                        journalText.Append("  ·  ").Append(ExpeditionMissions.Objectives[i]);
+                    journalText.AppendLine();
+                }
+                journalText.Append("\nJ  Close journal");
+                missions.text = journalText.ToString();
                 title.text = world.Quest.Title;
                 objective.text = world.Quest.Objective(lastStage);
                 RenderDialogue();
@@ -159,18 +187,31 @@ namespace DarkRealms
                 _ => new Rect(-22, -24, 44, 48)
             };
             var stone = new Color(.27f, .34f, .35f);
-            if (lastArea == WorldArea.Crypt && world.Crypt.Layout != null)
+            var dungeon = world.VisibleDungeon;
+            if (dungeon && dungeon.Layout != null)
             {
-                foreach (var room in world.Crypt.Layout.Rooms)
+                if (lastArea != WorldArea.Crypt)
                 {
-                    var center = world.Crypt.At(room);
-                    float side = world.Crypt.Layout.SideOf(room);
+                    Vector3 origin = dungeon.At(dungeon.Layout.Entrance);
+                    bounds = new Rect(origin.x - 29f, origin.z - 5f, 58f, 43f);
+                }
+                foreach (var room in dungeon.Layout.Rooms)
+                {
+                    var center = dungeon.At(room);
+                    float side = dungeon.Layout.SideOf(room);
                     Rectangle(center.x, center.z, side, side, stone);
-                    if (world.Crypt.Layout.Contains(room + Vector2Int.right))
+                    if (dungeon.Layout.Contains(room + Vector2Int.right))
                         Rectangle(center.x + 4f, center.z, 3f, 2.45f, stone);
-                    if (world.Crypt.Layout.Contains(room + Vector2Int.up))
+                    if (dungeon.Layout.Contains(room + Vector2Int.up))
                         Rectangle(center.x, center.z + 4f, 2.45f, 3f, stone);
                 }
+            }
+            else if (world.Expedition is { } route)
+            {
+                Vector3 center = route.ExteriorArrival.parent.position;
+                bounds = new Rect(center.x - 14f, center.z - 18f, 28f, 36f);
+                Rectangle(center.x, center.z, 26f, 34f, stone);
+                Rectangle(center.x, center.z, 5f, 31f, new Color(.4f, .42f, .39f));
             }
             else if (lastArea == WorldArea.Camp)
             {

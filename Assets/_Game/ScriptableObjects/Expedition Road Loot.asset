@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 911ae3be6dfac7b4e9b5f786fe47cba0, type: 3}
+  m_Name: Expedition Road Loot
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.LootTable
+  <Items>k__BackingField:
+  - {fileID: 1481272010137856211, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 5769896908152888276, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 5499906587607180275, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -7729555493521711860, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 4558906323549483124, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 3422486855349319195, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 486398092071842707, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 2782406419403314543, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -3825493541645508237, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -899192583514789607, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -3670716632918018922, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 6776978406410411952, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -5921523081930306631, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -4260883489256928579, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -2601936644865332817, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 434221284799253272, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 8233002183277563260, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 4163591025283783764, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -2034509812633656667, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 7419725324607219143, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 5399554770830588221, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 1000361435539337399, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 4939281912871804435, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -8693421388184652293, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 1318246586237557517, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 9187059337045404172, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 639904634827684711, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 4069981149034086160, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -8492776479149405462, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 5238760389705345765, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 1197649030280358898, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 6727108068913561041, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -2320423389983749089, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -4750578227024790042, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 6018266504060894319, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 5292205288618687212, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -1907766556087740479, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 1281148896125892658, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  <RareChance>k__BackingField: 14
+  <MagicChance>k__BackingField: 53
+  <MaxAffixPower>k__BackingField: 3

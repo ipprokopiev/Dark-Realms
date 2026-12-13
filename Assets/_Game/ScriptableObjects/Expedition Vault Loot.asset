@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 911ae3be6dfac7b4e9b5f786fe47cba0, type: 3}
+  m_Name: Expedition Vault Loot
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.LootTable
+  <Items>k__BackingField:
+  - {fileID: 4784825886422097045, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 4500697135066768516, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 3888787664178273242, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 7892491461471408522, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -5382677656308901262, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 4283538726015105697, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -7404377295831326842, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -3692641335276230613, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 7336636124397239905, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -6068647774496423777, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -7234237146187932127, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -3792150499974342347, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 5320273411447025652, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 7472679311045125567, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 2108020430796082556, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -8450467639859894756, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -6734619419339653245, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -979222201245831144, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 7315234998083681529, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -3154962078910748346, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 1296837866620864226, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 5722387928910275259, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 6917022318316862646, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 2850016878308300427, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -4107161328133181932, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -317781667985862087, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 7653306105213022847, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 6001344609093718865, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 651411338115673246, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -1983576196890738878, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 2206469608715234570, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 5770514414644710011, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 6201835523603891082, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 178586887273848964, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -4987962188922310854, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -4804946819279029891, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -2205467718376633517, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -7298815695847953207, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -5311343634607444719, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -7377651385249503538, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -4040673423337025661, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -218154125094748968, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 3437080615064854102, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 1472286168750456890, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 6603722379312799245, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 103494522652523320, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -2398448819845693308, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -9201300525696341003, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -165086214275804752, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -2800460747670230084, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 234317037147484459, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 5063063083900021009, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 8329896433151552526, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 2986557524412060424, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: -2523243041096302706, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 3910454687261299870, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  - {fileID: 8674342548417001363, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
+  <RareChance>k__BackingField: 38
+  <MagicChance>k__BackingField: 60
+  <MaxAffixPower>k__BackingField: 3

@@ -1,6 +1,14 @@
 namespace DarkRealms
 {
-    public enum ActiveSkill { Empty, VeilBurst, VeilStep }
+    public enum ActiveSkill
+    {
+        Empty, VeilBurst, VeilStep,
+        Cleave, IronGuard, Rally, Warcry, ShieldBash, Whirlwind, Earthsplitter, LastStand, BloodRush, Execution,
+        Ember, FrostRing, Blink, ArcaneWard, StormBolt, Firestorm, ColdSnap, ChainSpark, Meteor, AetherNova,
+        GraveBolt, Siphon, BoneWard, GraveMist, SoulStep, Wither, BoneSpear, CorpseBloom, BlackHarvest, Requiem
+    }
+
+    public enum HeroClass { Warrior, Sorcerer, Necromancer }
     public enum SkillSlot { RightMouse, Q, W, E }
 
     public static class ActiveSkills
@@ -13,7 +21,8 @@ namespace DarkRealms
         {
             ActiveSkill.VeilBurst => "Veil Burst",
             ActiveSkill.VeilStep => "Veil Step",
-            _ => "Empty"
+            ActiveSkill.Empty => "Empty",
+            _ => ClassSkills.Get(skill).Name
         };
     }
 }

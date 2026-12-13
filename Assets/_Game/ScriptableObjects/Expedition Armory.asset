@@ -1,0 +1,2200 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-9201300525696341003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Hauberk
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_15_4
+  <DisplayName>k__BackingField: Royal Hauberk
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 22
+    Armor: 5
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.21, z: 1.3}
+--- !u!114 &-8693421388184652293
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Mail
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_11_1
+  <DisplayName>k__BackingField: Militia Mail
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 12
+    Armor: 4
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.015, z: 1.075}
+--- !u!114 &-8492776479149405462
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Lamellar
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_14_0
+  <DisplayName>k__BackingField: Pilgrim's Lamellar
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 14
+    Armor: 3
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 0.95, z: 1}
+--- !u!114 &-8450467639859894756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Ritual Dagger
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_5_2
+  <DisplayName>k__BackingField: Ravenwatch Ritual Dagger
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 9
+    Health: 2
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.0799999, z: 1.15}
+--- !u!114 &-7729555493521711860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Longsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_1_1
+  <DisplayName>k__BackingField: Militia Longsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 7
+    Health: 1
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.015, z: 1.075}
+--- !u!114 &-7404377295831326842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Falchion
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_2_2
+  <DisplayName>k__BackingField: Ravenwatch Falchion
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 11
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.0799999, z: 1.15}
+--- !u!114 &-7377651385249503538
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Cuirass
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_13_2
+  <DisplayName>k__BackingField: Ravenwatch Cuirass
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 20
+    Armor: 4
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.0799999, z: 1.15}
+--- !u!114 &-7298815695847953207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Brigandine
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_12_3
+  <DisplayName>k__BackingField: Cryptforged Brigandine
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 22
+    Armor: 4
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.145, z: 1.225}
+--- !u!114 &-7234237146187932127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Shortsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_3_3
+  <DisplayName>k__BackingField: Cryptforged Shortsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 15
+    Health: 3
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.145, z: 1.225}
+--- !u!114 &-6734619419339653245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Ritual Dagger
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_5_3
+  <DisplayName>k__BackingField: Cryptforged Ritual Dagger
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 12
+    Health: 3
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.145, z: 1.225}
+--- !u!114 &-6068647774496423777
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Shortsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_3_2
+  <DisplayName>k__BackingField: Ravenwatch Shortsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 12
+    Health: 2
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.0799999, z: 1.15}
+--- !u!114 &-5921523081930306631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Bastard Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_6_0
+  <DisplayName>k__BackingField: Pilgrim's Bastard Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 4
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 0.95, z: 1}
+--- !u!114 &-5382677656308901262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Longsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_1_3
+  <DisplayName>k__BackingField: Cryptforged Longsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 13
+    Health: 3
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.145, z: 1.225}
+--- !u!114 &-5311343634607444719
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Brigandine
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_12_4
+  <DisplayName>k__BackingField: Royal Brigandine
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 26
+    Armor: 5
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.21, z: 1.3}
+--- !u!114 &-4987962188922310854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Mail
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_11_3
+  <DisplayName>k__BackingField: Cryptforged Mail
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 20
+    Armor: 6
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.145, z: 1.225}
+--- !u!114 &-4804946819279029891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Mail
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_11_4
+  <DisplayName>k__BackingField: Royal Mail
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 24
+    Armor: 7
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.21, z: 1.3}
+--- !u!114 &-4750578227024790042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Scale Vest
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_16_1
+  <DisplayName>k__BackingField: Militia Scale Vest
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 12
+    Armor: 3
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.015, z: 1.075}
+--- !u!114 &-4260883489256928579
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Bastard Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_6_1
+  <DisplayName>k__BackingField: Militia Bastard Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 7
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.015, z: 1.075}
+--- !u!114 &-4107161328133181932
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Watch Blade
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_8_2
+  <DisplayName>k__BackingField: Ravenwatch Watch Blade
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 12
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.0799999, z: 1.15}
+--- !u!114 &-4040673423337025661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Cuirass
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_13_3
+  <DisplayName>k__BackingField: Cryptforged Cuirass
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 24
+    Armor: 5
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.145, z: 1.225}
+--- !u!114 &-3825493541645508237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Estoc
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_4_0
+  <DisplayName>k__BackingField: Pilgrim's Estoc
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 7
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 0.95, z: 1}
+--- !u!114 &-3792150499974342347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Shortsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_3_4
+  <DisplayName>k__BackingField: Royal Shortsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 18
+    Health: 4
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.21, z: 1.3}
+--- !u!114 &-3692641335276230613
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Falchion
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_2_3
+  <DisplayName>k__BackingField: Cryptforged Falchion
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 14
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.145, z: 1.225}
+--- !u!114 &-3670716632918018922
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Ritual Dagger
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_5_0
+  <DisplayName>k__BackingField: Pilgrim's Ritual Dagger
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 3
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 0.95, z: 1}
+--- !u!114 &-3154962078910748346
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Bastard Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_6_3
+  <DisplayName>k__BackingField: Cryptforged Bastard Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 13
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.145, z: 1.225}
+--- !u!114 &-2800460747670230084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Scale Vest
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_16_3
+  <DisplayName>k__BackingField: Cryptforged Scale Vest
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 20
+    Armor: 5
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.145, z: 1.225}
+--- !u!114 &-2601936644865332817
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Grave Cleaver
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_7_0
+  <DisplayName>k__BackingField: Pilgrim's Grave Cleaver
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 5
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 0.95, z: 1}
+--- !u!114 &-2523243041096302706
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Pilgrim Mantle
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_18_2
+  <DisplayName>k__BackingField: Ravenwatch Pilgrim Mantle
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 20
+    Armor: 3
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.0799999, z: 1.15}
+--- !u!114 &-2398448819845693308
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Hauberk
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_15_3
+  <DisplayName>k__BackingField: Cryptforged Hauberk
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 18
+    Armor: 4
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.145, z: 1.225}
+--- !u!114 &-2320423389983749089
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Scale Vest
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_16_0
+  <DisplayName>k__BackingField: Pilgrim's Scale Vest
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 8
+    Armor: 2
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 0.95, z: 1}
+--- !u!114 &-2205467718376633517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Brigandine
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_12_2
+  <DisplayName>k__BackingField: Ravenwatch Brigandine
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 18
+    Armor: 3
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.0799999, z: 1.15}
+--- !u!114 &-2034509812633656667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Sepulchral Edge
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_9_0
+  <DisplayName>k__BackingField: Pilgrim's Sepulchral Edge
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 7
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 0.95, z: 1}
+--- !u!114 &-1983576196890738878
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Sepulchral Edge
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_9_4
+  <DisplayName>k__BackingField: Royal Sepulchral Edge
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 19
+    Health: 4
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.21, z: 1.3}
+--- !u!114 &-1907766556087740479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Pilgrim Mantle
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_18_0
+  <DisplayName>k__BackingField: Pilgrim's Pilgrim Mantle
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 12
+    Armor: 1
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 0.95, z: 1}
+--- !u!114 &-979222201245831144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Ritual Dagger
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_5_4
+  <DisplayName>k__BackingField: Royal Ritual Dagger
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 15
+    Health: 4
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.21, z: 1.3}
+--- !u!114 &-899192583514789607
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Estoc
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_4_1
+  <DisplayName>k__BackingField: Militia Estoc
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 10
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.015, z: 1.075}
+--- !u!114 &-317781667985862087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Watch Blade
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_8_3
+  <DisplayName>k__BackingField: Cryptforged Watch Blade
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 15
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.145, z: 1.225}
+--- !u!114 &-218154125094748968
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Cuirass
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_13_4
+  <DisplayName>k__BackingField: Royal Cuirass
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 28
+    Armor: 6
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.21, z: 1.3}
+--- !u!114 &-165086214275804752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Scale Vest
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_16_2
+  <DisplayName>k__BackingField: Ravenwatch Scale Vest
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 16
+    Armor: 4
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.0799999, z: 1.15}
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf21151fa61c0f34aaa54b0b3bb4b4f1, type: 3}
+  m_Name: Expedition Armory
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ExpeditionItemCatalog
+  items:
+  - {fileID: 1481272010137856211}
+  - {fileID: 5769896908152888276}
+  - {fileID: 4784825886422097045}
+  - {fileID: 4500697135066768516}
+  - {fileID: 3888787664178273242}
+  - {fileID: 5499906587607180275}
+  - {fileID: -7729555493521711860}
+  - {fileID: 7892491461471408522}
+  - {fileID: -5382677656308901262}
+  - {fileID: 4283538726015105697}
+  - {fileID: 4558906323549483124}
+  - {fileID: 3422486855349319195}
+  - {fileID: -7404377295831326842}
+  - {fileID: -3692641335276230613}
+  - {fileID: 7336636124397239905}
+  - {fileID: 486398092071842707}
+  - {fileID: 2782406419403314543}
+  - {fileID: -6068647774496423777}
+  - {fileID: -7234237146187932127}
+  - {fileID: -3792150499974342347}
+  - {fileID: -3825493541645508237}
+  - {fileID: -899192583514789607}
+  - {fileID: 5320273411447025652}
+  - {fileID: 7472679311045125567}
+  - {fileID: 2108020430796082556}
+  - {fileID: -3670716632918018922}
+  - {fileID: 6776978406410411952}
+  - {fileID: -8450467639859894756}
+  - {fileID: -6734619419339653245}
+  - {fileID: -979222201245831144}
+  - {fileID: -5921523081930306631}
+  - {fileID: -4260883489256928579}
+  - {fileID: 7315234998083681529}
+  - {fileID: -3154962078910748346}
+  - {fileID: 1296837866620864226}
+  - {fileID: -2601936644865332817}
+  - {fileID: 434221284799253272}
+  - {fileID: 5722387928910275259}
+  - {fileID: 6917022318316862646}
+  - {fileID: 2850016878308300427}
+  - {fileID: 8233002183277563260}
+  - {fileID: 4163591025283783764}
+  - {fileID: -4107161328133181932}
+  - {fileID: -317781667985862087}
+  - {fileID: 7653306105213022847}
+  - {fileID: -2034509812633656667}
+  - {fileID: 7419725324607219143}
+  - {fileID: 6001344609093718865}
+  - {fileID: 651411338115673246}
+  - {fileID: -1983576196890738878}
+  - {fileID: 5399554770830588221}
+  - {fileID: 1000361435539337399}
+  - {fileID: 2206469608715234570}
+  - {fileID: 5770514414644710011}
+  - {fileID: 6201835523603891082}
+  - {fileID: 4939281912871804435}
+  - {fileID: -8693421388184652293}
+  - {fileID: 178586887273848964}
+  - {fileID: -4987962188922310854}
+  - {fileID: -4804946819279029891}
+  - {fileID: 1318246586237557517}
+  - {fileID: 9187059337045404172}
+  - {fileID: -2205467718376633517}
+  - {fileID: -7298815695847953207}
+  - {fileID: -5311343634607444719}
+  - {fileID: 639904634827684711}
+  - {fileID: 4069981149034086160}
+  - {fileID: -7377651385249503538}
+  - {fileID: -4040673423337025661}
+  - {fileID: -218154125094748968}
+  - {fileID: -8492776479149405462}
+  - {fileID: 5238760389705345765}
+  - {fileID: 3437080615064854102}
+  - {fileID: 1472286168750456890}
+  - {fileID: 6603722379312799245}
+  - {fileID: 1197649030280358898}
+  - {fileID: 6727108068913561041}
+  - {fileID: 103494522652523320}
+  - {fileID: -2398448819845693308}
+  - {fileID: -9201300525696341003}
+  - {fileID: -2320423389983749089}
+  - {fileID: -4750578227024790042}
+  - {fileID: -165086214275804752}
+  - {fileID: -2800460747670230084}
+  - {fileID: 234317037147484459}
+  - {fileID: 6018266504060894319}
+  - {fileID: 5292205288618687212}
+  - {fileID: 5063063083900021009}
+  - {fileID: 8329896433151552526}
+  - {fileID: 2986557524412060424}
+  - {fileID: -1907766556087740479}
+  - {fileID: 1281148896125892658}
+  - {fileID: -2523243041096302706}
+  - {fileID: 3910454687261299870}
+  - {fileID: 8674342548417001363}
+--- !u!114 &103494522652523320
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Hauberk
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_15_2
+  <DisplayName>k__BackingField: Ravenwatch Hauberk
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 14
+    Armor: 3
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.0799999, z: 1.15}
+--- !u!114 &178586887273848964
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Mail
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_11_2
+  <DisplayName>k__BackingField: Ravenwatch Mail
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 16
+    Armor: 5
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.0799999, z: 1.15}
+--- !u!114 &234317037147484459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Scale Vest
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_16_4
+  <DisplayName>k__BackingField: Royal Scale Vest
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 24
+    Armor: 6
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.21, z: 1.3}
+--- !u!114 &434221284799253272
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Grave Cleaver
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_7_1
+  <DisplayName>k__BackingField: Militia Grave Cleaver
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 8
+    Health: 1
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.015, z: 1.075}
+--- !u!114 &486398092071842707
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Shortsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_3_0
+  <DisplayName>k__BackingField: Pilgrim's Shortsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 6
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 0.95, z: 1}
+--- !u!114 &639904634827684711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Cuirass
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_13_0
+  <DisplayName>k__BackingField: Pilgrim's Cuirass
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 12
+    Armor: 2
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 0.95, z: 1}
+--- !u!114 &651411338115673246
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Sepulchral Edge
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_9_3
+  <DisplayName>k__BackingField: Cryptforged Sepulchral Edge
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 16
+    Health: 3
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.145, z: 1.225}
+--- !u!114 &1000361435539337399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Coat
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_10_1
+  <DisplayName>k__BackingField: Militia Coat
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 10
+    Armor: 3
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.015, z: 1.075}
+--- !u!114 &1197649030280358898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Hauberk
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_15_0
+  <DisplayName>k__BackingField: Pilgrim's Hauberk
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 6
+    Armor: 1
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 0.95, z: 1}
+--- !u!114 &1281148896125892658
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Pilgrim Mantle
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_18_1
+  <DisplayName>k__BackingField: Militia Pilgrim Mantle
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 16
+    Armor: 2
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.015, z: 1.075}
+--- !u!114 &1296837866620864226
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Bastard Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_6_4
+  <DisplayName>k__BackingField: Royal Bastard Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 16
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.21, z: 1.3}
+--- !u!114 &1318246586237557517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Brigandine
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_12_0
+  <DisplayName>k__BackingField: Pilgrim's Brigandine
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 10
+    Armor: 1
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 0.95, z: 1}
+--- !u!114 &1472286168750456890
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Lamellar
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_14_3
+  <DisplayName>k__BackingField: Cryptforged Lamellar
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 26
+    Armor: 6
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.145, z: 1.225}
+--- !u!114 &1481272010137856211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Arming Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_0_0
+  <DisplayName>k__BackingField: Pilgrim's Arming Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 3
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 0.95, z: 1}
+--- !u!114 &2108020430796082556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Estoc
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_4_4
+  <DisplayName>k__BackingField: Royal Estoc
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 19
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.21, z: 1.3}
+--- !u!114 &2206469608715234570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Coat
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_10_2
+  <DisplayName>k__BackingField: Ravenwatch Coat
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 14
+    Armor: 4
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.0799999, z: 1.15}
+--- !u!114 &2782406419403314543
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Shortsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_3_1
+  <DisplayName>k__BackingField: Militia Shortsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 9
+    Health: 1
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.015, z: 1.075}
+--- !u!114 &2850016878308300427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Grave Cleaver
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_7_4
+  <DisplayName>k__BackingField: Royal Grave Cleaver
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 17
+    Health: 4
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.21, z: 1.3}
+--- !u!114 &2986557524412060424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Warden Plate
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_17_4
+  <DisplayName>k__BackingField: Royal Warden Plate
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 26
+    Armor: 7
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.21, z: 1.3}
+--- !u!114 &3422486855349319195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Falchion
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_2_1
+  <DisplayName>k__BackingField: Militia Falchion
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 8
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.015, z: 1.075}
+--- !u!114 &3437080615064854102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Lamellar
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_14_2
+  <DisplayName>k__BackingField: Ravenwatch Lamellar
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 22
+    Armor: 5
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.0799999, z: 1.15}
+--- !u!114 &3888787664178273242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Arming Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_0_4
+  <DisplayName>k__BackingField: Royal Arming Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 15
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.21, z: 1.3}
+--- !u!114 &3910454687261299870
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Pilgrim Mantle
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_18_3
+  <DisplayName>k__BackingField: Cryptforged Pilgrim Mantle
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 24
+    Armor: 4
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.145, z: 1.225}
+--- !u!114 &4069981149034086160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Cuirass
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_13_1
+  <DisplayName>k__BackingField: Militia Cuirass
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 16
+    Armor: 3
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.015, z: 1.075}
+--- !u!114 &4163591025283783764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Watch Blade
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_8_1
+  <DisplayName>k__BackingField: Militia Watch Blade
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 9
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.015, z: 1.075}
+--- !u!114 &4283538726015105697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Longsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_1_4
+  <DisplayName>k__BackingField: Royal Longsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 16
+    Health: 4
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.21, z: 1.3}
+--- !u!114 &4500697135066768516
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Arming Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_0_3
+  <DisplayName>k__BackingField: Cryptforged Arming Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 12
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.145, z: 1.225}
+--- !u!114 &4558906323549483124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Falchion
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_2_0
+  <DisplayName>k__BackingField: Pilgrim's Falchion
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 5
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 0.95, z: 1}
+--- !u!114 &4784825886422097045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Arming Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_0_2
+  <DisplayName>k__BackingField: Ravenwatch Arming Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 9
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.0799999, z: 1.15}
+--- !u!114 &4939281912871804435
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Mail
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_11_0
+  <DisplayName>k__BackingField: Pilgrim's Mail
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 8
+    Armor: 3
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 0.95, z: 1}
+--- !u!114 &5063063083900021009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Warden Plate
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_17_2
+  <DisplayName>k__BackingField: Ravenwatch Warden Plate
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 18
+    Armor: 5
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.0799999, z: 1.15}
+--- !u!114 &5238760389705345765
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Lamellar
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_14_1
+  <DisplayName>k__BackingField: Militia Lamellar
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 18
+    Armor: 4
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.015, z: 1.075}
+--- !u!114 &5292205288618687212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Warden Plate
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_17_1
+  <DisplayName>k__BackingField: Militia Warden Plate
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 14
+    Armor: 4
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.015, z: 1.075}
+--- !u!114 &5320273411447025652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Estoc
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_4_2
+  <DisplayName>k__BackingField: Ravenwatch Estoc
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 13
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.0799999, z: 1.15}
+--- !u!114 &5399554770830588221
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Coat
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_10_0
+  <DisplayName>k__BackingField: Pilgrim's Coat
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 6
+    Armor: 2
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 0.95, z: 1}
+--- !u!114 &5499906587607180275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Longsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_1_0
+  <DisplayName>k__BackingField: Pilgrim's Longsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 4
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 0.95, z: 1}
+--- !u!114 &5722387928910275259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Grave Cleaver
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_7_2
+  <DisplayName>k__BackingField: Ravenwatch Grave Cleaver
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 11
+    Health: 2
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.0799999, z: 1.15}
+--- !u!114 &5769896908152888276
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Arming Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_0_1
+  <DisplayName>k__BackingField: Militia Arming Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 6
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.015, z: 1.075}
+--- !u!114 &5770514414644710011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Coat
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_10_3
+  <DisplayName>k__BackingField: Cryptforged Coat
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 18
+    Armor: 5
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.145, z: 1.225}
+--- !u!114 &6001344609093718865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Sepulchral Edge
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_9_2
+  <DisplayName>k__BackingField: Ravenwatch Sepulchral Edge
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 13
+    Health: 2
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.0799999, z: 1.15}
+--- !u!114 &6018266504060894319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Warden Plate
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_17_0
+  <DisplayName>k__BackingField: Pilgrim's Warden Plate
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 10
+    Armor: 3
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 0.95, z: 1}
+--- !u!114 &6201835523603891082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Coat
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_10_4
+  <DisplayName>k__BackingField: Royal Coat
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 22
+    Armor: 6
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.21, z: 1.3}
+--- !u!114 &6603722379312799245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Lamellar
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_14_4
+  <DisplayName>k__BackingField: Royal Lamellar
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 30
+    Armor: 7
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.21, z: 1.3}
+--- !u!114 &6727108068913561041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Hauberk
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_15_1
+  <DisplayName>k__BackingField: Militia Hauberk
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 10
+    Armor: 2
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.015, z: 1.075}
+--- !u!114 &6776978406410411952
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Ritual Dagger
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_5_1
+  <DisplayName>k__BackingField: Militia Ritual Dagger
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 6
+    Health: 1
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1.015, z: 1.075}
+--- !u!114 &6917022318316862646
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Grave Cleaver
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_7_3
+  <DisplayName>k__BackingField: Cryptforged Grave Cleaver
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 14
+    Health: 3
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.145, z: 1.225}
+--- !u!114 &7315234998083681529
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Bastard Sword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_6_2
+  <DisplayName>k__BackingField: Ravenwatch Bastard Sword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 10
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.0799999, z: 1.15}
+--- !u!114 &7336636124397239905
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Falchion
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_2_4
+  <DisplayName>k__BackingField: Royal Falchion
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 17
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.21, z: 1.3}
+--- !u!114 &7419725324607219143
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Sepulchral Edge
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_9_1
+  <DisplayName>k__BackingField: Militia Sepulchral Edge
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 10
+    Health: 1
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.015, z: 1.075}
+--- !u!114 &7472679311045125567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Estoc
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_4_3
+  <DisplayName>k__BackingField: Cryptforged Estoc
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 16
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.48, y: 1.145, z: 1.225}
+--- !u!114 &7653306105213022847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Watch Blade
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_8_4
+  <DisplayName>k__BackingField: Royal Watch Blade
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 18
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.21, z: 1.3}
+--- !u!114 &7892491461471408522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Longsword
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_1_2
+  <DisplayName>k__BackingField: Ravenwatch Longsword
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 10
+    Health: 2
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: be7b25c0e7510cc478b47b8a7cec0678, type: 2}
+  <VisualScale>k__BackingField: {x: 1.12, y: 1.0799999, z: 1.15}
+--- !u!114 &8233002183277563260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Pilgrim's Watch Blade
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_8_0
+  <DisplayName>k__BackingField: Pilgrim's Watch Blade
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 6
+    Health: 0
+    Armor: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 03a909c9606125d4284fafefc0d562ce, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 0.95, z: 1}
+--- !u!114 &8329896433151552526
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Cryptforged Warden Plate
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_17_3
+  <DisplayName>k__BackingField: Cryptforged Warden Plate
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 22
+    Armor: 6
+  <Material>k__BackingField: {fileID: 2100000, guid: cd50f97ac9351a9468c51b6e0de00a3d, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.145, z: 1.225}
+--- !u!114 &8674342548417001363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Royal Pilgrim Mantle
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_18_4
+  <DisplayName>k__BackingField: Royal Pilgrim Mantle
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 28
+    Armor: 5
+  <Material>k__BackingField: {fileID: 2100000, guid: 05df8dc146265ac408cc05e67a636905, type: 2}
+  <VisualScale>k__BackingField: {x: 1.36, y: 1.21, z: 1.3}
+--- !u!114 &9187059337045404172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Militia Brigandine
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: expedition_12_1
+  <DisplayName>k__BackingField: Militia Brigandine
+  <Slot>k__BackingField: 1
+  <Size>k__BackingField: {x: 2, y: 2}
+  <BaseBonuses>k__BackingField:
+    Damage: 0
+    Health: 14
+    Armor: 2
+  <Material>k__BackingField: {fileID: 2100000, guid: a3544ea93380a2e4d98e75e8cc65224c, type: 2}
+  <VisualScale>k__BackingField: {x: 1.24, y: 1.015, z: 1.075}

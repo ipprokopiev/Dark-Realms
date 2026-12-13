@@ -14,7 +14,7 @@ namespace DarkRealms
         public Vector2Int Entrance => rooms[0];
         public Vector2Int Vault => rooms[4];
 
-        public static DungeonLayout Generate(int seed)
+        public static DungeonLayout Generate(int seed, int style = 0)
         {
             var rng = new System.Random(seed);
             int bend = rng.Next(2) == 0 ? -1 : 1;
@@ -31,9 +31,26 @@ namespace DarkRealms
                 map.rooms.Add(new Vector2Int(0, 2));
             if (rng.Next(2) == 0)
                 map.rooms.Add(new Vector2Int(bend * 2, 2));
+            if (style == 1)
+            {
+                map.AddChamber(new Vector2Int(0, 2));
+                map.AddChamber(new Vector2Int(0, 3));
+                map.AddChamber(new Vector2Int(0, 4));
+            }
+            else if (style == 2)
+            {
+                map.AddChamber(new Vector2Int(bend * 2, 1));
+                map.AddChamber(new Vector2Int(bend * 3, 1));
+                map.AddChamber(new Vector2Int(bend * 2, 3));
+            }
             return map;
         }
 
+        private void AddChamber(Vector2Int chamber)
+        {
+            if (!rooms.Contains(chamber))
+                rooms.Add(chamber);
+        }
         public bool Contains(Vector2Int cell) => rooms.Contains(cell);
         public float SideOf(Vector2Int cell) => cell == Vault ? 7.25f : RoomSide;
 

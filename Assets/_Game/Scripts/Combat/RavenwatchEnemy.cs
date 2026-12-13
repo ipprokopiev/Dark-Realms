@@ -18,6 +18,7 @@ namespace DarkRealms
         private Vector3 home;
         private Quaternion homeRotation;
         private float nextPath, hitAt, nextStrike;
+        private float slowedUntil;
         private State state;
         public CombatVitals Vitals { get; private set; }
 
@@ -51,6 +52,11 @@ namespace DarkRealms
 
         private void Update()
         {
+            if (slowedUntil > 0f && Time.time >= slowedUntil)
+            {
+                slowedUntil = 0f;
+                agent.speed = Vitals.Profile.MoveSpeed;
+            }
             if (boss || !Vitals.IsAlive || !agent.isOnNavMesh)
                 return;
 
@@ -109,6 +115,14 @@ namespace DarkRealms
             }
         }
 
+        public void Slow(float seconds)
+        {
+            if (!Vitals.IsAlive)
+                return;
+            slowedUntil = Mathf.Max(slowedUntil, Time.time + seconds);
+            agent.speed = Vitals.Profile.MoveSpeed * (boss ? .82f : .52f);
+        }
+
         public void ReceiveHit(int damage)
         {
             if (boss)
@@ -130,6 +144,8 @@ namespace DarkRealms
             pose.SetFallen(false);
             state = State.Idle;
             nextPath = nextStrike = 0f;
+            slowedUntil = 0f;
+            agent.speed = Vitals.Profile.MoveSpeed;
             if (boss)
                 boss.ResetCycle();
             agent.enabled = true;

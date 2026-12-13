@@ -12,6 +12,10 @@ namespace DarkRealms
         private PlayerMotor motor;
         private LocomotionPose pose;
         private HeroStats stats;
+        private HeroProgression progression;
+        private readonly float[] cooldowns = new float[3 + ActiveSkillsCount];
+        private const int ActiveSkillsCount = ClassSkills.PerClass * 3;
+        private ActiveSkill charging;
         private RavenwatchEnemy target, strikeTarget;
         private bool casting;
         private Vector3 castPoint;
@@ -35,6 +39,7 @@ namespace DarkRealms
             motor = GetComponent<PlayerMotor>();
             pose = GetComponent<LocomotionPose>();
             stats = GetComponent<HeroStats>();
+            progression = GetComponent<HeroProgression>();
             Vitals = GetComponent<CombatVitals>();
             Vitals.Died += Die;
         }
@@ -50,9 +55,14 @@ namespace DarkRealms
             {
                 if (Time.time >= hitAt)
                 {
-                    var skill = Vitals.Profile.Skill;
-                    feedback.Burst(castPoint, skill.Radius);
-                    encounter.HitArea(castPoint, skill.Radius, stats.SkillDamage, obstacles);
+                    if (charging == ActiveSkill.VeilBurst)
+                    {
+                        var skill = Vitals.Profile.Skill;
+                        feedback.Burst(castPoint, skill.Radius);
+                        encounter.HitArea(castPoint, skill.Radius, stats.SkillDamage, obstacles);
+                    }
+                    else
+                        ApplyClassSkill(ClassSkills.Get(charging));
                     casting = false;
                 }
                 return;
@@ -64,8 +74,11 @@ namespace DarkRealms
                 if (Time.time < hitAt)
                     return;
 
-                feedback.Swing(transform.position, transform.forward, primary.Range, true);
-                if (CanReach(strikeTarget, primary.Range))
+                if (progression.Class == HeroClass.Warrior)
+                    feedback.Swing(transform.position, transform.forward, primary.Range, true);
+                else
+                    feedback.Channel(strikeTarget.transform.position, .53f, .22f);
+                if (CanReach(strikeTarget, stats.PrimaryRange))
                     strikeTarget.ReceiveHit(stats.MeleeDamage);
                 strikeTarget = null;
             }
@@ -80,7 +93,7 @@ namespace DarkRealms
                 return;
             }
 
-            if (CanReach(target, primary.Range))
+            if (CanReach(target, stats.PrimaryRange))
             {
                 motor.Stop();
                 CombatTargeting.Face(transform, target.transform.position);
@@ -89,7 +102,7 @@ namespace DarkRealms
                     strikeTarget = target;
                     hitAt = Time.time + primary.Windup;
                     readyAt = hitAt + primary.Recovery * stats.MeleeRecoveryFactor;
-                    pose.PlayAttack(primary.Windup + .19f);
+                    pose.PlayAttack(primary.Windup + .19f, progression.Class != HeroClass.Warrior);
                 }
             }
             else if (Time.time >= nextPath)
@@ -119,12 +132,84 @@ namespace DarkRealms
             motor.Stop();
             CombatTargeting.Face(transform, point);
             casting = true;
+            charging = ActiveSkill.VeilBurst;
             castPoint = point;
             hitAt = Time.time + skill.Windup;
             readyAt = hitAt + skill.Recovery;
             pose.PlayAttack(skill.Windup + .2f, true);
             feedback.Channel(point, skill.Radius, skill.Windup);
             return true;
+        }
+
+        public bool IsReady(ActiveSkill skill)
+        {
+            if (skill == ActiveSkill.VeilBurst)
+                return SkillReady;
+            if (skill == ActiveSkill.VeilStep)
+                return StepReady;
+            return CanMove && ClassSkills.IsClassSkill(skill) && ClassSkills.Available(skill, progression.Class, progression.Level) &&
+                Time.time >= readyAt && Time.time >= cooldowns[(int)skill] && Vitals.Mana >= ClassSkills.Get(skill).Mana;
+        }
+
+        public bool TryUse(ActiveSkill skill, Vector3 point)
+        {
+            if (skill == ActiveSkill.VeilBurst)
+                return TryCast(point);
+            if (skill == ActiveSkill.VeilStep)
+                return TryStep(point);
+            if (!IsReady(skill))
+                return false;
+            var design = ClassSkills.Get(skill);
+            if (design.Effect == SkillEffect.Step)
+            {
+                Vector3 before = transform.position;
+                if (!motor.StepToward(point, design.Range))
+                    return false;
+                Vitals.TrySpendMana(design.Mana);
+                Vitals.Protect(.28f);
+                feedback.Channel(before, .65f, .25f);
+                feedback.Channel(transform.position, design.Radius, .28f);
+                CancelAttack();
+            }
+            else
+            {
+                if (design.Range == 0f)
+                    point = transform.position;
+                else if (!CombatTargeting.CanReach(transform.position, point, design.Range, obstacles))
+                    return false;
+                Vitals.TrySpendMana(design.Mana);
+                CancelAttack();
+                motor.Stop();
+                CombatTargeting.Face(transform, point);
+                casting = true;
+                charging = skill;
+                castPoint = point;
+                hitAt = Time.time + .21f;
+                readyAt = hitAt + .38f;
+                pose.PlayAttack(.4f, true);
+                feedback.Channel(point, design.Radius, .21f);
+            }
+            cooldowns[(int)skill] = Time.time + design.Cooldown;
+            return true;
+        }
+
+        private void ApplyClassSkill(ClassSkill skill)
+        {
+            feedback.Burst(castPoint, skill.Radius);
+            if (skill.Effect == SkillEffect.Ward)
+                Vitals.Protect(skill.Power);
+            else if (skill.Effect == SkillEffect.Heal)
+                Vitals.Heal(skill.Power + progression.Attribute(HeroAttribute.Vitality));
+            else
+            {
+                int bonus = progression.Class == HeroClass.Warrior
+                    ? progression.Attribute(HeroAttribute.Strength)
+                    : progression.Attribute(HeroAttribute.Intelligence);
+                int dealt = encounter.HitArea(castPoint, skill.Radius, skill.Power + bonus * 2, obstacles,
+                    skill.Effect == SkillEffect.Slow);
+                if (skill.Effect == SkillEffect.Drain)
+                    Vitals.Heal(dealt / 2);
+            }
         }
 
         public void CancelAttack()
@@ -154,6 +239,7 @@ namespace DarkRealms
             casting = false;
             readyAt = 0f;
             nextStep = 0f;
+            System.Array.Clear(cooldowns, 0, cooldowns.Length);
             Vitals.Restore();
             pose.SetFallen(false);
             motor.ResetToSpawn();

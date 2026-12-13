@@ -55,7 +55,13 @@ namespace DarkRealms
             invulnerableUntil = 0f;
         }
 
-        public void Protect(float seconds) => invulnerableUntil = Time.time + seconds;
+        public void Protect(float seconds) => invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
+
+        public void Heal(int amount)
+        {
+            if (IsAlive && amount > 0)
+                Health = Mathf.Min(MaxHealth, Health + amount);
+        }
 
         public void SetBonuses(int health, int mana, int damageReduction)
         {

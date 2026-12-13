@@ -97,7 +97,7 @@ namespace DarkRealms.Tests
             yield return null;
             var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             Assert.That(hud.Q<Label>("objective").text, Is.EqualTo("Watchstone discovered"));
-            foreach (var enemy in Object.FindObjectsByType<RavenwatchEnemy>())
+            foreach (var enemy in Object.FindAnyObjectByType<CombatEncounter>().Guardians)
                 enemy.ReceiveHit(enemy.Vitals.Health);
             yield return null;
             Assert.That(hud.Q<Label>("objective").text, Is.EqualTo("Watchstone secured"));
@@ -577,7 +577,85 @@ namespace DarkRealms.Tests
         }
 
         private static RavenwatchEnemy WestGuardian() =>
-            Object.FindObjectsByType<RavenwatchEnemy>().Single(foe => foe.transform.position.x < 0f);
+            Object.FindAnyObjectByType<CombatEncounter>().Guardians.Single(foe => foe.transform.position.x < 0f);
+
+        [UnityTest]
+        public IEnumerator CampClassSelectionChangesSkillsAndSurvivesReload()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var progression = player.GetComponent<HeroProgression>();
+            var stats = player.GetComponent<HeroStats>();
+            Assert.That(progression.Rules.LevelCap, Is.EqualTo(20));
+            Assert.That(progression.Class, Is.EqualTo(HeroClass.Warrior));
+            Assert.That(stats.PrimaryRange, Is.LessThan(3));
+            var (sheet, hud) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            yield return ClickButton(hud.Q<Button>("class-Sorcerer"));
+            Assert.That(progression.Class, Is.EqualTo(HeroClass.Sorcerer));
+            Assert.That(progression.SkillAt(SkillSlot.RightMouse), Is.EqualTo(ActiveSkill.Ember));
+            Assert.That(stats.PrimaryRange, Is.GreaterThan(8));
+            Assert.That(hud.Q<Button>("choose-Meteor").enabledSelf, Is.False);
+            yield return ClickButton(hud.Q<Button>("class-Necromancer"));
+            Assert.That(progression.SkillAt(SkillSlot.Q), Is.EqualTo(ActiveSkill.Siphon));
+            Assert.That(hud.Q<Button>("choose-Ember"), Is.Null);
+            yield return ClickButton(hud.Q<Button>("close-sheet"));
+            float mana = combat.Vitals.Mana;
+            Vector3 position = player.transform.position + Vector3.forward * 3f;
+            yield return Click(position, MouseButton.Right);
+            yield return Until(() => combat.Vitals.Mana < mana);
+            Assert.That(combat.Vitals.Mana, Is.EqualTo(mana - ClassSkills.Get(ActiveSkill.GraveBolt).Mana));
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.heroClass == HeroClass.Necromancer);
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var restored = Object.FindAnyObjectByType<HeroProgression>();
+            Assert.That(restored.Class, Is.EqualTo(HeroClass.Necromancer));
+            Assert.That(restored.SkillAt(SkillSlot.RightMouse), Is.EqualTo(ActiveSkill.GraveBolt));
+        }
+
+        [UnityTest]
+        public IEnumerator BothExpeditionsOpenAfterPatrolsAndSaveTheirRelics()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var kael = world.MapSites.Single(site => site.Action == SiteAction.Talk);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var agent = player.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(kael.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(kael), Is.True);
+            world.ConfirmDialogue();
+            foreach (var map in new[] { (WorldArea.Cemetery, WorldArea.Cellars), (WorldArea.Hollowbrook, WorldArea.Ossuary) })
+            {
+                Assert.That(world.Travel(map.Item1), Is.True);
+                var route = world.Expedition;
+                Assert.That(world.Travel(map.Item2), Is.False);
+                foreach (var patrol in route.Patrol)
+                    patrol.ReceiveHit(patrol.Vitals.Health);
+                yield return Until(() => world.MissionDone(map.Item1 == WorldArea.Cemetery ? 1 : 5));
+                Assert.That(world.Travel(map.Item2), Is.True);
+                yield return null;
+                var path = new NavMeshPath();
+                Assert.That(agent.CalculatePath(route.Relic.transform.position, path), Is.True);
+                Assert.That(path.status, Is.EqualTo(NavMeshPathStatus.PathComplete));
+                Assert.That(agent.Warp(route.Relic.transform.position), Is.True);
+                Assert.That(world.Interact(route.Relic), Is.False);
+                var boss = world.ActiveBoss;
+                yield return Until(() => boss.Engaged && boss.TelegraphName != null);
+                foreach (var guard in route.Guards)
+                    guard.ReceiveHit(guard.Vitals.Health);
+                Assert.That(world.Interact(route.Relic), Is.True);
+            }
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            Assert.That(agent.Warp(kael.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(kael), Is.True);
+            world.CloseDialogue();
+            Assert.That(world.MissionFlags, Is.EqualTo(511));
+            int armory = Resources.FindObjectsOfTypeAll<ItemDefinition>().Select(item => item.Id)
+                .Where(id => id.StartsWith("expedition_")).Distinct().Count();
+            Assert.That(armory, Is.EqualTo(95));
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.expeditionMissions == 511);
+        }
 
         private IEnumerator WarpToCourtyard()
         {

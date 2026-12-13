@@ -15,6 +15,8 @@ namespace DarkRealms
         public int level, experience, attributePoints, skillPoints, veilBurstRank;
         public int[] attributes;
         public ActiveSkill[] skillSlots;
+        public HeroClass heroClass;
+        public int expeditionMissions;
         public SavedItem[] items;
     }
 

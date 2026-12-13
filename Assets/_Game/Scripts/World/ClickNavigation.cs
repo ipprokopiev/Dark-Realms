@@ -219,18 +219,25 @@ namespace DarkRealms
         {
             if (skill == ActiveSkill.Empty)
                 return;
-            if (skill == ActiveSkill.VeilBurst)
+            if (ClassSkills.IsClassSkill(skill) && ClassSkills.Get(skill).Range == 0f)
+            {
+                if (combat.TryUse(skill, player.transform.position))
+                    CancelPickup();
+                return;
+            }
+            if (skill != ActiveSkill.VeilStep &&
+                (!ClassSkills.IsClassSkill(skill) || ClassSkills.Get(skill).Effect != SkillEffect.Step))
             {
                 var target = EnemyAt(point);
                 if (target)
                 {
-                    if (combat.TryCast(target.transform.position))
+                    if (combat.TryUse(skill, target.transform.position))
                         CancelPickup();
                     return;
                 }
             }
             if (Physics.Raycast(view.ScreenPointToRay(point), out var hit, view.farClipPlane, walkableSurfaces) &&
-                (skill == ActiveSkill.VeilStep ? combat.TryStep(hit.point) : combat.TryCast(hit.point)))
+                combat.TryUse(skill, hit.point))
                 CancelPickup();
         }
 

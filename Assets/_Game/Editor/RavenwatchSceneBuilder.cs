@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Unity.AI.Navigation;
 using Unity.Cinemachine;
 using UnityEditor;
@@ -167,7 +168,10 @@ namespace DarkRealms.Editor
             actor.AddComponent<LocomotionPose>().Configure(agent, rig, leftLeg, rightLeg, leftArm, rightArm);
             actor.AddComponent<HeroProgression>().Configure(LoadOrCreate<ProgressionRules>(Settings + "/Ironborn Progression.asset"));
             actor.AddComponent<HeroInventory>();
-            actor.AddComponent<GearAppearance>().Configure(edge.GetComponent<MeshRenderer>(), plate.GetComponent<MeshRenderer>());
+            var gear = actor.AddComponent<GearAppearance>();
+            gear.Configure(edge.GetComponent<MeshRenderer>(), plate.GetComponent<MeshRenderer>());
+            gear.ConfigureClassMantles(cape.GetComponent<MeshRenderer>(), MaterialAt("Arcane Scholar Mantle", "#3c69a5"),
+                MaterialAt("Soulkeeper Mantle", "#326b65"));
             return motor;
 
             Transform Leg(float x)
@@ -222,14 +226,18 @@ namespace DarkRealms.Editor
             var gameplay = new GameObject("Exploration");
             var encounter = CreateCombat(player, gameplay.transform);
             var zones = CreateZones(player, encounter);
-            var loot = CreateLoot(player, encounter, zones.Guards, zones.Queen, gameplay.transform, out var catalog,
+            var expedition = CreateExpeditions(player, encounter, zones.Camp.parent);
+            encounter.SetAdditional(zones.Guards.Append(zones.Queen)
+                .Concat(expedition.Routes.SelectMany(branch => branch.Patrol.Concat(branch.Guards))).ToArray());
+            var loot = CreateLoot(player, encounter, zones.Guards, zones.Queen, expedition.Routes, gameplay.transform, out var catalog,
                 out var royalReward);
             var route = gameplay.AddComponent<WatchstoneRoute>();
             route.Configure(player, target);
             var world = gameplay.AddComponent<WorldJourney>();
             world.Configure(player, virtualCamera, zones.Camp, zones.Road, zones.Crypt, zones.Return,
                 route, encounter, loot, zones.Dungeon, LoadOrCreate<RavenwatchQuest>(Settings + "/Ravenwatch Quest.asset"),
-                catalog, zones.Sites, zones.Throne, zones.Queen, zones.Testimony, zones.Chest, royalReward);
+                catalog, zones.Sites.Concat(expedition.Sites).ToArray(), zones.Throne, zones.Queen, zones.Testimony, zones.Chest, royalReward);
+            world.ConfigureExpeditions(expedition.Routes);
 
             var hud = new GameObject("Exploration HUD");
             var uiInput = new GameObject("Interface Input");
@@ -244,7 +252,7 @@ namespace DarkRealms.Editor
             document.panelSettings = panel;
             document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(Root + "/UI/Exploration.uxml");
             var sheet = hud.AddComponent<CharacterSheet>();
-            sheet.Configure(player.gameObject, loot);
+            sheet.Configure(player.gameObject, loot, world);
             var navigation = gameplay.AddComponent<ClickNavigation>();
             navigation.Configure(player, camera, virtualCamera, marker, 1 << GroundLayer,
                 CombatObstacles | (1 << EnemyLayer), sheet, loot, 1 << LootLayer, world, 1 << SiteLayer);

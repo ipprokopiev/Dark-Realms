@@ -97,8 +97,7 @@ namespace DarkRealms
                 string text = $"{ActiveSkills.Key(slot)}  {ActiveSkills.Name(skill)}";
                 if (label.text != text)
                     label.text = text;
-                bool ready = skill == ActiveSkill.VeilBurst ? combat.SkillReady :
-                    skill == ActiveSkill.VeilStep && combat.StepReady;
+                bool ready = combat.IsReady(skill);
                 label.EnableInClassList("unavailable", !ready);
             }
 

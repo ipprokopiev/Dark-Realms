@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using System.Collections.Generic;
 
 namespace DarkRealms
 {
@@ -12,25 +13,29 @@ namespace DarkRealms
         [SerializeField] private HeroStats stats;
         [SerializeField] private CombatVitals vitals;
         [SerializeField] private LootRewards loot;
+        [SerializeField] private WorldJourney world;
         private VisualElement sheet, board;
         private Label heading, summary, attributePoints, skillPoints, detail;
         private Button train, equipButton, dropButton, weapon, armor, close;
         private readonly Button[] attributeButtons = new Button[4];
         private readonly Button[] slotButtons = new Button[ActiveSkills.SlotCount];
-        private readonly Button[] skillChoices = new Button[3];
+        private readonly Dictionary<ActiveSkill, Button> skillChoices = new();
+        private readonly Button[] classButtons = new Button[3];
+        private VisualElement skillChoiceRow;
         private ActiveSkill selectedSkill = ActiveSkill.VeilBurst;
         private ItemRoll selected;
         private string actionNote;
         private float timeScaleBeforeOpen;
         public bool IsOpen { get; private set; }
 
-        public void Configure(GameObject hero, LootRewards rewards)
+        public void Configure(GameObject hero, LootRewards rewards, WorldJourney journey)
         {
             progression = hero.GetComponent<HeroProgression>();
             inventory = hero.GetComponent<HeroInventory>();
             stats = hero.GetComponent<HeroStats>();
             vitals = hero.GetComponent<CombatVitals>();
             loot = rewards;
+            world = journey;
         }
 
         private void OnEnable()
@@ -56,17 +61,18 @@ namespace DarkRealms
             dropButton.clicked += DropSelected;
             close.clicked += Close;
 
-            for (int i = 0; i < skillChoices.Length; i++)
+            skillChoiceRow = root.Q("skill-choices");
+            for (int i = 0; i < classButtons.Length; i++)
             {
-                var skill = (ActiveSkill)i;
-                var option = new Button(() => SelectSkill(skill))
+                var hero = (HeroClass)i;
+                var option = new Button(() => ChooseClass(hero))
                 {
-                    name = $"choose-{skill}",
-                    text = skill == ActiveSkill.Empty ? "Clear slot" : ActiveSkills.Name(skill)
+                    name = $"class-{hero}",
+                    text = ClassSkills.Name(hero)
                 };
                 option.AddToClassList("sheet-button");
-                root.Q("skill-choices").Add(option);
-                skillChoices[i] = option;
+                root.Q("class-choices").Add(option);
+                classButtons[i] = option;
             }
             for (int i = 0; i < slotButtons.Length; i++)
             {
@@ -104,8 +110,10 @@ namespace DarkRealms
                 button.RemoveFromHierarchy();
             foreach (var button in slotButtons)
                 button.RemoveFromHierarchy();
-            foreach (var button in skillChoices)
+            foreach (var button in classButtons)
                 button.RemoveFromHierarchy();
+            skillChoiceRow.Clear();
+            skillChoices.Clear();
         }
 
         public void Toggle()
@@ -139,9 +147,9 @@ namespace DarkRealms
 
         private void Refresh()
         {
-            heading.text = $"Ironborn  /  Level {progression.Level}";
+            heading.text = $"{ClassSkills.Name(progression.Class)}  /  Level {progression.Level}";
             summary.text = $"Life {vitals.MaxHealth}  ·  Mana {vitals.MaxMana}  ·  Armor {stats.Armor}\n" +
-                $"Sword {stats.MeleeDamage} damage  ·  Veil Burst {stats.SkillDamage} damage";
+                $"Attack {stats.MeleeDamage} damage  ·  Veil Burst {stats.SkillDamage} damage";
             attributePoints.text = $"Attributes  ·  {progression.AttributePoints} points";
             skillPoints.text = $"Skill  ·  {progression.SkillPoints} points";
 
@@ -159,6 +167,12 @@ namespace DarkRealms
             ShowGear(armor, EquipmentSlot.Armor, "Ironborn Breastplate");
             RefreshBoard();
             RefreshSelection();
+            for (int i = 0; i < classButtons.Length; i++)
+            {
+                classButtons[i].SetEnabled(world.Area == WorldArea.Camp);
+                classButtons[i].EnableInClassList("selected", i == (int)progression.Class);
+            }
+            RefreshSkillChoices();
             RefreshSkillSlots();
         }
 
@@ -268,10 +282,45 @@ namespace DarkRealms
             RefreshSkillSlots();
         }
 
+        private void ChooseClass(HeroClass hero)
+        {
+            if (world.Area == WorldArea.Camp && progression.ChooseClass(hero))
+                vitals.Restore();
+        }
+
+        private void RefreshSkillChoices()
+        {
+            skillChoiceRow.Clear();
+            skillChoices.Clear();
+            if (!ClassSkills.Available(selectedSkill, progression.Class, progression.Level))
+                selectedSkill = ActiveSkill.VeilBurst;
+            Add(ActiveSkill.Empty);
+            Add(ActiveSkill.VeilBurst);
+            Add(ActiveSkill.VeilStep);
+            for (int i = 0; i < ClassSkills.PerClass; i++)
+                Add(ClassSkills.At(progression.Class, i));
+
+            void Add(ActiveSkill skill)
+            {
+                bool enabled = ClassSkills.Available(skill, progression.Class, progression.Level);
+                string label = skill == ActiveSkill.Empty ? "Clear slot" : ActiveSkills.Name(skill);
+                var button = new Button(() => SelectSkill(skill))
+                {
+                    name = $"choose-{skill}",
+                    text = enabled ? label : $"{label} · Lv {ClassSkills.Get(skill).Level}",
+                    tooltip = ClassSkills.IsClassSkill(skill) ? $"{ClassSkills.Get(skill).Effect} · {ClassSkills.Get(skill).Mana} mana" : ""
+                };
+                button.SetEnabled(enabled);
+                button.AddToClassList("sheet-button");
+                skillChoiceRow.Add(button);
+                skillChoices.Add(skill, button);
+            }
+        }
+
         private void RefreshSkillSlots()
         {
-            for (int i = 0; i < skillChoices.Length; i++)
-                skillChoices[i].EnableInClassList("selected", i == (int)selectedSkill);
+            foreach (var choice in skillChoices)
+                choice.Value.EnableInClassList("selected", choice.Key == selectedSkill);
             for (int i = 0; i < slotButtons.Length; i++)
             {
                 var slot = (SkillSlot)i;

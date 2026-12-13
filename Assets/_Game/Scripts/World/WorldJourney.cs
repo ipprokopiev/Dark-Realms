@@ -22,6 +22,7 @@ namespace DarkRealms
         [SerializeField] private RavenwatchQuest quest;
         [SerializeField] private ItemDefinition[] items;
         [SerializeField] private WorldSite[] sites;
+        [SerializeField] private ExpeditionRoute[] expeditions;
         private HeroInventory inventory;
         private HeroProgression progression;
         private PlayerCombat combat;
@@ -39,11 +40,16 @@ namespace DarkRealms
         public bool ReadingTestimony { get; private set; }
         public SoulDecision Decision { get; private set; }
         public bool RoyalRewardClaimed { get; private set; }
+        public int MissionFlags { get; private set; }
+        public bool MissionDone(int index) => (MissionFlags & (1 << index)) != 0;
+        public ExpeditionRoute Expedition => RouteFor(Area);
+        public CryptDungeon VisibleDungeon => Area == WorldArea.Crypt ? crypt :
+            Expedition is { } route && Area == route.Interior ? route.Dungeon : null;
         public BossCombat ActiveBoss => Area switch
         {
             WorldArea.Crypt => crypt.Castellan,
             WorldArea.Throne => queen.GetComponent<BossCombat>(),
-            _ => null
+            _ => VisibleDungeon ? VisibleDungeon.Castellan : null
         };
 
         public void Configure(PlayerMotor actor, CinemachineCamera rig, Transform camp, Transform road,
@@ -72,6 +78,8 @@ namespace DarkRealms
             royalReward = reward;
         }
 
+        public void ConfigureExpeditions(ExpeditionRoute[] routes) => expeditions = routes;
+
         private void Start()
         {
             inventory = player.GetComponent<HeroInventory>();
@@ -91,6 +99,7 @@ namespace DarkRealms
                 Stage = save.quest;
                 Decision = Enum.IsDefined(typeof(SoulDecision), save.decision) ? save.decision : SoulDecision.None;
                 RoyalRewardClaimed = save.royalRewardClaimed;
+                MissionFlags = save.expeditionMissions & 511;
                 if (Stage >= QuestStage.ReadTestimony)
                     queen.gameObject.SetActive(false);
                 var area = IsUnlocked(save.area) ? save.area : WorldArea.Camp;
@@ -122,6 +131,9 @@ namespace DarkRealms
 
         private void Update()
         {
+            for (int i = 0; i < expeditions.Length; i++)
+                if (Area == expeditions[i].Exterior && expeditions[i].PatrolCleared)
+                    CompleteMission(i * ExpeditionMissions.ExpeditionSize + 1, 45);
             if (Area == WorldArea.Outskirts && Stage == QuestStage.ClearWatchstone && watchstone.Reached && encounter.Remaining == 0)
             {
                 Advance(QuestStage.ExploreCrypt);
@@ -143,6 +155,8 @@ namespace DarkRealms
             switch (site.Action)
             {
                 case SiteAction.Talk:
+                    if (MissionDone(3) && MissionDone(7))
+                        CompleteMission(ExpeditionMissions.Debrief, 150);
                     OpenDialogue(false);
                     return true;
                 case SiteAction.Travel:
@@ -172,6 +186,16 @@ namespace DarkRealms
                         return false;
                     Notify(boss.WardsRemaining > 0 ? "Soul Ward released." : "Elara's protection falls.");
                     return true;
+                case SiteAction.ExpeditionRelic:
+                    int index = System.Array.FindIndex(expeditions, route => route.Relic == site);
+                    if (index < 0 || expeditions[index].Dungeon.Remaining != 0)
+                    {
+                        Notify("Defeat the guardians before claiming the relic.");
+                        return false;
+                    }
+                    CompleteMission(index * ExpeditionMissions.ExpeditionSize + 3, 110);
+                    expeditions[index].Dungeon.MarkCleared();
+                    return true;
                 default:
                     return false;
             }
@@ -182,12 +206,16 @@ namespace DarkRealms
             if (!IsUnlocked(area))
             {
                 Notify(area == WorldArea.Throne ? "Bring Kael the Ravenwatch Seal first." :
+                    RouteFor(area) != null ? "Speak to Kael and clear the patrol to open the passage." :
                     "The crypt is sealed. Follow Kael's orders at the Watchstone.");
                 return false;
             }
             var arrival = Area == WorldArea.Crypt && area == WorldArea.Outskirts ? cryptReturn : Arrival(area);
             if (!Arrive(area, arrival))
                 return false;
+            int expedition = System.Array.FindIndex(expeditions, route => route.Contains(area));
+            if (expedition >= 0)
+                CompleteMission(expedition * ExpeditionMissions.ExpeditionSize + (area == expeditions[expedition].Exterior ? 0 : 2), 25);
             MarkDirty();
             return true;
         }
@@ -196,8 +224,15 @@ namespace DarkRealms
         {
             WorldArea.Crypt => Stage >= QuestStage.ExploreCrypt,
             WorldArea.Throne => Stage >= QuestStage.ConfrontQueen,
-            _ => true
+            _ => IsExpeditionUnlocked(area)
         };
+
+        private bool IsExpeditionUnlocked(WorldArea area)
+        {
+            int index = System.Array.FindIndex(expeditions, route => route.Contains(area));
+            return index < 0 || (Stage >= QuestStage.ClearWatchstone &&
+                (area == expeditions[index].Exterior || MissionDone(index * ExpeditionMissions.ExpeditionSize + 1)));
+        }
 
         private bool Arrive(WorldArea area, Transform arrival)
         {
@@ -211,6 +246,15 @@ namespace DarkRealms
             {
                 testimony.gameObject.SetActive(Stage >= QuestStage.ReadTestimony);
                 chest.gameObject.SetActive(Stage >= QuestStage.ReadTestimony && !RoyalRewardClaimed);
+            }
+            for (int i = 0; i < expeditions.Length; i++)
+            {
+                var route = expeditions[i];
+                if (area != route.Interior)
+                    continue;
+                route.Dungeon.Prepare(Seed ^ (11321 * (i + 1)));
+                if (MissionDone(i * ExpeditionMissions.ExpeditionSize + 3))
+                    route.Dungeon.MarkCleared();
             }
             Vector3 previous = player.transform.position;
             if (!player.ChangeCheckpoint(arrival.position))
@@ -266,6 +310,14 @@ namespace DarkRealms
                 crypt.ResetGuards();
             else if (Area == WorldArea.Throne && Stage == QuestStage.ConfrontQueen)
                 queen.ResetEnemy();
+            else if (Expedition is { } route)
+            {
+                if (Area == route.Interior)
+                    route.Dungeon.ResetGuards();
+                else
+                    foreach (var patrol in route.Patrol)
+                        patrol.ResetEnemy();
+            }
             loot.Clear();
         }
 
@@ -274,8 +326,20 @@ namespace DarkRealms
             WorldArea.Crypt => cryptArrival,
             WorldArea.Throne => throneArrival,
             WorldArea.Outskirts => roadArrival,
-            _ => campArrival
+            _ => RouteFor(area) is { } route ? (area == route.Exterior ? route.ExteriorArrival : route.InteriorArrival) : campArrival
         };
+
+        private ExpeditionRoute RouteFor(WorldArea area) => System.Array.Find(expeditions, route => route.Contains(area));
+
+        private void CompleteMission(int index, int experience)
+        {
+            if (MissionDone(index))
+                return;
+            MissionFlags |= 1 << index;
+            progression.GrantExperience(experience);
+            MarkDirty();
+            Notify($"{ExpeditionMissions.Titles[index]} complete · +{experience} XP");
+        }
 
         public void PreserveSouls()
         {
@@ -351,7 +415,7 @@ namespace DarkRealms
                 var state = new CampaignSave
                 {
                     area = Area, quest = Stage, decision = Decision, seed = Seed, items = inventory.Record(),
-                    royalRewardClaimed = RoyalRewardClaimed
+                    royalRewardClaimed = RoyalRewardClaimed, expeditionMissions = MissionFlags
                 };
                 progression.Record(state);
                 store.Write(state);

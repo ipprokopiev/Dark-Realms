@@ -57,6 +57,7 @@
     </ui:VisualElement>
     <ui:Label name="loot-notice" class="loot-notice" picking-mode="Ignore" />
     <ui:Label name="world-hint" class="world-hint" picking-mode="Ignore" />
+    <ui:Label name="mission-journal" class="mission-journal" picking-mode="Ignore" />
     <ui:VisualElement name="defeated" class="defeated" picking-mode="Ignore">
         <ui:VisualElement class="defeated-card" picking-mode="Ignore">
             <ui:Label text="THE VEILMARKED HAS FALLEN" class="defeated-title" picking-mode="Ignore" />
@@ -69,6 +70,8 @@
                 <ui:Label name="character-heading" class="sheet-title" />
                 <ui:Button name="close-sheet" text="Close  [I]" class="sheet-button close-sheet" />
             </ui:VisualElement>
+            <ui:Label text="Class · Change in Ravenwatch Camp" class="equipment-hint" />
+            <ui:VisualElement name="class-choices" class="skill-choices" />
             <ui:VisualElement class="sheet-columns">
                 <ui:VisualElement class="sheet-stats">
                     <ui:Label name="character-summary" class="sheet-summary" />

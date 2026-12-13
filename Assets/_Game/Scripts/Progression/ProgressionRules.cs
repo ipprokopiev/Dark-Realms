@@ -5,7 +5,7 @@ namespace DarkRealms
     [CreateAssetMenu(menuName = "Dark Realms/Progression Rules")]
     public sealed class ProgressionRules : ScriptableObject
     {
-        [field: SerializeField, Min(2)] public int LevelCap { get; private set; } = 99;
+        [field: SerializeField, Min(2)] public int LevelCap { get; private set; } = 20;
         [field: SerializeField, Min(1)] public int FirstLevelCost { get; private set; } = 65;
         [field: SerializeField, Min(0)] public int ExtraCostPerLevel { get; private set; } = 35;
         [field: SerializeField, Min(1)] public int AttributesPerLevel { get; private set; } = 5;

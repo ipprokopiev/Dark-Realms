@@ -12,6 +12,7 @@ namespace DarkRealms
         [SerializeField] private WorldSite seal;
         [SerializeField] private RavenwatchEnemy[] guards;
         [SerializeField] private int groundLayer;
+        [SerializeField] private int style;
         public DungeonLayout Layout { get; private set; }
         public BossCombat Castellan => guards[1].GetComponent<BossCombat>();
         public int Remaining
@@ -27,7 +28,7 @@ namespace DarkRealms
         }
 
         public void Configure(Material foundation, Material tiles, Material masonry, Material banding,
-            WorldSite relic, RavenwatchEnemy[] guardians, int layer)
+            WorldSite relic, RavenwatchEnemy[] guardians, int layer, int layoutStyle = 0)
         {
             floor = foundation;
             flagstone = tiles;
@@ -36,13 +37,14 @@ namespace DarkRealms
             seal = relic;
             guards = guardians;
             groundLayer = layer;
+            style = layoutStyle;
         }
 
         public void Prepare(int seed)
         {
             if (Layout != null)
                 return;
-            Layout = DungeonLayout.Generate(seed);
+            Layout = DungeonLayout.Generate(seed, style);
             foreach (var cell in Layout.Rooms)
                 BuildRoom(cell);
 
@@ -121,7 +123,8 @@ namespace DarkRealms
             light.transform.localPosition = center + new Vector3(-1.9f, 2f, -1.6f);
             light.type = LightType.Point;
             light.range = 7f;
-            light.color = cell == Layout.Vault ? new Color(.41f, .85f, .78f) : new Color(.91f, .66f, .36f);
+            light.color = cell == Layout.Vault ? new Color(.41f, .85f, .78f) :
+                style == 1 ? new Color(.48f, .74f, .94f) : style == 2 ? new Color(1f, .48f, .25f) : new Color(.91f, .66f, .36f);
             light.intensity = 5f;
         }
 

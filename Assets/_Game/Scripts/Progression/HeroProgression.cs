@@ -11,6 +11,7 @@ namespace DarkRealms
         private readonly int[] attributes = new int[4];
         private readonly ActiveSkill[] skillSlots = { ActiveSkill.VeilBurst, ActiveSkill.Empty, ActiveSkill.Empty, ActiveSkill.Empty };
         public ProgressionRules Rules => rules;
+        public HeroClass Class { get; private set; }
         public int Level { get; private set; } = 1;
         public int Experience { get; private set; }
         public int ExperienceToLevel => rules.ExperienceCost(Level);
@@ -25,6 +26,8 @@ namespace DarkRealms
 
         public void AssignSkill(SkillSlot slot, ActiveSkill skill)
         {
+            if (!ClassSkills.Available(skill, Class, Level))
+                return;
             int position = (int)slot;
             if (skillSlots[position] == skill)
                 return;
@@ -33,6 +36,19 @@ namespace DarkRealms
                 skillSlots[previous] = skillSlots[position];
             skillSlots[position] = skill;
             Changed?.Invoke();
+        }
+
+        public bool ChooseClass(HeroClass hero)
+        {
+            if ((int)hero < 0 || (int)hero > 2 || Class == hero)
+                return false;
+            Class = hero;
+            Array.Clear(skillSlots, 0, skillSlots.Length);
+            skillSlots[0] = ClassSkills.At(hero, 0);
+            skillSlots[1] = ClassSkills.At(hero, 1);
+            skillSlots[2] = ActiveSkill.VeilStep;
+            Changed?.Invoke();
+            return true;
         }
 
         public void Record(CampaignSave save)
@@ -44,11 +60,13 @@ namespace DarkRealms
             save.veilBurstRank = VeilBurstRank;
             save.attributes = (int[])attributes.Clone();
             save.skillSlots = (ActiveSkill[])skillSlots.Clone();
+            save.heroClass = Class;
         }
 
         public void Restore(CampaignSave save)
         {
             Level = Mathf.Clamp(save.level, 1, rules.LevelCap);
+            Class = (int)save.heroClass >= 0 && (int)save.heroClass <= 2 ? save.heroClass : HeroClass.Warrior;
             Experience = Mathf.Clamp(save.experience, 0, Mathf.Max(0, ExperienceToLevel - 1));
             AttributePoints = Mathf.Clamp(save.attributePoints, 0, (Level - 1) * rules.AttributesPerLevel);
             SkillPoints = Mathf.Clamp(save.skillPoints, 0, (Level - 1) * rules.SkillPointsPerLevel);
@@ -62,7 +80,8 @@ namespace DarkRealms
                 for (int i = 0; i < save.skillSlots.Length; i++)
                 {
                     var skill = save.skillSlots[i];
-                    if ((skill == ActiveSkill.VeilBurst || skill == ActiveSkill.VeilStep) && !Array.Exists(skillSlots, existing => existing == skill))
+                    if (skill != ActiveSkill.Empty && ClassSkills.Available(skill, Class, Level) &&
+                        !Array.Exists(skillSlots, existing => existing == skill))
                         skillSlots[i] = skill;
                 }
             Changed?.Invoke();

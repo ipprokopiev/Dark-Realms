@@ -12,6 +12,12 @@ namespace DarkRealms
         public int SkillDamage { get; private set; }
         public float MeleeRecoveryFactor { get; private set; } = 1f;
         public int Armor => inventory.Bonuses.Armor;
+        public float PrimaryRange => progression.Class switch
+        {
+            HeroClass.Sorcerer => 8.3f,
+            HeroClass.Necromancer => 6.7f,
+            _ => vitals.Profile.Primary.Range
+        };
 
         private void Awake()
         {
@@ -35,10 +41,14 @@ namespace DarkRealms
             var gear = inventory.Bonuses;
             var profile = vitals.Profile;
             int intellect = progression.Attribute(HeroAttribute.Intelligence);
-            int health = gear.Health + progression.Attribute(HeroAttribute.Vitality) * rules.HealthPerVitality;
-            int mana = intellect * rules.ManaPerIntelligence;
+            int health = gear.Health + progression.Attribute(HeroAttribute.Vitality) * rules.HealthPerVitality
+                - (progression.Class == HeroClass.Sorcerer ? 30 : progression.Class == HeroClass.Necromancer ? 15 : 0);
+            int mana = intellect * rules.ManaPerIntelligence
+                + (progression.Class == HeroClass.Sorcerer ? 42 : progression.Class == HeroClass.Necromancer ? 27 : 0);
             MeleeDamage = profile.Primary.Damage + gear.Damage
                 + progression.Attribute(HeroAttribute.Strength) * rules.DamagePerStrength;
+            if (progression.Class != HeroClass.Warrior)
+                MeleeDamage = Mathf.Max(1, MeleeDamage - 8 + intellect);
             SkillDamage = profile.Skill.Damage + intellect + (progression.VeilBurstRank - 1) * rules.DamagePerSkillRank;
             MeleeRecoveryFactor = Mathf.Max(.55f, 1f -
                 progression.Attribute(HeroAttribute.Dexterity) * rules.RecoveryPerDexterity);
