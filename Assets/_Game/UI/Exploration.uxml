@@ -48,6 +48,7 @@
             <ui:VisualElement name="active-bar" class="active-bar" picking-mode="Ignore" />
             <ui:VisualElement class="combat-status" picking-mode="Ignore">
                 <ui:Label name="dodge-status" class="dodge-status" picking-mode="Ignore" />
+                <ui:Label name="potion-cooldown" class="potion-cooldown" picking-mode="Ignore" />
                 <ui:Label name="combo-status" class="combo-status" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement class="controls" picking-mode="Ignore">

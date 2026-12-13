@@ -17,7 +17,7 @@ namespace DarkRealms
         private readonly Label[] skillLabels = new Label[ActiveSkills.SlotCount];
         private readonly Label[] skillTimers = new Label[ActiveSkills.SlotCount];
         private readonly List<DamageNumber> damageNumbers = new();
-        private Label level, lootText, dodge, combo, lifePotions, manaPotions;
+        private Label level, lootText, dodge, combo, lifePotions, manaPotions, potionCooldown;
         private Button inventoryButton, nearbyButton;
         private Meter health, mana, foeHealth;
         private Meter experience;
@@ -60,6 +60,7 @@ namespace DarkRealms
             combo = root.Q<Label>("combo-status");
             lifePotions = root.Q<Label>("life-potions");
             manaPotions = root.Q<Label>("mana-potions");
+            potionCooldown = root.Q<Label>("potion-cooldown");
             damageLayer = root.Q("damage-numbers");
             combat.Feedback.NumberShown += ShowNumber;
             combat.Feedback.Cleared += ClearDamage;
@@ -167,6 +168,10 @@ namespace DarkRealms
             dodge.EnableInClassList("unavailable", !combat.StepReady);
             RefreshPotionSlot(lifePotions, PotionKind.Life, "1  Life");
             RefreshPotionSlot(manaPotions, PotionKind.Mana, "2  Mana");
+            float potionWait = combat.PotionCooldown;
+            string potionCountdown = potionWait > 0f ? $"Potions  {Mathf.Ceil(potionWait * 10f) * .1f:0.0}s" : "";
+            if (potionCooldown.text != potionCountdown)
+                potionCooldown.text = potionCountdown;
             int comboHits = combat.ComboHits;
             combo.text = comboHits switch
             {

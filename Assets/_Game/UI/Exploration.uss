@@ -110,6 +110,10 @@
 }
 .dodge-status { color: #acd5df; }
 .dodge-status.unavailable { color: #9aa4aa; }
+.potion-cooldown {
+    position: absolute; left: 32%; right: 32%; top: 0;
+    color: #f0c482; -unity-font-style: bold; -unity-text-align: middle-center;
+}
 .combo-status { color: #f0c482; -unity-font-style: bold; }
 .combo-status.arcane-combo { color: #a4e7fc; }
 .combo-status.siphon-combo { color: #c1eaa6; }

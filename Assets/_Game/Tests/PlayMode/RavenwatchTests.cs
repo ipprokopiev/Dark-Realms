@@ -488,6 +488,8 @@ namespace DarkRealms.Tests
         public IEnumerator EnemyPotionsCanBePickedUpUsedInCombatAndSaved()
         {
             var encounter = Object.FindAnyObjectByType<CombatEncounter>();
+            var hud = Object.FindAnyObjectByType<ExplorationHud>().GetComponent<UIDocument>();
+            var potionCooldown = hud.rootVisualElement.Q<Label>("potion-cooldown");
             var bag = player.GetComponent<HeroInventory>();
             var agent = player.GetComponent<NavMeshAgent>();
             var vitals = combat.Vitals;
@@ -506,6 +508,7 @@ namespace DarkRealms.Tests
 
             yield return Tap(Key.Digit1);
             Assert.That(bag.PotionCount(PotionKind.Life), Is.EqualTo(1), "Full life must not consume a potion.");
+            Assert.That(potionCooldown.text, Is.Empty);
             Assert.That(vitals.TakeDamage(70), Is.True);
             int wounded = vitals.Health;
             Assert.That(combat.TryCast(player.transform.position), Is.True);
@@ -513,9 +516,12 @@ namespace DarkRealms.Tests
             yield return Tap(Key.Digit1);
             Assert.That(vitals.Health, Is.EqualTo(wounded + Mathf.CeilToInt(vitals.MaxHealth * .35f)));
             Assert.That(bag.PotionCount(PotionKind.Life), Is.Zero);
+            Assert.That(potionCooldown.text, Does.StartWith("Potions  ").And.EndWith("s"));
             yield return Tap(Key.Digit2);
             Assert.That(bag.PotionCount(PotionKind.Mana), Is.EqualTo(1), "Potions share a cooldown.");
             yield return Until(() => combat.PotionCooldown == 0f);
+            yield return null;
+            Assert.That(potionCooldown.text, Is.Empty);
             yield return Tap(Key.Digit2);
             Assert.That(vitals.Mana, Is.EqualTo(vitals.MaxMana));
             Assert.That(bag.PotionCount(PotionKind.Mana), Is.Zero);
