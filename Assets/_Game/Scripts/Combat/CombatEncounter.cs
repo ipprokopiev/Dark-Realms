@@ -24,7 +24,8 @@ namespace DarkRealms
         public void Configure(RavenwatchEnemy[] guardians) => enemies = guardians;
         public void SetAdditional(RavenwatchEnemy[] guardians) => additional = guardians;
 
-        public int HitArea(Vector3 center, float radius, int damage, LayerMask obstacles, bool slows = false)
+        public int HitArea(Vector3 center, float radius, int damage, LayerMask obstacles, bool slows = false,
+            RavenwatchEnemy except = null)
         {
             int dealt = 0;
             HitGroup(enemies);
@@ -34,7 +35,7 @@ namespace DarkRealms
             void HitGroup(RavenwatchEnemy[] group)
             {
                 foreach (var enemy in group)
-                    if (enemy.isActiveAndEnabled && enemy.Vitals.IsAlive &&
+                    if (enemy != except && enemy.isActiveAndEnabled && enemy.Vitals.IsAlive &&
                         CombatTargeting.CanReach(center, enemy.transform.position, radius, obstacles))
                     {
                         dealt += enemy.ReceiveHit(damage);

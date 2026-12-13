@@ -59,7 +59,7 @@ namespace DarkRealms
             dodge = root.Q<Label>("dodge-status");
             combo = root.Q<Label>("combo-status");
             damageLayer = root.Q("damage-numbers");
-            combat.Feedback.DamageShown += ShowDamage;
+            combat.Feedback.NumberShown += ShowNumber;
             combat.Feedback.Cleared += ClearDamage;
             inventoryButton = root.Q<Button>("open-inventory");
             nearbyButton = root.Q<Button>("pickup-nearby");
@@ -84,7 +84,7 @@ namespace DarkRealms
             inventoryButton.clicked -= navigation.ToggleInventory;
             nearbyButton.clicked -= navigation.PickUpNearby;
             navigation.SetHudHitTest(null);
-            combat.Feedback.DamageShown -= ShowDamage;
+            combat.Feedback.NumberShown -= ShowNumber;
             combat.Feedback.Cleared -= ClearDamage;
             damageLayer.Clear();
             damageNumbers.Clear();
@@ -162,7 +162,19 @@ namespace DarkRealms
             dodge.text = dodgeCooldown > 0f ? $"SPACE  Dodge  {Mathf.Ceil(dodgeCooldown * 10f) * .1f:0.0}s" : "SPACE  Dodge";
             dodge.EnableInClassList("unavailable", !combat.StepReady);
             int comboHits = combat.ComboHits;
-            combo.text = comboHits == 2 ? "Heavy strike next" : comboHits == 1 ? "Blade combo  1/3" : "";
+            combo.text = comboHits switch
+            {
+                2 => progression.Class switch
+                {
+                    HeroClass.Sorcerer => "Arcane Echo next",
+                    HeroClass.Necromancer => "Soul Siphon next",
+                    _ => "Heavy Strike next"
+                },
+                1 => "Combo  1/3",
+                _ => ""
+            };
+            combo.EnableInClassList("arcane-combo", progression.Class == HeroClass.Sorcerer);
+            combo.EnableInClassList("siphon-combo", progression.Class == HeroClass.Necromancer);
 
             int count = encounter.Remaining;
             int meters = route.Reached ? 0 : Mathf.CeilToInt(route.Distance);
@@ -185,7 +197,7 @@ namespace DarkRealms
             }
         }
 
-        private void ShowDamage(Vector3 position, int amount, bool hero)
+        private void ShowNumber(Vector3 position, int amount, CombatFeedback.NumberKind kind)
         {
             var number = damageNumbers.Find(entry => Time.time >= entry.Expires);
             if (number == null)
@@ -200,8 +212,14 @@ namespace DarkRealms
             }
             number.Position = position + Vector3.up * 1.65f;
             number.Expires = Time.time + DamageNumber.Duration;
-            number.Label.text = hero ? $"-{amount}" : amount.ToString();
-            number.Label.EnableInClassList("hero-damage", hero);
+            number.Label.text = kind switch
+            {
+                CombatFeedback.NumberKind.DamageToHero => $"-{amount}",
+                CombatFeedback.NumberKind.Healing => $"+{amount}",
+                _ => amount.ToString()
+            };
+            number.Label.EnableInClassList("hero-damage", kind == CombatFeedback.NumberKind.DamageToHero);
+            number.Label.EnableInClassList("healing-number", kind == CombatFeedback.NumberKind.Healing);
         }
 
         private void ClearDamage()

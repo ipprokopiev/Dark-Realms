@@ -100,6 +100,8 @@
 .dodge-status { color: #acd5df; }
 .dodge-status.unavailable { color: #9aa4aa; }
 .combo-status { color: #f0c482; -unity-font-style: bold; }
+.combo-status.arcane-combo { color: #a4e7fc; }
+.combo-status.siphon-combo { color: #c1eaa6; }
 .damage-numbers { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 .damage-number {
     position: absolute; width: 50px; margin: 0;
@@ -108,6 +110,7 @@
     -unity-text-outline-width: 1px; -unity-text-outline-color: #201918;
 }
 .damage-number.hero-damage { color: #ff9a87; }
+.damage-number.healing-number { color: #b6e99f; }
 .meter {
     position: relative;
     height: 23px;

@@ -5,6 +5,7 @@ namespace DarkRealms
     [RequireComponent(typeof(CombatVitals), typeof(PlayerMotor), typeof(LocomotionPose))]
     public sealed class PlayerCombat : MonoBehaviour
     {
+        private const float ArcaneEchoRadius = 3.2f;
         [SerializeField] private CombatFeedback feedback;
         [SerializeField] private CombatEncounter encounter;
         [SerializeField] private LayerMask obstacles;
@@ -24,9 +25,10 @@ namespace DarkRealms
         private float nextStep;
         private float comboUntil;
         private int comboHits;
+        private HeroClass comboClass;
         public CombatVitals Vitals { get; private set; }
         public CombatFeedback Feedback => feedback;
-        public int ComboHits => Target && progression.Class == HeroClass.Warrior && Time.time <= comboUntil ? comboHits : 0;
+        public int ComboHits => Target && progression.Class == comboClass && Time.time <= comboUntil ? comboHits : 0;
         public RavenwatchEnemy Target => target && target.Vitals.IsAlive ? target : null;
         public bool CanMove => Vitals.IsAlive && !casting;
         public bool SkillReady => CanMove && Time.time >= readyAt && Vitals.Mana >= Vitals.Profile.Skill.ManaCost;
@@ -79,15 +81,7 @@ namespace DarkRealms
                 if (Time.time < hitAt)
                     return;
 
-                if (progression.Class == HeroClass.Warrior)
-                    feedback.Swing(transform.position, transform.forward, primary.Range, true, finishingStrike);
-                else
-                    feedback.Channel(strikeTarget.transform.position, .53f, .22f);
-                int damage = finishingStrike ? Mathf.RoundToInt(stats.MeleeDamage * 1.5f) : stats.MeleeDamage;
-                int dealt = CanReach(strikeTarget, stats.PrimaryRange) ? strikeTarget.ReceiveHit(damage) : 0;
-                comboHits = dealt > 0 && strikeTarget == target && progression.Class == HeroClass.Warrior &&
-                    !finishingStrike ? comboHits + 1 : 0;
-                comboUntil = Time.time + 1.15f;
+                ResolvePrimaryStrike();
                 strikeTarget = null;
             }
 
@@ -110,15 +104,59 @@ namespace DarkRealms
                     comboHits = ComboHits;
                     finishingStrike = comboHits == 2;
                     strikeTarget = target;
-                    hitAt = Time.time + primary.Windup;
-                    readyAt = hitAt + primary.Recovery * stats.MeleeRecoveryFactor + (finishingStrike ? .12f : 0f);
-                    pose.PlayAttack(primary.Windup + .19f, progression.Class != HeroClass.Warrior, reverse: comboHits == 1);
+                    var hero = progression.Class;
+                    bool caster = hero != HeroClass.Warrior;
+                    float tempo = hero == HeroClass.Sorcerer ? .83f : hero == HeroClass.Necromancer ? .92f : 1f;
+                    float windup = primary.Windup * tempo;
+                    hitAt = Time.time + windup;
+                    readyAt = hitAt + primary.Recovery * stats.MeleeRecoveryFactor * tempo
+                        + (finishingStrike ? (caster ? .06f : .12f) : 0f);
+                    pose.PlayAttack(windup + .19f, caster, reverse: comboHits == 1);
                 }
             }
             else if (Time.time >= nextPath)
             {
                 nextPath = Time.time + .16f;
                 motor.TryMove(target.transform.position, out _);
+            }
+        }
+
+        private void ResolvePrimaryStrike()
+        {
+            var hero = progression.Class;
+            bool finisher = finishingStrike && strikeTarget == target && hero == comboClass;
+            Vector3 impact = strikeTarget.transform.position;
+            if (hero == HeroClass.Warrior)
+                feedback.Swing(transform.position, transform.forward, stats.PrimaryRange, true, finisher);
+            else
+                feedback.Channel(impact, .53f, .22f);
+
+            int damage = stats.MeleeDamage;
+            if (finisher && hero != HeroClass.Sorcerer)
+                damage = Mathf.RoundToInt(damage * (hero == HeroClass.Warrior ? 1.5f : 1.25f));
+            int dealt = CanReach(strikeTarget, stats.PrimaryRange) ? strikeTarget.ReceiveHit(damage) : 0;
+            if (dealt > 0 && finisher)
+                ApplyFinisher(hero, impact, dealt);
+
+            int previousHits = hero == comboClass ? comboHits : 0;
+            comboHits = dealt > 0 && strikeTarget == target && !finisher ? previousHits + 1 : 0;
+            comboClass = hero;
+            comboUntil = Time.time + (hero == HeroClass.Warrior ? 1.15f : 1.8f);
+        }
+
+        private void ApplyFinisher(HeroClass hero, Vector3 impact, int dealt)
+        {
+            if (hero == HeroClass.Sorcerer)
+            {
+                feedback.ArcaneEcho(impact, ArcaneEchoRadius);
+                encounter.HitArea(impact, ArcaneEchoRadius, Mathf.Max(1, Mathf.RoundToInt(stats.MeleeDamage * .65f)),
+                    obstacles, except: strikeTarget);
+            }
+            else if (hero == HeroClass.Necromancer)
+            {
+                int before = Vitals.Health;
+                Vitals.Heal(dealt / 2);
+                feedback.SoulSiphon(impact, transform.position, Vitals.Health - before);
             }
         }
 
@@ -140,7 +178,7 @@ namespace DarkRealms
                 || !Vitals.TrySpendMana(skill.ManaCost))
                 return false;
 
-            CancelAttack();
+            InterruptForAbility();
             motor.Stop();
             CombatTargeting.Face(transform, point);
             casting = true;
@@ -190,7 +228,8 @@ namespace DarkRealms
                 Vitals.Protect(.28f);
                 feedback.Channel(before, .65f, .25f);
                 feedback.Channel(transform.position, design.Radius, .28f);
-                CancelAttack();
+                InterruptForAbility();
+                nextPath = Time.time + .2f;
             }
             else
             {
@@ -199,7 +238,7 @@ namespace DarkRealms
                 else if (!CombatTargeting.CanReach(transform.position, point, design.Range, obstacles))
                     return false;
                 Vitals.TrySpendMana(design.Mana);
-                CancelAttack();
+                InterruptForAbility();
                 motor.Stop();
                 CombatTargeting.Face(transform, point);
                 casting = true;
@@ -235,11 +274,24 @@ namespace DarkRealms
 
         public void CancelAttack()
         {
+            InterruptStrike();
+            target = null;
+            comboHits = 0;
+        }
+
+        private void InterruptForAbility()
+        {
+            if (progression.Class == HeroClass.Warrior)
+                CancelAttack();
+            else
+                InterruptStrike();
+        }
+
+        private void InterruptStrike()
+        {
             if (strikeTarget)
                 pose.CancelAttack();
-            target = null;
             strikeTarget = null;
-            comboHits = 0;
         }
 
         public bool TryStep(Vector3 toward)
@@ -249,7 +301,8 @@ namespace DarkRealms
             Vector3 before = transform.position;
             if (!motor.StepToward(toward, stepDistance))
                 return false;
-            CancelAttack();
+            InterruptForAbility();
+            nextPath = Time.time + .2f;
             feedback.Channel(before, .65f, .22f);
             feedback.Channel(transform.position, .49f, .23f);
             Vitals.Protect(stepProtection);

@@ -149,6 +149,66 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator SorcererEchoSplashesOnceAndKeepsComboThroughDodge()
+        {
+            var enemy = PrepareCasterCombo(HeroClass.Sorcerer);
+            var neighbor = WestGuardian();
+            var neighborAgent = neighbor.GetComponent<NavMeshAgent>();
+            var nearby = enemy.transform.position + Vector3.left * 2.3f;
+            Assert.That(NavMesh.SamplePosition(nearby, out var surface, .5f, NavMesh.AllAreas), Is.True);
+            Assert.That(neighborAgent.Warp(surface.position), Is.True);
+            neighborAgent.isStopped = true;
+            int health = enemy.Vitals.Health;
+            int neighborHealth = neighbor.Vitals.Health;
+            int damage = player.GetComponent<HeroStats>().MeleeDamage;
+            float mana = combat.Vitals.Mana;
+
+            Assert.That(combat.SelectTarget(enemy), Is.True);
+            yield return Until(() => combat.ComboHits == 1);
+            Assert.That(combat.TryStep(player.transform.position + Vector3.back * 2f), Is.True);
+            Assert.That(combat.Target, Is.SameAs(enemy));
+            Assert.That(combat.ComboHits, Is.EqualTo(1));
+            yield return Until(() => combat.ComboHits == 2);
+            Assert.That(neighbor.Vitals.Health, Is.EqualTo(neighborHealth));
+            yield return Until(() => neighbor.Vitals.Health < neighborHealth);
+            Assert.That(neighbor.Vitals.Health, Is.EqualTo(neighborHealth - Mathf.RoundToInt(damage * .65f)));
+            Assert.That(enemy.Vitals.Health, Is.EqualTo(health - damage * 3));
+            Assert.That(combat.Vitals.Mana, Is.EqualTo(mana));
+        }
+
+        [UnityTest]
+        public IEnumerator NecromancerSiphonHealsFromActualDamageOnThirdHit()
+        {
+            var enemy = PrepareCasterCombo(HeroClass.Necromancer);
+            int damage = player.GetComponent<HeroStats>().MeleeDamage;
+            enemy.ReceiveHit(enemy.Vitals.Health - (damage * 2 + 5));
+            Assert.That(combat.Vitals.TakeDamage(35), Is.True);
+            combat.Vitals.Protect(3f);
+            int wounded = combat.Vitals.Health;
+
+            Assert.That(combat.SelectTarget(enemy), Is.True);
+            yield return Until(() => combat.ComboHits == 2);
+            Assert.That(enemy.Vitals.Health, Is.EqualTo(5));
+            Assert.That(combat.Vitals.Health, Is.EqualTo(wounded));
+            yield return Until(() => !enemy.Vitals.IsAlive);
+            Assert.That(combat.Vitals.Health, Is.EqualTo(wounded + 2));
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.That(hud.Q("damage-numbers").Children().OfType<Label>()
+                .Any(label => label.text == "+2" && label.ClassListContains("healing-number")), Is.True);
+        }
+
+        private RavenwatchEnemy PrepareCasterCombo(HeroClass hero)
+        {
+            Assert.That(player.GetComponent<HeroProgression>().ChooseClass(hero), Is.True);
+            combat.Vitals.Restore();
+            var enemy = Object.FindObjectsByType<RavenwatchEnemy>().Single(foe => foe.name == "Fallen Watchman");
+            var start = enemy.transform.position + Vector3.back * 1.35f;
+            Assert.That(NavMesh.SamplePosition(start, out var surface, .5f, NavMesh.AllAreas), Is.True);
+            Assert.That(player.GetComponent<NavMeshAgent>().Warp(surface.position), Is.True);
+            return enemy;
+        }
+
+        [UnityTest]
         public IEnumerator GuardCannotHitBehindItsTelegraph()
         {
             yield return WarpToCourtyard();

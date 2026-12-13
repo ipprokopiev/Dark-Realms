@@ -8,6 +8,8 @@ namespace DarkRealms
     [RequireComponent(typeof(AudioSource))]
     public sealed class CombatFeedback : MonoBehaviour
     {
+        public enum NumberKind { DamageToEnemy, DamageToHero, Healing }
+
         private sealed class Trace
         {
             public LineRenderer Line;
@@ -18,7 +20,7 @@ namespace DarkRealms
         private readonly List<Trace> traces = new();
         private AudioSource speaker;
         private AudioClip blade, arcane, blow, collapse;
-        public event Action<Vector3, int, bool> DamageShown;
+        public event Action<Vector3, int, NumberKind> NumberShown;
         public event Action Cleared;
 
         public void Configure(Material warm, Material warning, Material magic, Material strike)
@@ -117,11 +119,43 @@ namespace DarkRealms
             speaker.PlayOneShot(arcane, .48f);
         }
 
+        public void ArcaneEcho(Vector3 position, float radius)
+        {
+            Burst(position, radius);
+            var center = position + Vector3.up * .32f;
+            for (int i = 0; i < 6; i++)
+            {
+                var direction = Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward;
+                var spark = BeginTrace(veil, .28f, .09f, 4);
+                var side = Vector3.Cross(Vector3.up, direction);
+                spark.SetPosition(0, center + direction * radius * .15f);
+                spark.SetPosition(1, center + direction * radius * .47f + side * .25f + Vector3.up * .22f);
+                spark.SetPosition(2, center + direction * radius * .66f - side * .18f);
+                spark.SetPosition(3, center + direction * radius);
+            }
+        }
+
+        public void SoulSiphon(Vector3 source, Vector3 hero, int healing)
+        {
+            var from = source + Vector3.up * 1.08f;
+            var to = hero + Vector3.up * 1.08f;
+            var trail = BeginTrace(impact, .43f, .13f, 9);
+            for (int i = 0; i < trail.positionCount; i++)
+            {
+                float t = i / (trail.positionCount - 1f);
+                trail.SetPosition(i, Vector3.Lerp(from, to, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * .75f));
+            }
+            Draw(hero + Vector3.up * .13f, .85f, Vector3.forward, 360f, impact, .5f, .10f);
+            speaker.PlayOneShot(arcane, .28f);
+            if (healing > 0)
+                NumberShown?.Invoke(hero, healing, NumberKind.Healing);
+        }
+
         public void Hit(Vector3 position, int damage, bool hero = false)
         {
             Draw(position + Vector3.up * .91f, .48f, Vector3.forward, 360f, impact, .17f, .10f);
             speaker.PlayOneShot(blow, .27f);
-            DamageShown?.Invoke(position, damage, hero);
+            NumberShown?.Invoke(position, damage, hero ? NumberKind.DamageToHero : NumberKind.DamageToEnemy);
         }
 
         public void Fall(Vector3 position)
