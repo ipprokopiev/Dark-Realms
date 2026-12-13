@@ -131,8 +131,7 @@ namespace DarkRealms.Editor
                         4 => Vector3.one * 1.35f,
                         _ => Vector3.one * (1f + index * .07f)
                     };
-                    Part("Expedition insignia", rig, new Vector3(0, 1.35f, .25f),
-                        new Vector3(.18f + index * .04f, .32f, .18f), marker, PrimitiveType.Sphere);
+                    BuildExpeditionCreature(enemy);
                     return enemy;
                 }
             }

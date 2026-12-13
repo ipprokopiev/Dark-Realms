@@ -333,6 +333,49 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator ExpeditionCreaturesAndQueenHaveDistinctAnimatedModels()
+        {
+            var enemies = Object.FindObjectsByType<RavenwatchEnemy>(FindObjectsInactive.Include);
+            var garments = new[]
+            {
+                "Penitent Monk", "Bellkeeper", "Blight Stalker", "Hollow Marauder", "Cinder Acolyte", "Ember Revenant"
+            }.Select(name =>
+            {
+                var rig = Named(name).transform.Find("Enemy Pose");
+                Assert.That(rig.Find("Sculpted enemy head/Sculpted face"), Is.Not.Null, name);
+                return rig.Find("Layered enemy torso").GetComponent<MeshRenderer>().sharedMaterial;
+            }).ToArray();
+            Assert.That(garments.Distinct().Count(), Is.EqualTo(garments.Length));
+            Assert.That(Named("Tomb Archer").GetComponentsInChildren<Transform>().Any(part => part.name == "Tomb archer bow"), Is.True);
+            Assert.That(Named("Queen Elara").transform.Find("Elara Rig/Elara face and crown/Sculpted face"), Is.Not.Null);
+            Assert.That(Named("Queen Elara").GetComponent<BossCombat>(), Is.Not.Null);
+
+            var ash = Named("Ash Hound");
+            var cinder = Named("Cinder Hound");
+            foreach (var hound in new[] { ash, cinder })
+            {
+                var rig = hound.transform.Find("Enemy Pose");
+                Assert.That(rig.Cast<Transform>().Count(part => part.name == "Front leg pivot"), Is.EqualTo(2));
+                Assert.That(rig.Cast<Transform>().Count(part => part.name == "Hind leg pivot"), Is.EqualTo(2));
+                Assert.That(rig.Find("Hound head pivot/Nose"), Is.Not.Null);
+                Assert.That(rig.Find("Hound tail pivot/Tapered tail"), Is.Not.Null);
+            }
+            Assert.That(ash.transform.Find("Enemy Pose/Coal in the ridge"), Is.Null);
+            Assert.That(cinder.transform.Find("Enemy Pose/Coal in the ridge"), Is.Not.Null);
+
+            var head = ash.transform.Find("Enemy Pose/Hound head pivot");
+            var frontLeg = ash.transform.Find("Enemy Pose/Front leg pivot");
+            var rest = head.localRotation;
+            float reach = ash.Vitals.Profile.Primary.Range;
+            ash.GetComponent<LocomotionPose>().PlayAttack(.65f);
+            yield return Until(() => Quaternion.Angle(rest, head.localRotation) > 3f &&
+                Quaternion.Angle(Quaternion.identity, frontLeg.localRotation) > 2f);
+            Assert.That(ash.Vitals.Profile.Primary.Range, Is.EqualTo(reach));
+
+            RavenwatchEnemy Named(string name) => enemies.Single(enemy => enemy.name == name);
+        }
+
+        [UnityTest]
         public IEnumerator GuardiansPursueAndAttackAndRestartRestoresTheEncounter()
         {
             var enemy = WestGuardian();

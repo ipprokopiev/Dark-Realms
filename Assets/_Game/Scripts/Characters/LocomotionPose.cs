@@ -7,6 +7,7 @@ namespace DarkRealms
     {
         [SerializeField] private NavMeshAgent agent;
         [SerializeField] private Transform body, leftLeg, rightLeg, leftArm, rightArm;
+        [SerializeField] private Transform quadrupedHead, quadrupedTail;
         private Vector3 restPosition;
         private float stride, blend;
         private float attackStarted, attackDuration;
@@ -28,6 +29,15 @@ namespace DarkRealms
             rightLeg = legR;
             leftArm = armL;
             rightArm = armR;
+            quadrupedHead = quadrupedTail = null;
+        }
+
+        public void ConfigureQuadruped(NavMeshAgent locomotion, Transform rig, Transform rearL, Transform rearR,
+            Transform frontL, Transform frontR, Transform head, Transform tail)
+        {
+            Configure(locomotion, rig, rearL, rearR, frontL, frontR);
+            quadrupedHead = head;
+            quadrupedTail = tail;
         }
 
         private void Awake() => restPosition = body.localPosition;
@@ -87,6 +97,11 @@ namespace DarkRealms
             float elapsed = Time.time - attackStarted;
             float progress = attackDuration > 0f ? Mathf.Clamp01(elapsed / attackDuration) : 1f;
             float strike = Mathf.Sin(Mathf.PI * progress);
+            if (quadrupedHead)
+            {
+                UpdateQuadruped(swing, strike, progress);
+                return;
+            }
             float direction = reverseSwing ? -1f : 1f;
             var torso = new Vector3(0f, casting ? 0f : direction * strike * Mathf.Lerp(-37f, 48f, progress), 0f);
             var left = new Vector3(-swing * .65f - (casting ? strike * 72f : 0f), 0f, 0f);
@@ -134,6 +149,20 @@ namespace DarkRealms
             rightLeg.localRotation = Quaternion.Euler(-swing - crouch * 42f, 0f, 0f);
             leftArm.localRotation = Quaternion.Slerp(leftArm.localRotation, Quaternion.Euler(left), response);
             rightArm.localRotation = Quaternion.Slerp(rightArm.localRotation, Quaternion.Euler(right), response);
+        }
+
+        private void UpdateQuadruped(float swing, float strike, float progress)
+        {
+            float lunge = strike * Mathf.Lerp(-.09f, .22f, progress);
+            float stepBounce = Mathf.Abs(Mathf.Cos(stride)) * blend * .052f;
+            body.localPosition = restPosition + new Vector3(0f, .012f * Mathf.Sin(Time.time * 2.4f) + stepBounce, lunge);
+            body.localRotation = Quaternion.Euler(strike * Mathf.Lerp(-12f, 19f, progress), 0f, swing * .11f);
+            leftLeg.localRotation = Quaternion.Euler(swing, 0f, 0f);
+            rightLeg.localRotation = Quaternion.Euler(-swing, 0f, 0f);
+            leftArm.localRotation = Quaternion.Euler(-swing - strike * 17f, 0f, 0f);
+            rightArm.localRotation = Quaternion.Euler(swing - strike * 17f, 0f, 0f);
+            quadrupedHead.localRotation = Quaternion.Euler(strike * Mathf.Lerp(-17f, 28f, progress), swing * .1f, 0f);
+            quadrupedTail.localRotation = Quaternion.Euler(0f, Mathf.Sin(stride) * (4f + 13f * blend), 0f);
         }
     }
 }

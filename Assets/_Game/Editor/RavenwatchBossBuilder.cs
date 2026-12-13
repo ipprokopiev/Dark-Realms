@@ -151,26 +151,68 @@ namespace DarkRealms.Editor
         private static void BuildQueenRig(RavenwatchEnemy queen, Material cloth, Material silk, Material silver,
             Material gold, Material glow)
         {
-            Object.DestroyImmediate(queen.transform.Find("Enemy Pose").gameObject);
+            var oldRig = queen.transform.Find("Elara Rig");
+            if (!oldRig)
+                oldRig = queen.transform.Find("Enemy Pose");
+            if (oldRig)
+                Object.DestroyImmediate(oldRig.gameObject);
             var rig = Group("Elara Rig", queen.transform, Vector3.zero);
-            Part("Mourning robe", rig, new Vector3(0, .71f, 0), new Vector3(.89f, .73f, .58f),
-                cloth, PrimitiveType.Capsule);
-            Part("Funeral mantle", rig, new Vector3(0, 1.12f, -.26f), new Vector3(.97f, 1.76f, .19f), silk)
-                .transform.localRotation = Quaternion.Euler(13, 0, 0);
-            Part("Silver bodice", rig, new Vector3(0, 1.39f, .04f), new Vector3(.58f, .53f, .32f), silver);
-            Part("Veiled face", rig, new Vector3(0, 1.94f, .02f), new Vector3(.4f, .5f, .4f), silk, PrimitiveType.Sphere);
-            Part("Gaze", rig, new Vector3(0, 1.98f, .209f), new Vector3(.245f, .043f, .027f), glow);
-            Part("Crown circlet", rig, new Vector3(0, 2.16f, .02f), new Vector3(.46f, .048f, .44f), gold, PrimitiveType.Cylinder);
+            var porcelain = MaterialAt("Elara Porcelain Face", "#b9a2a3");
+            var shadow = MaterialAt("Elara Deep Violet", "#2d2538");
+            var bodice = EquipmentMesh("Elara Silver Corsetry", new[]
+            {
+                new Vector2(-.27f, -.53f), new Vector2(.27f, -.53f), new Vector2(.44f, .28f),
+                new Vector2(.30f, .47f), new Vector2(0, .29f), new Vector2(-.30f, .47f), new Vector2(-.44f, .28f)
+            });
+            MeshPart("Folded mourning gown", rig, new Vector3(0, .918f, -.026f),
+                new Vector3(1.47f, 1.02f, .96f), CreatureSkirt(), cloth);
+            MeshPart("Silver bodice", rig, new Vector3(0, 1.398f, .064f),
+                new Vector3(.655f, .63f, .58f), bodice, silver);
+            var train = Group("Royal train", rig, new Vector3(0, 1.58f, -.205f));
+            MeshPart("Silk train folds", train, Vector3.zero, new Vector3(1.24f, 1.36f, 1.34f),
+                CapeMesh("Elara Silk Train", false), silk);
+            MeshPart("Gold embroidered train edge", train, Vector3.zero, new Vector3(1.24f, 1.36f, 1.34f),
+                CapeMesh("Elara Silk Train Edge", true), gold);
+            Part("Gown belt", rig, new Vector3(0, 1.12f, -.015f), new Vector3(.49f, .042f, .403f), gold, PrimitiveType.Cylinder);
+            MeshPart("Covenant pendant", rig, new Vector3(0, 1.55f, .261f), new Vector3(.115f, .214f, .13f), Ornament(), gold);
+            MeshPart("Amethyst pendant stone", rig, new Vector3(0, 1.559f, .305f),
+                new Vector3(.055f, .115f, .065f), Ornament(), glow);
+            for (int i = 0; i < 4; i++)
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float y = .4f + .163f * i;
+                    float width = .30f - i * .039f;
+                    MeshPart("Embroidered gown motif", rig, new Vector3(side * width, y, .225f - i * .015f),
+                        new Vector3(.073f, .111f, .045f), Ornament(), gold);
+                }
+
+            var head = Group("Elara face and crown", rig, new Vector3(0, 1.82f, .027f));
+            AddCreatureFace(head, porcelain, shadow, glow);
+            MeshPart("Open mourning veil", head, new Vector3(0, -.024f, -.044f),
+                new Vector3(1.21f, 1.36f, 1.21f), CreatureHood(), silk);
+            Part("Crown circlet", head, new Vector3(0, .312f, -.022f),
+                new Vector3(.49f, .034f, .45f), gold, PrimitiveType.Cylinder);
             for (int i = -2; i <= 2; i++)
-                Part("Crown tine", rig, new Vector3(i * .088f, 2.24f, .171f - Mathf.Abs(i) * .025f),
-                    new Vector3(.046f, .225f - Mathf.Abs(i) * .037f, .052f), gold)
-                    .transform.localRotation = Quaternion.Euler(-7, 0, i * -12f);
+            {
+                float height = .268f - Mathf.Abs(i) * .047f;
+                var point = new Vector3(i * .088f, .348f + height * .21f, .175f - Mathf.Abs(i) * .022f);
+                MeshPart("Crown filigree", head, point, new Vector3(.113f, height, .107f),
+                    Ornament(), gold).transform.localRotation = Quaternion.Euler(-7f, 0f, i * -13f);
+                Part("Set crown gem", head, point + new Vector3(0, -.02f, .045f),
+                    new Vector3(.039f, .059f, .039f), glow, PrimitiveType.Sphere);
+            }
             var legs = new[] { Group("Left hem", rig, new Vector3(-.18f, .7f, 0)), Group("Right hem", rig, new Vector3(.18f, .7f, 0)) };
             foreach (var leg in legs)
-                Part("Boot", leg, new Vector3(0, -.56f, .08f), new Vector3(.2f, .28f, .3f), silver);
+                Part("Plated court boot", leg, new Vector3(0, -.565f, .078f), new Vector3(.196f, .269f, .305f),
+                    silver, PrimitiveType.Sphere);
             var arms = new[] { Arm(-.39f), Arm(.39f) };
-            Part("Royal blade", arms[1], new Vector3(0, -.56f, .34f), new Vector3(.1f, .99f, .07f), glow)
-                .transform.localRotation = Quaternion.Euler(-21, 0, -31);
+            var blade = Group("Royal blade", arms[1], new Vector3(.011f, -.552f, .119f));
+            blade.localRotation = Quaternion.Euler(-21f, 0f, -31f);
+            MeshPart("Moonsteel edge", blade, new Vector3(0, -.51f, 0), new Vector3(.203f, .91f, .27f),
+                WeaponProfile(3), silver);
+            CreatureRod("Royal blade inlay", blade, new Vector3(0, -.23f, .055f), new Vector3(0, -.79f, .054f), .031f, glow);
+            CreatureRod("Crowned crossguard", blade, new Vector3(-.186f, -.105f, 0), new Vector3(.188f, -.105f, 0), .05f, gold);
+            CreatureRod("Silver-bound grip", blade, new Vector3(0, -.12f, 0), new Vector3(0, .102f, 0), .077f, shadow);
             queen.GetComponent<LocomotionPose>().Configure(queen.GetComponent<NavMeshAgent>(), rig, legs[0], legs[1], arms[0], arms[1]);
             var capsule = queen.GetComponent<CapsuleCollider>();
             capsule.height = 2.43f;
@@ -180,9 +222,12 @@ namespace DarkRealms.Editor
             Transform Arm(float x)
             {
                 var arm = Group("Silk sleeve", rig, new Vector3(x, 1.58f, 0));
-                Part("Pauldron", arm, Vector3.zero, new Vector3(.34f, .28f, .34f), silver, PrimitiveType.Sphere);
-                Part("Sleeve", arm, new Vector3(0, -.28f, .06f), new Vector3(.18f, .51f, .19f), silk);
-                Part("Gauntlet", arm, new Vector3(0, -.54f, .09f), new Vector3(.145f, .21f, .18f), gold);
+                MeshPart("Silver petal shoulder", arm, new Vector3(0, .012f, .055f),
+                    new Vector3(.352f, .32f, .39f), bodice, silver);
+                CreatureRod("Tailored silk sleeve", arm, Vector3.zero, new Vector3(.013f, -.419f, .093f), .188f, silk);
+                MeshPart("Engraved wrist plate", arm, new Vector3(.02f, -.418f, .125f),
+                    new Vector3(.192f, .231f, .192f), bodice, gold);
+                Part("Gloved hand", arm, new Vector3(.01f, -.53f, .117f), new Vector3(.135f, .16f, .143f), shadow, PrimitiveType.Sphere);
                 return arm;
             }
         }

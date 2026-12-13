@@ -99,7 +99,10 @@ namespace DarkRealms.Editor
 
             root.gameObject.AddComponent<LocomotionPose>().Configure(agent, rig, leftLeg, rightLeg, leftArm, rightArm);
             if (UsesSkeletonAnatomy(label))
+            {
                 ApplySkeletonAnatomy(rig);
+                DressArmoredSkeleton(label, rig);
+            }
             root.gameObject.AddComponent<CombatVitals>().Configure(profile);
             var enemy = root.gameObject.AddComponent<RavenwatchEnemy>();
             enemy.Configure(hero, feedback, hitbox, CombatObstacles);
