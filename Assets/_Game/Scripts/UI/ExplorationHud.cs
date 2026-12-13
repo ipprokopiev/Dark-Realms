@@ -12,7 +12,8 @@ namespace DarkRealms
         [SerializeField] private LootRewards loot;
         [SerializeField] private ClickNavigation navigation;
         private HeroProgression progression;
-        private Label objective, distance, foeName, skillText;
+        private Label objective, distance, foeName;
+        private readonly Label[] skillLabels = new Label[ActiveSkills.SlotCount];
         private Label level, lootText;
         private Meter health, mana, foeHealth;
         private Meter experience;
@@ -35,7 +36,15 @@ namespace DarkRealms
             var root = GetComponent<UIDocument>().rootVisualElement;
             objective = root.Q<Label>("objective");
             distance = root.Q<Label>("distance");
-            skillText = root.Q<Label>("skill");
+            var bar = root.Q("active-bar");
+            bar.Clear();
+            for (int i = 0; i < skillLabels.Length; i++)
+            {
+                var label = new Label { name = $"active-{(SkillSlot)i}", pickingMode = PickingMode.Ignore };
+                label.AddToClassList("active-slot");
+                bar.Add(label);
+                skillLabels[i] = label;
+            }
             lootText = root.Q<Label>("loot-notice");
             level = root.Q<Label>("level");
             foePanel = root.Q("target");
@@ -80,10 +89,18 @@ namespace DarkRealms
                 foeHealth.Refresh(enemy.Vitals.Health, enemy.Vitals.Profile.Health);
             }
 
-            var skill = vitals.Profile.Skill;
-            if (string.IsNullOrEmpty(skillText.text))
-                skillText.text = $"RMB  {skill.DisplayName}  ·  {skill.ManaCost} mana";
-            skillText.EnableInClassList("unavailable", !combat.SkillReady);
+            for (int i = 0; i < skillLabels.Length; i++)
+            {
+                var slot = (SkillSlot)i;
+                ActiveSkill skill = progression.SkillAt(slot);
+                var label = skillLabels[i];
+                string text = $"{ActiveSkills.Key(slot)}  {ActiveSkills.Name(skill)}";
+                if (label.text != text)
+                    label.text = text;
+                bool ready = skill == ActiveSkill.VeilBurst ? combat.SkillReady :
+                    skill == ActiveSkill.VeilStep && combat.StepReady;
+                label.EnableInClassList("unavailable", !ready);
+            }
 
             int count = encounter.Remaining;
             int meters = route.Reached ? 0 : Mathf.CeilToInt(route.Distance);

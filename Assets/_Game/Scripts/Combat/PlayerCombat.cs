@@ -20,7 +20,8 @@ namespace DarkRealms
         public CombatVitals Vitals { get; private set; }
         public RavenwatchEnemy Target => target && target.Vitals.IsAlive ? target : null;
         public bool CanMove => Vitals.IsAlive && !casting;
-        public bool SkillReady => Vitals.IsAlive && Time.time >= readyAt && Vitals.Mana >= Vitals.Profile.Skill.ManaCost;
+        public bool SkillReady => CanMove && Time.time >= readyAt && Vitals.Mana >= Vitals.Profile.Skill.ManaCost;
+        public bool StepReady => CanMove && Time.time >= nextStep;
 
         public void Configure(CombatFeedback effects, CombatEncounter battle, LayerMask obstructionMask)
         {
@@ -134,7 +135,7 @@ namespace DarkRealms
 
         public bool TryStep(Vector3 toward)
         {
-            if (!CanMove || Time.time < nextStep)
+            if (!StepReady)
                 return false;
             Vector3 before = transform.position;
             if (!motor.StepToward(toward, stepDistance))

@@ -16,6 +16,9 @@ namespace DarkRealms
         private Label heading, summary, attributePoints, skillPoints, detail;
         private Button train, equipButton, dropButton, weapon, armor, close;
         private readonly Button[] attributeButtons = new Button[4];
+        private readonly Button[] slotButtons = new Button[ActiveSkills.SlotCount];
+        private readonly Button[] skillChoices = new Button[3];
+        private ActiveSkill selectedSkill = ActiveSkill.VeilBurst;
         private ItemRoll selected;
         private string actionNote;
         private float timeScaleBeforeOpen;
@@ -53,6 +56,27 @@ namespace DarkRealms
             dropButton.clicked += DropSelected;
             close.clicked += Close;
 
+            for (int i = 0; i < skillChoices.Length; i++)
+            {
+                var skill = (ActiveSkill)i;
+                var option = new Button(() => SelectSkill(skill))
+                {
+                    name = $"choose-{skill}",
+                    text = skill == ActiveSkill.Empty ? "Clear slot" : ActiveSkills.Name(skill)
+                };
+                option.AddToClassList("sheet-button");
+                root.Q("skill-choices").Add(option);
+                skillChoices[i] = option;
+            }
+            for (int i = 0; i < slotButtons.Length; i++)
+            {
+                var slot = (SkillSlot)i;
+                var button = new Button(() => progression.AssignSkill(slot, selectedSkill)) { name = $"bind-{slot}" };
+                button.AddToClassList("sheet-button");
+                root.Q("sheet-skill-slots").Add(button);
+                slotButtons[i] = button;
+            }
+
             for (int i = 0; i < attributeButtons.Length; i++)
             {
                 var attribute = (HeroAttribute)i;
@@ -77,6 +101,10 @@ namespace DarkRealms
             dropButton.clicked -= DropSelected;
             close.clicked -= Close;
             foreach (var button in attributeButtons)
+                button.RemoveFromHierarchy();
+            foreach (var button in slotButtons)
+                button.RemoveFromHierarchy();
+            foreach (var button in skillChoices)
                 button.RemoveFromHierarchy();
         }
 
@@ -131,6 +159,7 @@ namespace DarkRealms
             ShowGear(armor, EquipmentSlot.Armor, "Ironborn Breastplate");
             RefreshBoard();
             RefreshSelection();
+            RefreshSkillSlots();
         }
 
         private void RefreshBoard()
@@ -150,7 +179,18 @@ namespace DarkRealms
             foreach (var entry in inventory.Entries)
             {
                 var item = entry.Item;
-                var button = new Button(() => Select(item)) { text = item.DisplayName, tooltip = item.DisplayName };
+                var button = new Button(() => Select(item))
+                {
+                    text = item.DisplayName, tooltip = item.DisplayName, userData = item
+                };
+                button.RegisterCallback<PointerUpEvent>(evt =>
+                {
+                    if (evt.button != 1)
+                        return;
+                    Select(item);
+                    EquipSelected();
+                    evt.StopPropagation();
+                });
                 button.name = $"item-{entry.Position.x}-{entry.Position.y}";
                 button.AddToClassList("inventory-item");
                 button.EnableInClassList("selected", item == selected);
@@ -204,12 +244,40 @@ namespace DarkRealms
         {
             selected = item;
             actionNote = null;
-            RefreshBoard();
+            foreach (var slot in board.Children())
+                if (slot.userData is ItemRoll roll)
+                    slot.EnableInClassList("selected", roll == item);
             RefreshSelection();
         }
 
-        private void SelectWeapon() => Select(inventory.Equipped(EquipmentSlot.Weapon));
-        private void SelectArmor() => Select(inventory.Equipped(EquipmentSlot.Armor));
+        private void SelectWeapon() => SelectGear(EquipmentSlot.Weapon);
+        private void SelectArmor() => SelectGear(EquipmentSlot.Armor);
+
+        private void SelectGear(EquipmentSlot slot)
+        {
+            var equipped = inventory.Equipped(slot);
+            if (selected != null && selected != equipped && selected.Definition.Slot == slot)
+                EquipSelected();
+            else
+                Select(equipped);
+        }
+
+        private void SelectSkill(ActiveSkill skill)
+        {
+            selectedSkill = skill;
+            RefreshSkillSlots();
+        }
+
+        private void RefreshSkillSlots()
+        {
+            for (int i = 0; i < skillChoices.Length; i++)
+                skillChoices[i].EnableInClassList("selected", i == (int)selectedSkill);
+            for (int i = 0; i < slotButtons.Length; i++)
+            {
+                var slot = (SkillSlot)i;
+                slotButtons[i].text = $"{ActiveSkills.Key(slot)}  ·  {ActiveSkills.Name(progression.SkillAt(slot))}";
+            }
+        }
         private void Train() => progression.TrainVeilBurst();
 
         private void DropSelected()

@@ -233,21 +233,57 @@ namespace DarkRealms.Tests
             var blade = player.GetComponentsInChildren<MeshRenderer>().Single(mesh => mesh.name == "Blade");
             var initialMaterial = blade.sharedMaterial;
             int initialDamage = stats.MeleeDamage;
-            Submit(hud.Q<Button>("item-0-0"));
+            yield return ClickButton(hud.Q<Button>("item-0-0"));
             Assert.That(hud.Q<Label>("item-detail").text, Does.Contain(item.DisplayName));
-            Submit(hud.Q<Button>("equip-item"));
+            yield return ClickButton(hud.Q<Button>("weapon-slot"));
             Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(item));
             Assert.That(inventory.Entries, Is.Empty);
             Assert.That(blade.sharedMaterial, Is.SameAs(item.Definition.Material));
             Assert.That(stats.MeleeDamage, Is.EqualTo(initialDamage + item.Bonuses.Damage));
 
-            Submit(hud.Q<Button>("equip-item"));
+            yield return ClickButton(hud.Q<Button>("equip-item"));
             Assert.That(blade.sharedMaterial, Is.SameAs(initialMaterial));
             Assert.That(stats.MeleeDamage, Is.EqualTo(initialDamage));
             Assert.That(inventory.Entries[0].Item, Is.SameAs(item));
-            Submit(hud.Q<Button>("drop-item"));
+            yield return ClickButton(hud.Q<Button>("item-0-0"), MouseButton.Right);
+            Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(item));
+            yield return ClickButton(hud.Q<Button>("equip-item"));
+            yield return ClickButton(hud.Q<Button>("drop-item"));
             Assert.That(inventory.Entries, Is.Empty);
             Assert.That(Object.FindAnyObjectByType<GroundLoot>().Item, Is.SameAs(item));
+        }
+
+        [UnityTest]
+        public IEnumerator MouseAssignsSkillsAndKeysUseTheSavedLoadout()
+        {
+            var progression = player.GetComponent<HeroProgression>();
+            Assert.That(progression.SkillAt(SkillSlot.RightMouse), Is.EqualTo(ActiveSkill.VeilBurst));
+            var (sheet, hud) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            yield return ClickButton(hud.Q<Button>("choose-VeilBurst"));
+            yield return ClickButton(hud.Q<Button>("bind-Q"));
+            Assert.That(progression.SkillAt(SkillSlot.RightMouse), Is.EqualTo(ActiveSkill.Empty));
+            yield return ClickButton(hud.Q<Button>("choose-VeilStep"));
+            yield return ClickButton(hud.Q<Button>("bind-RightMouse"));
+            yield return ClickButton(hud.Q<Button>("close-sheet"));
+            Assert.That(sheet.IsOpen, Is.False);
+            Assert.That(hud.Q<Label>("active-Q").text, Does.Contain("Veil Burst"));
+            Assert.That(hud.Q<Label>("active-RightMouse").text, Does.Contain("Veil Step"));
+
+            var startingPoint = player.transform.position;
+            yield return Click(startingPoint + Vector3.forward * 3.5f, MouseButton.Right);
+            yield return Until(() => Vector3.Distance(startingPoint, player.transform.position) > 2.7f);
+            Assert.That(combat.Vitals.Mana, Is.EqualTo(combat.Vitals.MaxMana));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
+            yield return Until(() => combat.Vitals.Mana == combat.Vitals.MaxMana - combat.Vitals.Profile.Skill.ManaCost);
+
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.skillSlots is { Length: 4 } slots && slots[1] == ActiveSkill.VeilBurst);
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var restored = Object.FindAnyObjectByType<HeroProgression>();
+            Assert.That(restored.SkillAt(SkillSlot.Q), Is.EqualTo(ActiveSkill.VeilBurst));
+            Assert.That(restored.SkillAt(SkillSlot.RightMouse), Is.EqualTo(ActiveSkill.VeilStep));
         }
 
         [UnityTest]
@@ -557,6 +593,24 @@ namespace DarkRealms.Tests
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
             yield return null;
             InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(button));
+            yield return null;
+        }
+
+        private IEnumerator ClickButton(Button button, MouseButton key = MouseButton.Left)
+        {
+            Assert.That(button, Is.Not.Null);
+            yield return null;
+            yield return null;
+            Vector2 bottomRight = RuntimePanelUtils.ScreenToPanel(button.panel, new Vector2(Screen.width, Screen.height));
+            Vector2 panelPoint = button.worldBound.center;
+            var position = new Vector2(panelPoint.x * Screen.width / bottomRight.x,
+                Screen.height - panelPoint.y * Screen.height / bottomRight.y);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position }.WithButton(key));
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = position });
+            yield return null;
             yield return null;
         }
 

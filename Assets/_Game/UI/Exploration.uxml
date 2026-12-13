@@ -49,9 +49,9 @@
                 <ui:Label name="mana-value" class="meter-value" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="active-bar" class="active-bar" picking-mode="Ignore" />
         <ui:VisualElement class="controls" picking-mode="Ignore">
             <ui:Label text="LMB  Move / Attack / Loot" picking-mode="Ignore" />
-            <ui:Label name="skill" class="skill" picking-mode="Ignore" />
             <ui:Label text="Space  Step  ·  I  Character  ·  R  Restart" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
@@ -82,6 +82,7 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="sheet-inventory">
                     <ui:Label text="Inventory" class="sheet-label inventory-title" />
+                    <ui:Label text="Select a slot or use right-click to equip." class="equipment-hint" />
                     <ui:VisualElement name="inventory-board" class="inventory-board" />
                     <ui:Label name="item-detail" class="item-detail" />
                     <ui:VisualElement class="inventory-actions">
@@ -89,6 +90,12 @@
                         <ui:Button name="drop-item" text="Drop" class="sheet-button equip-item" />
                     </ui:VisualElement>
                 </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="skill-preparation">
+                <ui:Label text="Active skills" class="sheet-label" />
+                <ui:Label text="Select a skill, then choose its key." class="equipment-hint" />
+                <ui:VisualElement name="skill-choices" class="skill-choices" />
+                <ui:VisualElement name="sheet-skill-slots" class="sheet-skill-slots" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

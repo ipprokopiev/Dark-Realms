@@ -48,8 +48,20 @@
 .resources, .controls { flex-direction: row; }
 .controls { align-items: center; justify-content: space-between; margin-top: 6px; }
 .controls Label { margin: 0 7px; }
-.skill { color: #a1e2f0; -unity-font-style: bold; }
-.skill.unavailable { color: #8c939a; }
+.active-bar { flex-direction: row; margin-top: 6px; justify-content: center; }
+.active-slot {
+    color: #a1e2f0;
+    background-color: #222c33;
+    border-bottom-width: 1px;
+    border-bottom-color: #456b76;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    min-width: 104px;
+    padding: 4px 7px;
+    margin: 0 3px;
+    font-size: 11px;
+}
+.active-slot.unavailable { color: #9aa4aa; border-bottom-color: #424a50; }
 .meter {
     position: relative;
     height: 23px;
@@ -105,7 +117,7 @@
 .loot-notice {
     display: none;
     position: absolute;
-    bottom: 119px;
+    bottom: 135px;
     align-self: center;
     background-color: rgba(15, 20, 23, .95);
     padding: 5px 12px;
@@ -176,6 +188,11 @@
 }
 .inventory-item:hover, .inventory-item.selected { background-color: #425461; border-color: #c6a575; }
 .item-detail { font-size: 12px; min-height: 53px; margin: 8px 0 3px; white-space: normal; }
+.equipment-hint { color: #bfb9ab; font-size: 11px; margin: 0 0 5px; }
+.skill-preparation { margin-top: 8px; border-top-width: 1px; border-top-color: #54493b; }
+.skill-choices, .sheet-skill-slots { flex-direction: row; }
+.skill-choices Button, .sheet-skill-slots Button { flex-grow: 1; }
+.skill-choices Button.selected { background-color: #425461; border-color: #bba072; }
 .world-panel {
     position: absolute;
     top: 105px;
@@ -200,7 +217,7 @@
 .world-hint {
     display: none;
     position: absolute;
-    bottom: 150px;
+    bottom: 165px;
     align-self: center;
     background-color: rgba(15, 20, 23, .95);
     color: #e6d4ad;

@@ -9,6 +9,7 @@ namespace DarkRealms
     {
         [SerializeField] private ProgressionRules rules;
         private readonly int[] attributes = new int[4];
+        private readonly ActiveSkill[] skillSlots = { ActiveSkill.VeilBurst, ActiveSkill.Empty, ActiveSkill.Empty, ActiveSkill.Empty };
         public ProgressionRules Rules => rules;
         public int Level { get; private set; } = 1;
         public int Experience { get; private set; }
@@ -20,6 +21,19 @@ namespace DarkRealms
 
         public void Configure(ProgressionRules source) => rules = source;
         public int Attribute(HeroAttribute attribute) => attributes[(int)attribute];
+        public ActiveSkill SkillAt(SkillSlot slot) => skillSlots[(int)slot];
+
+        public void AssignSkill(SkillSlot slot, ActiveSkill skill)
+        {
+            int position = (int)slot;
+            if (skillSlots[position] == skill)
+                return;
+            int previous = skill == ActiveSkill.Empty ? -1 : Array.IndexOf(skillSlots, skill);
+            if (previous >= 0)
+                skillSlots[previous] = skillSlots[position];
+            skillSlots[position] = skill;
+            Changed?.Invoke();
+        }
 
         public void Record(CampaignSave save)
         {
@@ -29,6 +43,7 @@ namespace DarkRealms
             save.skillPoints = SkillPoints;
             save.veilBurstRank = VeilBurstRank;
             save.attributes = (int[])attributes.Clone();
+            save.skillSlots = (ActiveSkill[])skillSlots.Clone();
         }
 
         public void Restore(CampaignSave save)
@@ -40,6 +55,16 @@ namespace DarkRealms
             VeilBurstRank = Mathf.Clamp(save.veilBurstRank, 1, rules.MaxVeilBurstRank);
             for (int i = 0; i < attributes.Length; i++)
                 attributes[i] = Mathf.Clamp(save.attributes[i], 0, (Level - 1) * rules.AttributesPerLevel);
+            Array.Clear(skillSlots, 0, skillSlots.Length);
+            if (save.skillSlots == null || save.skillSlots.Length != skillSlots.Length)
+                skillSlots[0] = ActiveSkill.VeilBurst;
+            else
+                for (int i = 0; i < save.skillSlots.Length; i++)
+                {
+                    var skill = save.skillSlots[i];
+                    if ((skill == ActiveSkill.VeilBurst || skill == ActiveSkill.VeilStep) && !Array.Exists(skillSlots, existing => existing == skill))
+                        skillSlots[i] = skill;
+                }
             Changed?.Invoke();
         }
 

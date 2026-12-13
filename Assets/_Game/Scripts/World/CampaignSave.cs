@@ -14,6 +14,7 @@ namespace DarkRealms
         public int seed;
         public int level, experience, attributePoints, skillPoints, veilBurstRank;
         public int[] attributes;
+        public ActiveSkill[] skillSlots;
         public SavedItem[] items;
     }
 

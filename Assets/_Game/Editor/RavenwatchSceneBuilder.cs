@@ -7,6 +7,8 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
@@ -230,6 +232,9 @@ namespace DarkRealms.Editor
                 catalog, zones.Sites, zones.Throne, zones.Queen, zones.Testimony, zones.Chest, royalReward);
 
             var hud = new GameObject("Exploration HUD");
+            var uiInput = new GameObject("Interface Input");
+            uiInput.AddComponent<EventSystem>();
+            uiInput.AddComponent<InputSystemUIInputModule>();
             var panel = LoadOrCreate<PanelSettings>(Settings + "/Exploration Panel.asset");
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             panel.referenceResolution = new Vector2Int(1440, 900);

@@ -18,7 +18,9 @@ namespace DarkRealms
         [SerializeField] private LayerMask targetSurfaces;
         [SerializeField] private LayerMask lootSurfaces;
         [SerializeField] private LayerMask siteSurfaces;
-        private InputAction move, skill, zoom, reset, exit, inventory, step;
+        private InputAction move, zoom, reset, exit, inventory, step;
+        private readonly InputAction[] activeSlots = new InputAction[ActiveSkills.SlotCount];
+        private HeroProgression progression;
         private GroundLoot pickup;
         private WorldSite visit;
         public GroundLoot HoveredLoot { get; private set; }
@@ -47,7 +49,11 @@ namespace DarkRealms
         private void Awake()
         {
             move = new InputAction(binding: "<Mouse>/leftButton", type: InputActionType.Button);
-            skill = new InputAction(binding: "<Mouse>/rightButton", type: InputActionType.Button);
+            progression = player.GetComponent<HeroProgression>();
+            BindSlot(SkillSlot.RightMouse, "<Mouse>/rightButton");
+            BindSlot(SkillSlot.Q, "<Keyboard>/q");
+            BindSlot(SkillSlot.W, "<Keyboard>/w");
+            BindSlot(SkillSlot.E, "<Keyboard>/e");
             zoom = new InputAction(binding: "<Mouse>/scroll/y", type: InputActionType.PassThrough);
             reset = new InputAction(binding: "<Keyboard>/r", type: InputActionType.Button);
             exit = new InputAction(binding: "<Keyboard>/escape", type: InputActionType.Button);
@@ -55,14 +61,14 @@ namespace DarkRealms
             step = new InputAction(binding: "<Keyboard>/space", type: InputActionType.Button);
             zoomTarget = followCamera.Lens.OrthographicSize;
             move.performed += OnClick;
-            skill.performed += OnSkill;
             zoom.performed += OnScroll;
         }
 
         private void OnEnable()
         {
             move.Enable();
-            skill.Enable();
+            foreach (var slot in activeSlots)
+                slot.Enable();
             zoom.Enable();
             reset.Enable();
             exit.Enable();
@@ -73,7 +79,8 @@ namespace DarkRealms
         private void OnDisable()
         {
             move.Disable();
-            skill.Disable();
+            foreach (var slot in activeSlots)
+                slot.Disable();
             zoom.Disable();
             reset.Disable();
             exit.Disable();
@@ -84,7 +91,8 @@ namespace DarkRealms
         private void OnDestroy()
         {
             move.Dispose();
-            skill.Dispose();
+            foreach (var slot in activeSlots)
+                slot.Dispose();
             zoom.Dispose();
             reset.Dispose();
             exit.Dispose();
@@ -117,10 +125,8 @@ namespace DarkRealms
                 world.RestartArea();
                 CancelPickup();
             }
-            if (step.WasPressedThisFrame() && Mouse.current != null &&
-                Physics.Raycast(view.ScreenPointToRay(Mouse.current.position.ReadValue()), out var point, view.farClipPlane, walkableSurfaces) &&
-                combat.TryStep(point.point))
-                CancelPickup();
+            if (step.WasPressedThisFrame() && Mouse.current != null)
+                UseAimedSkill(ActiveSkill.VeilStep, Mouse.current.position.ReadValue());
 
             HoveredLoot = Mouse.current != null ? GroundLootAt(Mouse.current.position.ReadValue()) : null;
             HoveredSite = Mouse.current != null ? SiteAt(Mouse.current.position.ReadValue()) : null;
@@ -195,19 +201,36 @@ namespace DarkRealms
                 TryMoveAtScreenPoint(point);
         }
 
-        private void OnSkill(InputAction.CallbackContext context)
+        private void BindSlot(SkillSlot slot, string binding)
         {
-            if (sheet.IsOpen || world.Talking || context.control.device is not Mouse mouse)
+            var action = new InputAction(binding: binding, type: InputActionType.Button);
+            action.performed += context => OnSkill(slot, context.control.device as Mouse ?? Mouse.current);
+            activeSlots[(int)slot] = action;
+        }
+
+        private void OnSkill(SkillSlot slot, Mouse mouse)
+        {
+            if (sheet.IsOpen || world.Talking || mouse == null)
                 return;
-            Vector2 point = mouse.position.ReadValue();
-            var target = EnemyAt(point);
-            if (target)
+            UseAimedSkill(progression.SkillAt(slot), mouse.position.ReadValue());
+        }
+
+        private void UseAimedSkill(ActiveSkill skill, Vector2 point)
+        {
+            if (skill == ActiveSkill.Empty)
+                return;
+            if (skill == ActiveSkill.VeilBurst)
             {
-                if (combat.TryCast(target.transform.position))
-                    CancelPickup();
+                var target = EnemyAt(point);
+                if (target)
+                {
+                    if (combat.TryCast(target.transform.position))
+                        CancelPickup();
+                    return;
+                }
             }
-            else if (Physics.Raycast(view.ScreenPointToRay(point), out var hit, view.farClipPlane, walkableSurfaces)
-                     && combat.TryCast(hit.point))
+            if (Physics.Raycast(view.ScreenPointToRay(point), out var hit, view.farClipPlane, walkableSurfaces) &&
+                (skill == ActiveSkill.VeilStep ? combat.TryStep(hit.point) : combat.TryCast(hit.point)))
                 CancelPickup();
         }
 
