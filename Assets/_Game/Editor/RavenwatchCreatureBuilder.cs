@@ -444,13 +444,13 @@ namespace DarkRealms.Editor
             }
         }
 
-        private static Mesh CreatureMesh(string name, Action<BoneGeometry> build)
+        private static Mesh CreatureMesh(string name, Action<BoneGeometry> build, string folder = CreatureMeshes)
         {
-            string path = CreatureMeshes + "/" + name + ".asset";
+            string path = folder + "/" + name + ".asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (mesh)
                 return mesh;
-            Directory.CreateDirectory(CreatureMeshes);
+            Directory.CreateDirectory(folder);
             var geometry = new BoneGeometry();
             build(geometry);
             mesh = geometry.Create(name);

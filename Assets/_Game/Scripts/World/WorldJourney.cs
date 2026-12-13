@@ -14,7 +14,8 @@ namespace DarkRealms
         {
             "ravenwatch_arming_sword", "fallen_watchman_cleaver", "ravenwatch_war_axe", "valenor_scale_coat", "crypt_ward_plate",
             "ravenwatch_trail_boots", "ravenwatch_iron_pauldrons", "ravenwatch_road_cloak", "ravenwatch_guard_helmet",
-            "ravenwatch_watch_shield"
+            "ravenwatch_watch_shield", "ravenwatch_lamellar_gloves", "valenor_travel_belt", "watchstone_amulet",
+            "ember_signet", "frostglass_ring"
         };
         [SerializeField] private PlayerMotor player;
         [SerializeField] private CinemachineCamera cameraRig;

@@ -114,9 +114,9 @@ namespace DarkRealms
             var items = new List<SavedItem>();
             foreach (var entry in entries)
                 items.Add(new SavedItem(entry.Item, entry.Position, false));
-            foreach (var item in gear)
-                if (item != null)
-                    items.Add(new SavedItem(item, default, true));
+            for (int i = 0; i < gear.Length; i++)
+                if (gear[i] != null)
+                    items.Add(new SavedItem(gear[i], default, true) { equippedSlot = (EquipmentSlot)i });
             return items.ToArray();
         }
 
@@ -132,7 +132,7 @@ namespace DarkRealms
                 if (!definition)
                     continue;
                 var item = new ItemRoll(definition, record.rarity, record.prefix, record.affix);
-                int slot = (int)definition.Slot;
+                int slot = (int)(FitsSlot(item, record.equippedSlot) ? record.equippedSlot : PreferredSlot(item));
                 if (record.equipped && gear[slot] == null)
                 {
                     gear[slot] = item;
@@ -204,12 +204,38 @@ namespace DarkRealms
                 FindSpace(item.Definition.Size, null, out position);
         }
 
-        public bool Equip(ItemRoll item)
+        public static bool FitsSlot(ItemRoll item, EquipmentSlot slot) => item != null &&
+            (item.Definition.Slot == slot || (item.Definition.Slot == EquipmentSlot.Ring && slot == EquipmentSlot.SecondRing));
+
+        public EquipmentSlot PreferredSlot(ItemRoll item)
         {
+            int current = Array.IndexOf(gear, item);
+            if (current >= 0)
+                return (EquipmentSlot)current;
+            return item.Definition.Slot == EquipmentSlot.Ring && Equipped(EquipmentSlot.Ring) != null &&
+                Equipped(EquipmentSlot.SecondRing) == null ? EquipmentSlot.SecondRing : item.Definition.Slot;
+        }
+
+        public bool Equip(ItemRoll item) => item != null && Equip(item, PreferredSlot(item));
+
+        public bool Equip(ItemRoll item, EquipmentSlot destination)
+        {
+            if (!FitsSlot(item, destination))
+                return false;
+            int slot = (int)destination;
+            int current = Array.IndexOf(gear, item);
+            if (current >= 0)
+            {
+                if (current == slot)
+                    return true;
+                gear[current] = gear[slot];
+                gear[slot] = item;
+                Changed?.Invoke();
+                return true;
+            }
             var selected = entries.Find(entry => entry.Item == item);
             if (selected == null)
                 return false;
-            int slot = (int)item.Definition.Slot;
             var previous = gear[slot];
             if (!TryFindReplacementSpace(selected, previous, out var position))
                 return false;
@@ -223,8 +249,10 @@ namespace DarkRealms
 
         public bool CanEquip(ItemRoll item, EquipmentSlot slot)
         {
-            if (item == null || item.Definition.Slot != slot)
+            if (!FitsSlot(item, slot))
                 return false;
+            if (Array.IndexOf(gear, item) >= 0)
+                return true;
             var selected = entries.Find(entry => entry.Item == item);
             return selected != null && TryFindReplacementSpace(selected, gear[(int)slot], out _);
         }
@@ -234,7 +262,7 @@ namespace DarkRealms
             if (item == null)
                 return false;
             var selected = entries.Find(entry => entry.Item == item);
-            return (selected != null || Equipped(item.Definition.Slot) == item) &&
+            return (selected != null || Array.IndexOf(gear, item) >= 0) &&
                 Fits(new RectInt(position, item.Definition.Size), selected);
         }
 
@@ -252,7 +280,7 @@ namespace DarkRealms
             }
             else
             {
-                gear[(int)item.Definition.Slot] = null;
+                gear[Array.IndexOf(gear, item)] = null;
                 entries.Add(destination);
             }
             Changed?.Invoke();

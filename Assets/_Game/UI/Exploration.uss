@@ -244,10 +244,10 @@
 .armory-section { color: #e7c795; font-size: 12px; letter-spacing: 1px; -unity-font-style: bold; margin: 0 0 5px; }
 .inventory-header { flex-direction: row; justify-content: space-between; align-items: center; }
 .inventory-capacity { color: #ac9f85; font-size: 11px; }
-.sheet-summary { margin: 6px 0 4px; color: #c9c4b8; font-size: 13px; white-space: normal; }
-.sheet-label { color: #c2a676; font-size: 13px; -unity-font-style: bold; margin: 9px 0 5px; }
-.attribute-grid { flex-direction: row; flex-wrap: wrap; }
-.attribute-grid Button { width: 147px; }
+.sheet-summary { margin: 6px 0 4px; color: #c9c4b8; font-size: 13px; white-space: normal; flex-shrink: 0; }
+.sheet-label { color: #c2a676; font-size: 13px; -unity-font-style: bold; margin: 4px 0 2px; flex-shrink: 0; }
+.attribute-grid { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
+.attribute-grid Button { width: 147px; min-height: 23px; margin-top: 1px; margin-bottom: 1px; }
 .sheet-button {
     margin: 2px 3px 2px 0;
     min-height: 28px;
@@ -263,26 +263,49 @@
 .close-sheet, .equip-item { -unity-text-align: middle-center; }
 .inventory-actions { flex-direction: row; }
 .inventory-actions Button { flex-grow: 1; }
-.gear-row { flex-direction: row; }
-.gear-slot {
-    height: 95px;
-    margin: 0 6px 0 0;
+.gear-case {
+    height: 236px;
+    flex-shrink: 0;
     padding: 5px;
-    flex-grow: 1;
-    width: 0;
-    background-color: #1d2328;
+    background-color: #343531;
+    background-image: url("Armory Stone.png");
+    border-width: 2px;
+    border-top-color: #877860;
+    border-left-color: #6d6557;
+    border-right-color: #403831;
+    border-bottom-color: #403831;
+}
+.gear-row { flex-direction: row; flex-shrink: 0; }
+.gear-column { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.gear-core { flex-grow: 1.35; }
+.gear-core > .gear-row { height: 42px; }
+.gear-slot {
+    margin: 2px;
+    padding: 3px;
+    min-width: 0;
+    flex-shrink: 0;
+    background-color: #17191a;
+    border-width: 2px;
+    border-top-color: #272622;
+    border-left-color: #302d27;
+    border-right-color: #696354;
+    border-bottom-color: #78705f;
     align-items: stretch;
 }
+.gear-row > .gear-slot { flex-grow: 1; flex-basis: 0; }
+.gear-tall { height: 91px; }
+.gear-mid { height: 45px; }
+.gear-small { height: 38px; }
+.gear-secondary { margin-top: 2px; }
+.gear-secondary .gear-slot { height: 32px; }
 .gear-caption {
-    color: #ad936a; font-size: 10px; letter-spacing: 1px;
+    color: #d7c096; font-size: 9px; letter-spacing: .3px;
+    height: 14px; flex-shrink: 0;
     -unity-text-align: upper-center;
 }
-.gear-portrait { height: 38px; flex-grow: 1; }
-.accessory-row { margin-top: 5px; }
-.accessory-slot { height: 54px; width: 0; padding: 3px; }
-.accessory-slot .gear-caption { font-size: 8px; letter-spacing: 0; }
-.accessory-slot .gear-portrait { height: 26px; }
-.accessory-slot .gear-name, .accessory-slot .gear-stat { display: none; }
+.gear-portrait { position: absolute; left: 3px; right: 3px; top: 18px; bottom: 1px; }
+.gear-slot .gear-name, .gear-slot .gear-stat { display: none; }
+.inventory-item.shallow-item .inventory-item-stat { display: none; }
 .gear-name { font-size: 11px; white-space: normal; -unity-text-align: middle-center; }
 .gear-stat { color: #e7c795; font-size: 11px; -unity-text-align: middle-center; }
 .inventory-board { position: relative; background-color: #0c1114; }

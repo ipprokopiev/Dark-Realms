@@ -72,6 +72,9 @@ MonoBehaviour:
   - {fileID: 8674342548417001363, guid: f638fd5a4c4cd0c48a05d8a1d48ec778, type: 2}
   - {fileID: 11400000, guid: d2eb559efa78a194fa16243363cd60f4, type: 2}
   - {fileID: 11400000, guid: 624545c05f8938941829a3033f6b9076, type: 2}
+  - {fileID: 11400000, guid: 262c8b5cb8d1c8849af54b110e3e32cf, type: 2}
+  - {fileID: 11400000, guid: 9bb4d3dface76d646978484215bd1faf, type: 2}
+  - {fileID: 11400000, guid: af0ef1a41e22f124f8ffabc2ba89e3ed, type: 2}
   <RareChance>k__BackingField: 38
   <MagicChance>k__BackingField: 60
   <MaxAffixPower>k__BackingField: 3

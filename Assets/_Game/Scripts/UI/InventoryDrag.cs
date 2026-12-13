@@ -163,9 +163,9 @@ namespace DarkRealms
             select(roll);
             if (slot.HasValue)
             {
-                if (roll.Definition.Slot != slot.Value)
+                if (!HeroInventory.FitsSlot(roll, slot.Value))
                     showNote("This item belongs in a different slot.");
-                else if (inventory.Equipped(slot.Value) != roll && !inventory.Equip(roll))
+                else if (inventory.Equipped(slot.Value) != roll && !inventory.Equip(roll, slot.Value))
                     showNote("There is no room for the previous item.");
             }
             else if (overBoard && !inventory.Place(roll, cell))

@@ -906,7 +906,7 @@ namespace DarkRealms.Tests
             var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()
                 .Where(item => !string.IsNullOrEmpty(item.Id))
                 .GroupBy(item => item.Id).Select(group => group.First()).ToArray();
-            Assert.That(items, Has.Length.EqualTo(106));
+            Assert.That(items, Has.Length.EqualTo(111));
             var image = new Image();
             foreach (var item in items)
             {
@@ -928,6 +928,48 @@ namespace DarkRealms.Tests
             }).Distinct();
             Assert.That(variants.Count(), Is.EqualTo(5));
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator BothRingSocketsKeepTheirItemsThroughDragAndReload()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var rings = Resources.FindObjectsOfTypeAll<ItemDefinition>()
+                .Where(item => item.Slot == EquipmentSlot.Ring).OrderBy(item => item.Id).ToArray();
+            Assert.That(rings, Has.Length.EqualTo(2));
+            var vault = Resources.FindObjectsOfTypeAll<LootTable>().Single(table => table.name == "Expedition Vault Loot");
+            var random = new System.Random(445);
+            var rolls = rings.Select(ring => Enumerable.Range(0, 512).Select(_ => vault.Generate(random))
+                .First(item => item.Definition == ring)).ToArray();
+            var baseBonuses = rolls[0].Bonuses + rolls[1].Bonuses;
+            foreach (var roll in rolls)
+                Assert.That(inventory.Store(roll), Is.True);
+
+            var (sheet, hud) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            var first = hud.Q<Button>("ring-slot");
+            var second = hud.Q<Button>("secondring-slot");
+            var board = hud.Q("inventory-board");
+            yield return Until(() => first.worldBound.width > 0 && second.worldBound.width > 0);
+            yield return DragMouse(board.panel, hud.Q<Button>("item-0-0").worldBound.center, second.worldBound.center);
+            yield return DragMouse(board.panel, hud.Q<Button>("item-1-0").worldBound.center, first.worldBound.center);
+            Assert.That(inventory.Equipped(EquipmentSlot.Ring)?.Definition, Is.SameAs(rings[1]));
+            Assert.That(inventory.Equipped(EquipmentSlot.SecondRing)?.Definition, Is.SameAs(rings[0]));
+            Assert.That(inventory.Bonuses, Is.EqualTo(baseBonuses));
+            yield return DragMouse(board.panel, second.worldBound.center, first.worldBound.center);
+            Assert.That(inventory.Equipped(EquipmentSlot.Ring)?.Definition, Is.SameAs(rings[0]));
+            Assert.That(inventory.Equipped(EquipmentSlot.SecondRing)?.Definition, Is.SameAs(rings[1]));
+            Assert.That(inventory.Bonuses, Is.EqualTo(baseBonuses));
+            sheet.Close();
+
+            var save = new CampaignSaveStore(saveFolder);
+            yield return Until(() => save.Load()?.items.Any(item => item.equippedSlot == EquipmentSlot.SecondRing &&
+                item.id == rings[1].Id && item.equipped) == true);
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var restored = Object.FindAnyObjectByType<HeroInventory>();
+            Assert.That(restored.Equipped(EquipmentSlot.Ring)?.Definition.Id, Is.EqualTo(rings[0].Id));
+            Assert.That(restored.Equipped(EquipmentSlot.SecondRing)?.Definition.Id, Is.EqualTo(rings[1].Id));
         }
 
         [UnityTest]

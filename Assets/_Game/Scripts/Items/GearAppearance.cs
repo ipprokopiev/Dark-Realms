@@ -93,13 +93,20 @@ namespace DarkRealms
             accessories.Add(new AccessoryMount(EquipmentSlot.Cloak, rig, new Vector3(0, 1.47f, -.29f)));
             if (shieldMount)
                 accessories.Add(new AccessoryMount(EquipmentSlot.Shield, shieldMount, Vector3.zero));
+            accessories.Add(new AccessoryMount(EquipmentSlot.Belt, rig, new Vector3(0, .89f, .05f)));
+            accessories.Add(new AccessoryMount(EquipmentSlot.Amulet, rig, new Vector3(0, 1.31f, .39f)));
             foreach (Transform limb in rig)
             {
                 if (limb.name == "Leg pivot")
                     accessories.Add(new AccessoryMount(EquipmentSlot.Boots, limb, new Vector3(0, -.62f, .05f),
                         limb.Find("Leather boot")?.gameObject, limb.Find("Boot toe seam")?.gameObject));
                 if (limb.name == "Arm pivot")
+                {
                     accessories.Add(new AccessoryMount(EquipmentSlot.Shoulders, limb, Vector3.zero));
+                    accessories.Add(new AccessoryMount(EquipmentSlot.Gloves, limb, new Vector3(0, -.39f, .09f)));
+                    var ring = limb.localPosition.x < 0f ? EquipmentSlot.Ring : EquipmentSlot.SecondRing;
+                    accessories.Add(new AccessoryMount(ring, limb, new Vector3(0, -.445f, .148f)));
+                }
             }
             inventory.Changed += Refresh;
             progression.Changed += RefreshClass;

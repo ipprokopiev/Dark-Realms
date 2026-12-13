@@ -359,6 +359,7 @@ namespace DarkRealms
                 });
                 button.name = $"item-{entry.Position.x}-{entry.Position.y}";
                 button.AddToClassList("inventory-item");
+                button.EnableInClassList("shallow-item", item.Definition.Size.y == 1);
                 button.EnableInClassList("selected", item == selected);
                 ApplyRarity(button, item.Rarity);
                 Position(button, entry.Position, item.Definition.Size, 2f);
@@ -407,7 +408,7 @@ namespace DarkRealms
 
         private void RefreshSelection()
         {
-            bool wearing = selected != null && inventory.Equipped(selected.Definition.Slot) == selected;
+            bool wearing = selected != null && inventory.Equipped(inventory.PreferredSlot(selected)) == selected;
             equipButton.text = wearing ? "Unequip" : "Equip";
             equipButton.SetEnabled(selected != null);
             dropButton.SetEnabled(selected != null && !wearing);
@@ -452,8 +453,8 @@ namespace DarkRealms
         private void SelectGear(EquipmentSlot slot)
         {
             var equipped = inventory.Equipped(slot);
-            if (selected != null && selected != equipped && selected.Definition.Slot == slot)
-                EquipSelected();
+            if (selected != null && selected != equipped && HeroInventory.FitsSlot(selected, slot))
+                EquipSelected(slot);
             else
                 Select(equipped);
         }
@@ -525,13 +526,15 @@ namespace DarkRealms
             }
         }
 
-        private void EquipSelected()
+        private void EquipSelected() => EquipSelected(null);
+
+        private void EquipSelected(EquipmentSlot? destination)
         {
             if (selected == null)
                 return;
-            var slot = selected.Definition.Slot;
+            var slot = destination ?? inventory.PreferredSlot(selected);
             actionNote = null;
-            bool changed = inventory.Equipped(slot) == selected ? inventory.Unequip(slot) : inventory.Equip(selected);
+            bool changed = inventory.Equipped(slot) == selected ? inventory.Unequip(slot) : inventory.Equip(selected, slot);
             if (!changed)
             {
                 actionNote = "Make room in your inventory first.";
@@ -544,7 +547,7 @@ namespace DarkRealms
             var bonus = item.Bonuses;
             bool narrow = !onGear && item.Definition.Size.x == 1;
             string gap = narrow ? "" : " ";
-            string primary = item.Definition.Slot == EquipmentSlot.Weapon
+            string primary = item.Definition.Slot == EquipmentSlot.Weapon || bonus.Damage != 0
                 ? $"DMG{gap}{Delta(bonus.Damage)}"
                 : $"ARM{gap}{Delta(bonus.Armor)}";
             if (bonus.Health == 0)
@@ -569,7 +572,7 @@ namespace DarkRealms
 
         private string ComparisonFor(ItemRoll item)
         {
-            var equipped = inventory.Equipped(item.Definition.Slot);
+            var equipped = inventory.Equipped(inventory.PreferredSlot(item));
             if (equipped == item)
                 return "Equipped";
 

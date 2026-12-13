@@ -29,6 +29,7 @@ namespace DarkRealms
         public ItemBonuses affix;
         public Vector2Int position;
         public bool equipped;
+        public EquipmentSlot equippedSlot;
 
         public SavedItem(ItemRoll item, Vector2Int cell, bool wearing)
         {
