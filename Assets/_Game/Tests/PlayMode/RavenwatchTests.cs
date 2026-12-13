@@ -299,6 +299,46 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator IdenticalArmorPortraitsShowTheirOwnRollsAndCompareAgainstEquippedArmor()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(asset => asset.name == "Crypt Armor");
+            var coat = table.Generate(new System.Random(12));
+            var records = new[]
+            {
+                new SavedItem(coat, Vector2Int.zero, false) { affix = new ItemBonuses { Armor = 2 } },
+                new SavedItem(coat, new Vector2Int(2, 0), false) { affix = new ItemBonuses { Health = 6 } },
+                new SavedItem(coat, Vector2Int.zero, true) { affix = default }
+            };
+            inventory.Restore(records, table.Items);
+
+            var (sheet, hud) = OpenCharacterSheet();
+            yield return Until(() => sheet.IsOpen);
+            yield return null;
+            var first = hud.Q<Button>("item-0-0");
+            var second = hud.Q<Button>("item-2-0");
+            var stats = hud.Q<Label>("item-stats");
+            var comparison = hud.Q<Label>("item-comparison");
+            int baseArmor = coat.Definition.BaseBonuses.Armor;
+            int baseLife = coat.Definition.BaseBonuses.Health;
+            Assert.That(first.Q<Image>("item-portrait").sprite, Is.SameAs(second.Q<Image>("item-portrait").sprite));
+            Assert.That(first.Q<Label>("item-compact-stats").text, Does.Contain($"ARM +{baseArmor + 2}"));
+            Assert.That(second.Q<Label>("item-compact-stats").text, Does.Contain($"HP +{baseLife + 6}"));
+            Assert.That(stats.resolvedStyle.unityFontDefinition.fontAsset?.name, Is.EqualTo("Inter UI"));
+
+            yield return ClickButton(first);
+            Assert.That(stats.text, Does.Contain($"Armor +{baseArmor + 2}").And.Contain($"Life +{baseLife}"));
+            Assert.That(comparison.text, Does.Contain("Armor +2"));
+            yield return ClickButton(second);
+            Assert.That(stats.text, Does.Contain($"Armor +{baseArmor}").And.Contain($"Life +{baseLife + 6}"));
+            Assert.That(comparison.text, Does.Contain("Life +6"));
+            yield return ClickButton(hud.Q<Button>("equip-item"));
+            Assert.That(comparison.text, Is.EqualTo("Equipped"));
+            yield return ClickButton(hud.Q<Button>("item-2-0"));
+            Assert.That(comparison.text, Does.Contain("Life -6"));
+        }
+
+        [UnityTest]
         public IEnumerator EveryItemDefinitionResolvesToAnInventoryPortrait()
         {
             var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()

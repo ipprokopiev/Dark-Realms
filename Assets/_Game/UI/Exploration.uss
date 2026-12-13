@@ -1,3 +1,8 @@
+.character-card Label, .character-card Button {
+    -unity-text-generator: standard;
+    -unity-font-definition: url("Fonts/Inter UI.asset");
+}
+
 .masthead {
     position: absolute;
     top: 26px;
@@ -217,8 +222,9 @@
     color: #ad936a; font-size: 10px; letter-spacing: 1px;
     -unity-text-align: upper-center;
 }
-.gear-portrait { height: 73px; flex-grow: 1; }
+.gear-portrait { height: 56px; flex-grow: 1; }
 .gear-name { font-size: 11px; white-space: normal; -unity-text-align: middle-center; }
+.gear-stat { color: #e7c795; font-size: 11px; -unity-text-align: middle-center; }
 .inventory-board { position: relative; background-color: #0c1114; }
 .inventory-cell {
     position: absolute;
@@ -235,6 +241,18 @@
     border-color: #645940;
 }
 .inventory-portrait { flex-grow: 1; width: 100%; }
+.inventory-item-stat {
+    position: absolute;
+    left: 2px; right: 2px; bottom: 1px;
+    margin: 0;
+    padding: 2px 0;
+    background-color: rgba(15, 20, 23, .95);
+    color: #f5e5c4;
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
 .inventory-item.rarity-magic, .gear-slot.rarity-magic { background-color: #1c303c; border-color: #537f9e; }
 .inventory-item.rarity-rare, .gear-slot.rarity-rare { background-color: #382e20; border-color: #aa854e; }
 .inventory-item:hover, .inventory-item.selected, .gear-slot:hover {
@@ -251,7 +269,11 @@
     background-color: #1c2226; border-left-width: 1px; border-left-color: #7d6546;
 }
 .detail-portrait { width: 49px; height: 52px; margin-right: 6px; flex-shrink: 0; }
-.item-detail { font-size: 12px; flex-shrink: 1; white-space: normal; }
+.item-detail { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.item-name, .item-stats, .item-comparison { margin: 0; white-space: normal; }
+.item-name { font-size: 13px; -unity-font-style: bold; }
+.item-stats { color: #f5e5c4; font-size: 13px; }
+.item-comparison { color: #c9c4b8; font-size: 11px; }
 .equipment-hint { color: #bfb9ab; font-size: 11px; margin: 0 0 5px; }
 .mission-journal {
     display: none; position: absolute; right: 30px; top: 150px;

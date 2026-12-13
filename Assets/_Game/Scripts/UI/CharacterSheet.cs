@@ -15,7 +15,7 @@ namespace DarkRealms
         [SerializeField] private LootRewards loot;
         [SerializeField] private WorldJourney world;
         private VisualElement sheet, board;
-        private Label heading, summary, attributePoints, skillPoints, detail, capacity;
+        private Label heading, summary, attributePoints, skillPoints, detail, itemStats, itemComparison, capacity;
         private Image detailPortrait, weaponPortrait, armorPortrait;
         private Button train, equipButton, dropButton, weapon, armor, close;
         private readonly Button[] attributeButtons = new Button[4];
@@ -50,6 +50,8 @@ namespace DarkRealms
             attributePoints = root.Q<Label>("attribute-points");
             skillPoints = root.Q<Label>("skill-points");
             detail = root.Q<Label>("item-detail");
+            itemStats = root.Q<Label>("item-stats");
+            itemComparison = root.Q<Label>("item-comparison");
             capacity = root.Q<Label>("inventory-capacity");
             detailPortrait = root.Q<Image>("detail-portrait");
             weapon = root.Q<Button>("weapon-slot");
@@ -214,6 +216,9 @@ namespace DarkRealms
                 icon.AddToClassList("inventory-portrait");
                 ItemPortraits.Show(icon, item.Definition, item.Definition.Slot);
                 button.Add(icon);
+                var stat = new Label(CompactStats(item)) { name = "item-compact-stats", pickingMode = PickingMode.Ignore };
+                stat.AddToClassList("inventory-item-stat");
+                button.Add(stat);
                 button.RegisterCallback<PointerUpEvent>(evt =>
                 {
                     if (evt.button != 1)
@@ -252,6 +257,7 @@ namespace DarkRealms
             var label = button.Q<Label>("gear-name");
             label.text = item?.DisplayName ?? fallback;
             label.style.color = RarityColor(item?.Rarity ?? ItemRarity.Common);
+            button.Q<Label>("gear-stat").text = item == null ? "Starter gear" : CompactStats(item, onGear: true);
             button.tooltip = label.text;
             ItemPortraits.Show(slot == EquipmentSlot.Weapon ? weaponPortrait : armorPortrait, item?.Definition, slot);
             ApplyRarity(button, item?.Rarity ?? ItemRarity.Common);
@@ -262,6 +268,8 @@ namespace DarkRealms
             if (selected == null)
             {
                 detail.text = "Select an item to inspect it.";
+                detail.style.color = RarityColor(ItemRarity.Common);
+                itemStats.style.display = itemComparison.style.display = DisplayStyle.None;
                 detailPortrait.sprite = null;
                 detailPortrait.style.display = DisplayStyle.None;
                 equipButton.SetEnabled(false);
@@ -276,11 +284,12 @@ namespace DarkRealms
             bool wearing = equipped == item;
             var bonus = item.Bonuses;
             var baseline = equipped?.Bonuses ?? default;
-            string compare = wearing ? "Equipped" :
-                $"Change  ·  Damage {Delta(bonus.Damage - baseline.Damage)}  /  Life {Delta(bonus.Health - baseline.Health)}  /  Armor {Delta(bonus.Armor - baseline.Armor)}";
-            detail.text = $"{item.DisplayName}  ·  {item.Rarity}\n" +
-                $"Damage +{bonus.Damage}  ·  Life +{bonus.Health}  ·  Armor +{bonus.Armor}\n" +
-                (actionNote ?? compare);
+            detail.text = $"{item.DisplayName}  ·  {item.Rarity}";
+            detail.style.color = RarityColor(item.Rarity);
+            itemStats.text = DescribeBonuses(item.Definition.Slot, bonus);
+            itemStats.style.display = DisplayStyle.Flex;
+            itemComparison.text = actionNote ?? (wearing ? "Equipped" : Compare(bonus, baseline));
+            itemComparison.style.display = DisplayStyle.Flex;
             equipButton.text = wearing ? "Unequip" : "Equip";
             equipButton.SetEnabled(true);
             dropButton.SetEnabled(!wearing);
@@ -386,6 +395,42 @@ namespace DarkRealms
                 actionNote = "Make room in your inventory first.";
                 RefreshSelection();
             }
+        }
+
+        private static string CompactStats(ItemRoll item, bool onGear = false)
+        {
+            var bonus = item.Bonuses;
+            string primary = item.Definition.Slot == EquipmentSlot.Weapon
+                ? $"DMG {Delta(bonus.Damage)}"
+                : $"ARM {Delta(bonus.Armor)}";
+            if (bonus.Health == 0)
+                return primary;
+            string separator = onGear || item.Definition.Size.x > 1 ? "  ·  " : "\n";
+            return $"{primary}{separator}HP {Delta(bonus.Health)}";
+        }
+
+        private static string DescribeBonuses(EquipmentSlot slot, ItemBonuses bonus)
+        {
+            var values = new List<string>(3);
+            if (slot == EquipmentSlot.Weapon || bonus.Damage != 0)
+                values.Add($"Damage {Delta(bonus.Damage)}");
+            if (slot == EquipmentSlot.Armor || bonus.Armor != 0)
+                values.Add($"Armor {Delta(bonus.Armor)}");
+            if (bonus.Health != 0)
+                values.Add($"Life {Delta(bonus.Health)}");
+            return string.Join("  ·  ", values);
+        }
+
+        private static string Compare(ItemBonuses candidate, ItemBonuses equipped)
+        {
+            var changes = new List<string>(3);
+            if (candidate.Damage != equipped.Damage)
+                changes.Add($"Damage {Delta(candidate.Damage - equipped.Damage)}");
+            if (candidate.Armor != equipped.Armor)
+                changes.Add($"Armor {Delta(candidate.Armor - equipped.Armor)}");
+            if (candidate.Health != equipped.Health)
+                changes.Add($"Life {Delta(candidate.Health - equipped.Health)}");
+            return changes.Count == 0 ? "Same stats as equipped" : $"vs. equipped  ·  {string.Join("  /  ", changes)}";
         }
 
         private static string Delta(int number) => number > 0 ? $"+{number}" : number.ToString();

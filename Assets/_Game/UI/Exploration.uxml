@@ -88,11 +88,13 @@
                             <ui:Label text="WEAPON" class="gear-caption" picking-mode="Ignore" />
                             <ui:Image name="weapon-portrait" class="gear-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
                             <ui:Label name="gear-name" class="gear-name" picking-mode="Ignore" />
+                            <ui:Label name="gear-stat" class="gear-stat" picking-mode="Ignore" />
                         </ui:Button>
                         <ui:Button name="armor-slot" class="sheet-button gear-slot">
                             <ui:Label text="ARMOR" class="gear-caption" picking-mode="Ignore" />
                             <ui:Image name="armor-portrait" class="gear-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
                             <ui:Label name="gear-name" class="gear-name" picking-mode="Ignore" />
+                            <ui:Label name="gear-stat" class="gear-stat" picking-mode="Ignore" />
                         </ui:Button>
                     </ui:VisualElement>
                     <ui:Label name="character-summary" class="sheet-summary" />
@@ -109,7 +111,11 @@
                     <ui:VisualElement name="inventory-board" class="inventory-board" />
                     <ui:VisualElement class="item-inspection">
                         <ui:Image name="detail-portrait" class="detail-portrait" scale-mode="ScaleToFit" picking-mode="Ignore" />
-                        <ui:Label name="item-detail" class="item-detail" />
+                        <ui:VisualElement class="item-detail">
+                            <ui:Label name="item-detail" class="item-name" />
+                            <ui:Label name="item-stats" class="item-stats" />
+                            <ui:Label name="item-comparison" class="item-comparison" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="inventory-actions">
                         <ui:Button name="equip-item" text="Equip" class="sheet-button equip-item" />
