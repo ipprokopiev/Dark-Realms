@@ -59,9 +59,9 @@ namespace DarkRealms.Editor
             var environment = new GameObject("Ravenwatch | Outskirts");
             var target = builder.Build(environment.transform, GroundLayer);
 
-            BakeSurface(environment, "Ravenwatch Navigation");
             var player = CreatePlayer();
             CreateGameplay(player, target);
+            ExpandActOneTerrain();
 
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -71,9 +71,12 @@ namespace DarkRealms.Editor
 
         private static void BakeSurface(GameObject root, string name)
         {
-            var nav = root.AddComponent<NavMeshSurface>();
+            var nav = root.GetComponent<NavMeshSurface>();
+            if (!nav)
+                nav = root.AddComponent<NavMeshSurface>();
             nav.collectObjects = CollectObjects.Children;
             nav.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            nav.layerMask = CombatObstacles;
             nav.BuildNavMesh();
             string meshPath = SceneFolder + "/" + name + ".asset";
             var previousMesh = AssetDatabase.LoadAssetAtPath<NavMeshData>(meshPath);

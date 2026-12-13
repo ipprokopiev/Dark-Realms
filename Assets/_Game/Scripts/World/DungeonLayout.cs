@@ -43,6 +43,14 @@ namespace DarkRealms
                 map.AddChamber(new Vector2Int(bend * 3, 1));
                 map.AddChamber(new Vector2Int(bend * 2, 3));
             }
+            // Side routes extend the entrance and vault wings while keeping their checkpoints stable.
+            map.AddChamber(new Vector2Int(-bend, 0));
+            map.AddChamber(new Vector2Int(-bend * 2, 0));
+            map.AddChamber(new Vector2Int(-bend * 2, 1));
+            map.AddChamber(new Vector2Int(-bend * 2, 2));
+            map.AddChamber(new Vector2Int(bend, 4));
+            map.AddChamber(new Vector2Int(bend, 5));
+            map.AddChamber(new Vector2Int(style == 2 ? bend * 2 : 0, 5));
             return map;
         }
 

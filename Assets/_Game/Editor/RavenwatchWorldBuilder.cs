@@ -73,7 +73,6 @@ namespace DarkRealms.Editor
             light.color = Html("#ffc16d");
             light.range = 9f;
             light.intensity = 11f;
-            BakeSurface(camp.gameObject, "Camp Navigation");
 
             var captain = CreateSite("Kael Draven", camp, new Vector3(2.65f, .03f, .8f), WorldArea.Camp,
                 SiteAction.Talk, WorldArea.Camp, warm);

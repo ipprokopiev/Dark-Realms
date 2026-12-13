@@ -122,6 +122,43 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator ExpandedAreasConnectTheirOuterRoutesAndDungeonWings()
+        {
+            foreach (var (root, start, destination) in new[]
+            {
+                ("Ravenwatch | Outskirts", new Vector3(0, 0, -12), new Vector3(25, 0, 27)),
+                ("Ravenwatch Camp", new Vector3(0, 0, -5), new Vector3(-15, 0, 14)),
+                ("Royal Catacombs", new Vector3(0, 0, -9), new Vector3(15, 0, 9.5f)),
+                ("Forsaken Cemetery", new Vector3(0, 0, -11), new Vector3(17, 0, 21)),
+                ("Hollowbrook Village", new Vector3(0, 0, -11), new Vector3(-17, 0, 21))
+            })
+            {
+                var area = GameObject.Find("/" + root).transform;
+                Assert.That(area.Find("Outer routes"), Is.Not.Null, root);
+                VerifyPath(area.TransformPoint(start), area.TransformPoint(destination), root);
+            }
+
+            var dungeons = Object.FindObjectsByType<CryptDungeon>(FindObjectsSortMode.None);
+            Assert.That(dungeons, Has.Length.EqualTo(3));
+            foreach (var dungeon in dungeons)
+            {
+                dungeon.Prepare(42);
+                Assert.That(dungeon.Layout.Rooms.Count, Is.GreaterThanOrEqualTo(13), dungeon.name);
+                VerifyPath(dungeon.At(dungeon.Layout.Entrance), dungeon.At(dungeon.Layout.Rooms.Last()), dungeon.name);
+            }
+            yield return null;
+
+            static void VerifyPath(Vector3 start, Vector3 destination, string area)
+            {
+                Assert.That(NavMesh.SamplePosition(start, out var from, .8f, NavMesh.AllAreas), Is.True, area);
+                Assert.That(NavMesh.SamplePosition(destination, out var to, .8f, NavMesh.AllAreas), Is.True, area);
+                var path = new NavMeshPath();
+                Assert.That(NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, path), Is.True, area);
+                Assert.That(path.status, Is.EqualTo(NavMeshPathStatus.PathComplete), area);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator HudInventoryAndJournalResolveToBakedTextOnStartup()
         {
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;

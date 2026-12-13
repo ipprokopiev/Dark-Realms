@@ -89,7 +89,6 @@ namespace DarkRealms.Editor
             AddLight("Apse moonlight", new Vector3(0, 5.2f, 7.7f), Html("#c5afff"), 12f, 15f);
             AddLight("Soulfire, west", new Vector3(-7.3f, 2.5f, 1.4f), Html("#83eccf"), 8f, 8f);
             AddLight("Soulfire, east", new Vector3(7.3f, 2.5f, 1.4f), Html("#83eccf"), 8f, 8f);
-            BakeSurface(hall.gameObject, "Royal Catacombs Navigation");
 
             var arrival = Group("Catacombs arrival", hall, new Vector3(0, .05f, -8.7f));
             var exit = CreateSite("Return to Ravenwatch", hall, new Vector3(0, .05f, -11.2f),

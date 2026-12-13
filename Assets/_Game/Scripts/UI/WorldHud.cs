@@ -328,56 +328,61 @@ namespace DarkRealms
         private void BuildMap()
         {
             map.Clear();
-            bounds = lastArea switch
-            {
-                WorldArea.Camp => new Rect(-95, -14, 26, 28),
-                WorldArea.Crypt => new Rect(71, -6, 42, 37),
-                WorldArea.Throne => new Rect(157, -15, 28, 30),
-                _ => new Rect(-22, -24, 44, 48)
-            };
             var stone = new Color(.27f, .34f, .35f);
             var dungeon = world.VisibleDungeon;
             if (dungeon && dungeon.Layout != null)
             {
-                if (lastArea != WorldArea.Crypt)
-                {
-                    Vector3 origin = dungeon.At(dungeon.Layout.Entrance);
-                    bounds = new Rect(origin.x - 29f, origin.z - 5f, 58f, 43f);
-                }
+                bounds = DungeonBounds(dungeon);
                 foreach (var room in dungeon.Layout.Rooms)
                 {
                     var center = dungeon.At(room);
                     float side = dungeon.Layout.SideOf(room);
                     Rectangle(center.x, center.z, side, side, stone);
                     if (dungeon.Layout.Contains(room + Vector2Int.right))
-                        Rectangle(center.x + 4f, center.z, 3f, 2.45f, stone);
+                        DrawPassage(room, Vector2Int.right, center, side);
                     if (dungeon.Layout.Contains(room + Vector2Int.up))
-                        Rectangle(center.x, center.z + 4f, 2.45f, 3f, stone);
+                        DrawPassage(room, Vector2Int.up, center, side);
                 }
-            }
-            else if (world.Expedition is { } route)
-            {
-                Vector3 center = route.ExteriorArrival.parent.position;
-                bounds = new Rect(center.x - 14f, center.z - 18f, 28f, 36f);
-                Rectangle(center.x, center.z, 26f, 34f, stone);
-                Rectangle(center.x, center.z, 5f, 31f, new Color(.4f, .42f, .39f));
-            }
-            else if (lastArea == WorldArea.Camp)
-            {
-                Rectangle(-82f, 0, 23f, 24f, stone);
-                Rectangle(-82f, 0, 3f, 20f, new Color(.37f, .40f, .38f));
-            }
-            else if (lastArea == WorldArea.Throne)
-            {
-                Rectangle(171f, 0f, 23f, 27f, stone);
-                Rectangle(171f, 3f, 11f, 11f, new Color(.39f, .34f, .45f));
-                Rectangle(171f, 9.4f, 5.5f, 3.2f, new Color(.53f, .43f, .35f));
+
+                void DrawPassage(Vector2Int room, Vector2Int direction, Vector3 center, float side)
+                {
+                    float adjacent = dungeon.Layout.SideOf(room + direction);
+                    float offset = DungeonLayout.Spacing * .5f + (side - adjacent) * .25f;
+                    float length = DungeonLayout.Spacing - (side + adjacent) * .5f + .28f;
+                    float width = DungeonLayout.CorridorWidth;
+                    Rectangle(center.x + offset * direction.x, center.z + offset * direction.y,
+                        direction.x != 0 ? length : width, direction.y != 0 ? length : width, stone);
+                }
             }
             else
             {
-                Rectangle(0, 0, 39f, 41f, new Color(.18f, .25f, .23f));
-                Rectangle(0, 0, 7.8f, 36f, stone);
-                Rectangle(0, 13f, 16f, 10f, stone);
+                float x = world.Expedition is { } route ? route.ExteriorArrival.parent.position.x :
+                    lastArea == WorldArea.Camp ? -82f : lastArea == WorldArea.Throne ? 171f : 0f;
+                float z = WorldAreaSize.GroundOffsetZ(lastArea);
+                Vector2 size = WorldAreaSize.Ground(lastArea);
+                bounds = new Rect(x - size.x * .5f - 2f, z - size.y * .5f - 2f, size.x + 4f, size.y + 4f);
+                Rectangle(x, z, size.x, size.y, new Color(.18f, .25f, .23f));
+                var (side, north, south) = WorldAreaSize.OuterPaths(lastArea);
+                const float width = WorldAreaSize.OuterPathWidth;
+                Rectangle(x - side, (north - south) * .5f, width, north + south + width, stone);
+                Rectangle(x + side, (north - south) * .5f, width, north + south + width, stone);
+                Rectangle(x, north, side * 2f + width, width, stone);
+                Rectangle(x, -south, side * 2f + width, width, stone);
+                if (lastArea == WorldArea.Throne)
+                {
+                    Rectangle(x, 0f, 23f, 27f, stone);
+                    Rectangle(x, 3f, 11f, 11f, new Color(.39f, .34f, .45f));
+                    Rectangle(x, 9.4f, 5.5f, 3.2f, new Color(.53f, .43f, .35f));
+                }
+                else if (lastArea == WorldArea.Outskirts)
+                {
+                    Rectangle(x, 0, 7.8f, 36f, stone);
+                    Rectangle(x, 13f, 16f, 10f, stone);
+                }
+                else
+                {
+                    Rectangle(x, 0, 5f, lastArea == WorldArea.Camp ? 20f : 31f, stone);
+                }
             }
             foreach (var site in world.MapSites)
                 if (site.Area == lastArea && site.gameObject.activeSelf)
@@ -390,6 +395,21 @@ namespace DarkRealms
             heroDot = Rectangle(0, 0, 1f, 1f, new Color(.98f, .94f, .84f));
             heroDot.style.width = 7f;
             heroDot.style.height = 7f;
+        }
+
+        private static Rect DungeonBounds(CryptDungeon dungeon)
+        {
+            var min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+            var max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+            foreach (var room in dungeon.Layout.Rooms)
+            {
+                var location = dungeon.At(room);
+                var center = new Vector2(location.x, location.z);
+                float padding = dungeon.Layout.SideOf(room) * .5f + 2f;
+                min = Vector2.Min(min, center - Vector2.one * padding);
+                max = Vector2.Max(max, center + Vector2.one * padding);
+            }
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         private VisualElement Rectangle(float x, float z, float w, float h, Color color)

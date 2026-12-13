@@ -61,7 +61,6 @@ namespace DarkRealms.Editor
                 for (int side = -1; side <= 1; side += 2)
                     Part("Gate pier", land, new Vector3(side * 2, 1.15f, 12.5f),
                         new Vector3(.72f, 2.3f, .72f), rock);
-                BakeSurface(land.gameObject, title + " Navigation");
 
                 float campX = style == 1 ? -7.4f : 7.3f;
                 Site(title, camp, new Vector3(campX, .03f, 8.05f), WorldArea.Camp, SiteAction.Travel, exterior);
