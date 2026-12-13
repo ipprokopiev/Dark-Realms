@@ -29,6 +29,8 @@ namespace DarkRealms
         [field: SerializeField] public ItemBonuses BaseBonuses { get; private set; }
         [field: SerializeField] public Material Material { get; private set; }
         [field: SerializeField] public Vector3 VisualScale { get; private set; } = Vector3.one;
+        [field: SerializeField] public EquipmentModel Model { get; private set; }
+        [field: SerializeField] public int ModelTier { get; private set; }
     }
 
     public sealed class ItemRoll

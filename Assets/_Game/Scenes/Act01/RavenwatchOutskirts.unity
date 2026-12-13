@@ -28999,6 +28999,13 @@ MonoBehaviour:
   - {fileID: 1754994788}
   - {fileID: 1786183139}
   shield: {fileID: 715039751}
+  starterArmorDetails:
+  - {fileID: 532884129}
+  - {fileID: 848658483}
+  - {fileID: 1431803129}
+  - {fileID: 943453131}
+  - {fileID: 602580596}
+  - {fileID: 369590151}
 --- !u!114 &319902807
 MonoBehaviour:
   m_ObjectHideFlags: 0

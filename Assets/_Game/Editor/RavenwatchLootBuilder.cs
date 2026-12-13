@@ -27,6 +27,7 @@ namespace DarkRealms.Editor
                 MaterialAt("Elegy Moonsteel", "#aa9bd0"), new Vector3(1.7f, 1.4f, 1.16f));
             var supplies = GenerateExpeditionItems();
             catalog = new[] { blade, cleaver, coat, plate, royal }.Concat(supplies).ToArray();
+            AssignEquipmentModels(catalog);
 
             var weapons = CreateLootTable("Crypt Weapons", 10, 52, blade);
             var armor = CreateLootTable("Crypt Armor", 12, 55, coat);

@@ -149,6 +149,7 @@ namespace DarkRealms.Editor
             gear.ConfigureClassMantles(cape, blue, green);
             gear.ConfigureClassOutfits(knight.gameObject, mage.gameObject, necromancer.gameObject,
                 shield.gameObject, staffShaft, sickleBlade);
+            ConfigureStarterArmor(gear, rig);
             mage.gameObject.SetActive(false);
             necromancer.gameObject.SetActive(false);
             staff.gameObject.SetActive(false);

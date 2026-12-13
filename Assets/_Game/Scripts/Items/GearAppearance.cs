@@ -10,11 +10,14 @@ namespace DarkRealms
         [SerializeField] private MeshRenderer[] casterWeapons = System.Array.Empty<MeshRenderer>();
         [SerializeField] private GameObject[] classOutfits = System.Array.Empty<GameObject>();
         [SerializeField] private GameObject shield;
+        [SerializeField] private GameObject[] starterArmorDetails = System.Array.Empty<GameObject>();
         private HeroInventory inventory;
         private HeroProgression progression;
         private Material mantleBase;
         private PaintTarget[] weapons;
         private PaintTarget plate;
+        private EquipmentModel equippedWeaponModel, equippedArmorModel;
+        private ItemDefinition shownWeapon, shownArmor;
 
         private readonly struct PaintTarget
         {
@@ -53,6 +56,8 @@ namespace DarkRealms
             shield = guard;
         }
 
+        public void ConfigureArmorDetails(GameObject[] details) => starterArmorDetails = details;
+
         private void Awake()
         {
             inventory = GetComponent<HeroInventory>();
@@ -65,7 +70,7 @@ namespace DarkRealms
             inventory.Changed += Refresh;
             mantleBase = mantle.sharedMaterial;
             progression.Changed += RefreshClass;
-            RefreshClass();
+            Refresh();
         }
 
         private void OnDestroy()
@@ -85,24 +90,61 @@ namespace DarkRealms
             for (int i = 0; i < classOutfits.Length; i++)
                 classOutfits[i].SetActive(i == (int)progression.Class);
             for (int i = 0; i < weapons.Length; i++)
-                weapons[i].Renderer.transform.parent.gameObject.SetActive(i == (int)progression.Class || classOutfits.Length == 0);
+                weapons[i].Renderer.transform.parent.gameObject.SetActive(!equippedWeaponModel &&
+                    (i == (int)progression.Class || classOutfits.Length == 0));
             if (shield)
                 shield.SetActive(progression.Class == HeroClass.Warrior);
         }
 
         private void Refresh()
         {
-            var equipped = inventory.Equipped(EquipmentSlot.Weapon);
-            foreach (var target in weapons)
-                Apply(target, equipped);
-            Apply(plate, inventory.Equipped(EquipmentSlot.Armor));
+            var weaponItem = inventory.Equipped(EquipmentSlot.Weapon)?.Definition;
+            var armorItem = inventory.Equipped(EquipmentSlot.Armor)?.Definition;
+            var hand = weapon.transform.parent;
+            if (weaponItem != shownWeapon)
+            {
+                equippedWeaponModel = ReplaceModel(equippedWeaponModel, weaponItem, hand.parent,
+                    hand.localPosition, hand.localRotation);
+                shownWeapon = weaponItem;
+                if (!equippedWeaponModel)
+                    foreach (var target in weapons)
+                        Apply(target, weaponItem);
+            }
+            if (armorItem != shownArmor)
+            {
+                equippedArmorModel = ReplaceModel(equippedArmorModel, armorItem, armor.transform.parent,
+                    Vector3.zero, Quaternion.identity);
+                shownArmor = armorItem;
+                armor.enabled = !equippedArmorModel;
+                foreach (var detail in starterArmorDetails)
+                    detail.SetActive(!equippedArmorModel);
+                if (!equippedArmorModel)
+                    Apply(plate, armorItem);
+            }
+            RefreshClass();
         }
 
-        private static void Apply(PaintTarget target, ItemRoll item)
+        private static EquipmentModel ReplaceModel(EquipmentModel current, ItemDefinition item,
+            Transform mount, Vector3 position, Quaternion rotation)
         {
-            var definition = item?.Definition;
-            target.Renderer.sharedMaterial = definition ? definition.Material : target.Material;
-            target.Shape.localScale = definition ? Vector3.Scale(target.Size, definition.VisualScale) : target.Size;
+            if (current)
+            {
+                current.gameObject.SetActive(false);
+                Destroy(current.gameObject);
+            }
+            if (!item || !item.Model)
+                return null;
+            var model = Instantiate(item.Model, mount, false);
+            model.name = item.DisplayName;
+            model.transform.SetLocalPositionAndRotation(position, rotation);
+            model.Apply(item);
+            return model;
+        }
+
+        private static void Apply(PaintTarget target, ItemDefinition item)
+        {
+            target.Renderer.sharedMaterial = item ? item.Material : target.Material;
+            target.Shape.localScale = item ? Vector3.Scale(target.Size, item.VisualScale) : target.Size;
         }
     }
 }

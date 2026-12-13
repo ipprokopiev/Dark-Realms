@@ -390,12 +390,18 @@ namespace DarkRealms.Tests
             yield return ClickButton(hud.Q<Button>("weapon-slot"));
             Assert.That(inventory.Equipped(EquipmentSlot.Weapon), Is.SameAs(item));
             Assert.That(inventory.Entries, Is.Empty);
-            Assert.That(blade.sharedMaterial, Is.SameAs(item.Definition.Material));
+            Assert.That(blade.gameObject.activeInHierarchy, Is.False);
+            var equipped = player.GetComponentInChildren<EquipmentModel>();
+            Assert.That(equipped.name, Is.EqualTo(item.Definition.DisplayName));
+            Assert.That(equipped.GetComponentInChildren<MeshRenderer>().sharedMaterial, Is.SameAs(item.Definition.Material));
+            Assert.That(equipped.GetComponentInChildren<MeshFilter>().sharedMesh, Is.Not.SameAs(blade.GetComponent<MeshFilter>().sharedMesh));
             Assert.That(hud.Q<Image>("weapon-portrait").sprite, Is.SameAs(hud.Q<Image>("detail-portrait").sprite));
             Assert.That(stats.MeleeDamage, Is.EqualTo(initialDamage + item.Bonuses.Damage));
 
             yield return ClickButton(hud.Q<Button>("equip-item"));
             Assert.That(blade.sharedMaterial, Is.SameAs(initialMaterial));
+            Assert.That(blade.gameObject.activeInHierarchy, Is.True);
+            Assert.That(player.GetComponentInChildren<EquipmentModel>(), Is.Null);
             Assert.That(stats.MeleeDamage, Is.EqualTo(initialDamage));
             Assert.That(inventory.Entries[0].Item, Is.SameAs(item));
             yield return ClickButton(hud.Q<Button>("item-0-0"), MouseButton.Right);
@@ -515,6 +521,36 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator ReplacingArmorChangesItsMeshAndUnequippingRestoresTheStarterPlate()
+        {
+            var tables = Resources.FindObjectsOfTypeAll<LootTable>();
+            var coat = tables.Single(table => table.name == "Crypt Armor").Generate(new System.Random(5));
+            var elite = tables.Single(table => table.name == "Watchman Relics");
+            var random = new System.Random(9);
+            var plate = Enumerable.Range(0, 20).Select(_ => elite.Generate(random))
+                .First(item => item.Definition.Id == "crypt_ward_plate");
+            var inventory = player.GetComponent<HeroInventory>();
+            var starter = player.GetComponentsInChildren<MeshRenderer>().Single(renderer => renderer.name == "Breastplate");
+
+            Assert.That(inventory.Store(coat) && inventory.Store(plate), Is.True);
+            Assert.That(inventory.Equip(coat), Is.True);
+            Assert.That(starter.enabled, Is.False);
+            var coatModel = player.GetComponentInChildren<EquipmentModel>();
+            var coatMesh = coatModel.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Assert.That(coatModel.name, Is.EqualTo("Scale Coat"));
+
+            Assert.That(inventory.Equip(plate), Is.True);
+            Assert.That(coatModel.gameObject.activeInHierarchy, Is.False);
+            var plateModel = player.GetComponentInChildren<EquipmentModel>();
+            Assert.That(plateModel.name, Is.EqualTo("Crypt Ward Plate"));
+            Assert.That(plateModel.GetComponentInChildren<MeshFilter>().sharedMesh, Is.Not.SameAs(coatMesh));
+            Assert.That(inventory.Unequip(EquipmentSlot.Armor), Is.True);
+            Assert.That(starter.enabled, Is.True);
+            Assert.That(player.GetComponentInChildren<EquipmentModel>(), Is.Null);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator EveryItemDefinitionResolvesToAnInventoryPortrait()
         {
             var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()
@@ -526,6 +562,7 @@ namespace DarkRealms.Tests
             {
                 ItemPortraits.Show(image, item, item.Slot);
                 Assert.That(image.sprite, Is.Not.Null, item.Id);
+                Assert.That(item.Model, Is.Not.Null, item.Id);
             }
 
             var variants = items.Where(item => item.Id.StartsWith("expedition_0_")).Select(item =>

@@ -22,3 +22,5 @@ MonoBehaviour:
     Armor: 0
   <Material>k__BackingField: {fileID: 2100000, guid: 2e4becc0a62407843964de19cc25c2c0, type: 2}
   <VisualScale>k__BackingField: {x: 2, y: 0.94, z: 1.37}
+  <Model>k__BackingField: {fileID: 3940260850809771015, guid: 16d9fb31c1e80e443bd579554aa68c85, type: 3}
+  <ModelTier>k__BackingField: 2
