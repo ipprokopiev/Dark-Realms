@@ -201,6 +201,7 @@ namespace DarkRealms.Editor
             world.ConfigureExpeditions(expedition.Routes);
             BuildSareth(world, encounter, loot, player);
             BuildKingsTomb(world, encounter, loot, player);
+            BuildSarethFinale(world, encounter, loot, player);
 
             var hud = new GameObject("Exploration HUD");
             var uiInput = new GameObject("Interface Input");

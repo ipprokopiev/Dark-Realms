@@ -262,7 +262,7 @@ namespace DarkRealms
                 string text = navigation.Journey.SarethObjective;
                 if (objective.text != text)
                     objective.text = text;
-                distance.text = navigation.Journey.SarethStage == 4 ? "ROYAL TREASURE RECOVERED" : "SARETH";
+                distance.text = navigation.Journey.SarethStage == 9 ? "ACT II COMPLETE" : "SARETH";
                 lastDistance = -1;
                 return;
             }

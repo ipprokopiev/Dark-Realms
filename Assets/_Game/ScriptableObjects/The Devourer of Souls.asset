@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bf55837d5835ed468d5a52de4ffc06a, type: 3}
+  m_Name: The Devourer of Souls
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.BossDefinition
+  title: The Devourer of Souls
+  firstPhase: Choir of the Buried
+  finalPhase: Hunger Unbound
+  threshold: 0.48
+  opening:
+  - Name: Soul Current
+    Shape: 2
+    Reach: 12
+    Size: 1.35
+    Windup: 1.22
+    Recovery: 1.05
+    Damage: 37
+  - Name: Imperial Dirge
+    Shape: 0
+    Reach: 4.5
+    Size: 4.5
+    Windup: 1.13
+    Recovery: 1.12
+    Damage: 39
+  desperate:
+  - Name: Soul Collapse
+    Shape: 1
+    Reach: 12
+    Size: 2.85
+    Windup: 0.97
+    Recovery: 0.92
+    Damage: 48
+  - Name: Hunger Unbound
+    Shape: 0
+    Reach: 5.6
+    Size: 5.6
+    Windup: 1.05
+    Recovery: 0.94
+    Damage: 51
+  - Name: Last Soul Current
+    Shape: 2
+    Reach: 13
+    Size: 1.75
+    Windup: 0.95
+    Recovery: 0.88
+    Damage: 46

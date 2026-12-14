@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace DarkRealms
 {
-    public enum WorldArea { Camp, Outskirts, Crypt, Throne, Cemetery, Hollowbrook, Cellars, Ossuary, GoldenDust, EndlessDesert, EternalKings }
-    public enum SiteAction { Talk, Travel, ClaimSeal, Testimony, ClaimRegalia, BreakWard, ExpeditionRelic, Trade, SecretDoor, SecretChest, SarethContact, SarethInscription, ClaimKingsTreasure }
+    public enum WorldArea { Camp, Outskirts, Crypt, Throne, Cemetery, Hollowbrook, Cellars, Ossuary, GoldenDust, EndlessDesert, EternalKings, CrystalLabyrinth, BuriedEmpire }
+    public enum SiteAction { Talk, Travel, ClaimSeal, Testimony, ClaimRegalia, BreakWard, ExpeditionRelic, Trade, SecretDoor, SecretChest, SarethContact, SarethInscription, ClaimKingsTreasure, AttuneSoulCrystal, ReadSarethRecords }
 
     public sealed class WorldSite : MonoBehaviour
     {

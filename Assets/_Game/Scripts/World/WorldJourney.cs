@@ -37,15 +37,26 @@ namespace DarkRealms
         [SerializeField] private Transform kingsArrival;
         [SerializeField] private CryptDungeon kingsTomb;
         [SerializeField] private LootTable kingsTreasure;
+        [SerializeField] private Transform labyrinthArrival, empireArrival;
+        [SerializeField] private WorldSite[] soulCrystals;
+        [SerializeField] private RavenwatchEnemy[] crystalGuards;
+        [SerializeField] private RavenwatchEnemy devourer;
+        [SerializeField] private WorldSite sarethRecords;
         public int SarethStage { get; private set; }
-        public bool InSareth => Area is WorldArea.GoldenDust or WorldArea.EndlessDesert or WorldArea.EternalKings;
+        public bool InSareth => Area is WorldArea.GoldenDust or WorldArea.EndlessDesert or WorldArea.EternalKings
+            or WorldArea.CrystalLabyrinth or WorldArea.BuriedEmpire;
         public string SarethObjective => SarethStage switch
         {
             0 => "Speak to the expedition archivist in Golden Dust.",
             1 => "Defeat the desert patrol and read the buried inscription.",
             2 => "Bring the inscription back to the archivist.",
             3 => "Enter the Tombs of the Eternal Kings, defeat their keeper and recover the royal treasure.",
-            _ => "The keeper has fallen and the royal treasure is yours."
+            4 => "Enter the Crystal Labyrinth from the eastern desert and attune the Echo Crystal.",
+            5 => "Defeat the guardian and attune the Memory Crystal.",
+            6 => "Defeat the guardian and attune the Sovereign Crystal.",
+            7 => "Enter the Buried Empire and defeat the Devourer of Souls.",
+            8 => "Read the imperial records beyond the Devourer's arena.",
+            _ => "Act II complete. The records reveal what the gods did to Sareth."
         };
 
         public void ConfigureSareth(Transform city, Transform desert, RavenwatchEnemy[] patrol, WorldSite[] passages)
@@ -62,6 +73,18 @@ namespace DarkRealms
             kingsTreasure = reward;
             sites = sites.Concat(passages).ToArray();
             items = items.Concat(reward.Items).Distinct().ToArray();
+        }
+
+        public void ConfigureSarethFinale(Transform labyrinth, Transform empire, WorldSite[] crystals,
+            RavenwatchEnemy[] guardians, RavenwatchEnemy boss, WorldSite records, WorldSite[] passages)
+        {
+            labyrinthArrival = labyrinth;
+            empireArrival = empire;
+            soulCrystals = crystals;
+            crystalGuards = guardians;
+            devourer = boss;
+            sarethRecords = records;
+            sites = sites.Concat(passages).Append(records).Concat(crystals).ToArray();
         }
         private HeroInventory inventory;
         private HeroProgression progression;
@@ -105,6 +128,7 @@ namespace DarkRealms
         {
             WorldArea.Crypt => crypt.Castellan,
             WorldArea.Throne => queen.GetComponent<BossCombat>(),
+            WorldArea.BuriedEmpire => devourer.GetComponent<BossCombat>(),
             _ => VisibleDungeon ? VisibleDungeon.Castellan : null
         };
 
@@ -146,6 +170,8 @@ namespace DarkRealms
             MerchantEquipment = MerchantItemIds.Select(id => Array.Find(items, item => item.Id == id))
                 .Where(item => item).Select(item => new ItemRoll(item, ItemRarity.Common, null, default)).ToArray();
             queen.GetComponent<CombatVitals>().Died += QueenDefeated;
+            if (devourer)
+                devourer.GetComponent<CombatVitals>().Died += DevourerDefeated;
             string directory = Environment.GetEnvironmentVariable("DARK_REALMS_SAVE_DIR");
             store = new CampaignSaveStore(string.IsNullOrEmpty(directory) ? Application.persistentDataPath : directory);
             var save = store.Load();
@@ -162,7 +188,9 @@ namespace DarkRealms
                 Decision = Enum.IsDefined(typeof(SoulDecision), save.decision) ? save.decision : SoulDecision.None;
                 RoyalRewardClaimed = save.royalRewardClaimed;
                 MissionFlags = save.expeditionMissions & 511;
-                SarethStage = Mathf.Clamp(save.sarethStage, 0, 4);
+                SarethStage = Mathf.Clamp(save.sarethStage, 0, 9);
+                if (devourer && SarethStage >= 8)
+                    devourer.gameObject.SetActive(false);
                 foreach (var discovery in save.discoveries ?? System.Array.Empty<DungeonDiscovery>())
                     if (discovery != null)
                         discoveries[discovery.area] = discovery;
@@ -173,6 +201,8 @@ namespace DarkRealms
                     Arrive(WorldArea.Camp, campArrival);
                 combat.Vitals.Restore();
             }
+            if (sarethRecords)
+                sarethRecords.gameObject.SetActive(SarethStage >= 8);
             progression.Changed += MarkDirty;
             inventory.Changed += MarkDirty;
             Debug.Log($"Ravenwatch: world checkpoint ready ({Area}).", this);
@@ -187,6 +217,8 @@ namespace DarkRealms
                 inventory.Changed -= MarkDirty;
             if (queen)
                 queen.GetComponent<CombatVitals>().Died -= QueenDefeated;
+            if (devourer)
+                devourer.GetComponent<CombatVitals>().Died -= DevourerDefeated;
         }
 
         private void OnApplicationQuit()
@@ -227,6 +259,30 @@ namespace DarkRealms
                 return false;
             switch (site.Action)
             {
+                case SiteAction.AttuneSoulCrystal:
+                    int crystal = Array.IndexOf(soulCrystals, site);
+                    if (crystal < 0 || SarethStage != 4 + crystal)
+                    {
+                        Notify(SarethObjective);
+                        return false;
+                    }
+                    if (crystalGuards[crystal].GetComponent<CombatVitals>().IsAlive)
+                    {
+                        Notify("Defeat the guardian before attuning this crystal.");
+                        return false;
+                    }
+                    SarethStage++;
+                    MarkDirty();
+                    Notify(SarethObjective);
+                    return true;
+                case SiteAction.ReadSarethRecords:
+                    if (SarethStage != 8 || site != sarethRecords)
+                        return false;
+                    SarethStage = 9;
+                    progression.GrantExperience(350);
+                    MarkDirty();
+                    Notify("The records show that the gods destroyed Sareth when its people tried to escape their rule.");
+                    return true;
                 case SiteAction.ClaimKingsTreasure:
                     if (SarethStage != 3 || !kingsTomb || kingsTomb.Area != Area)
                         return false;
@@ -245,7 +301,7 @@ namespace DarkRealms
                     kingsTomb.MarkCleared();
                     progression.GrantExperience(220);
                     MarkDirty();
-                    Notify($"Recovered {treasure.DisplayName}.");
+                    Notify($"Recovered {treasure.DisplayName}. The royal seal opens the Crystal Labyrinth.");
                     return true;
                 case SiteAction.SarethContact:
                     if (SarethStage == 0)
@@ -345,7 +401,9 @@ namespace DarkRealms
         {
             if (!IsUnlocked(area))
             {
-                Notify(area == WorldArea.EternalKings ? "Bring the inscription to the archivist to open the kings' tombs." :
+                Notify(area == WorldArea.CrystalLabyrinth ? "Recover the royal treasure to open the Crystal Labyrinth." :
+                    area == WorldArea.BuriedEmpire ? "Attune all three soul crystals to open the Buried Empire." :
+                    area == WorldArea.EternalKings ? "Bring the inscription to the archivist to open the kings' tombs." :
                     area == WorldArea.GoldenDust ? "Finish Elara's testimony before travelling to Sareth." :
                     area == WorldArea.EndlessDesert ? "Speak to the expedition archivist first." :
                     area == WorldArea.Throne ? "Bring Kael the Ravenwatch Seal first." :
@@ -370,6 +428,8 @@ namespace DarkRealms
             WorldArea.GoldenDust => goldenDustArrival && Stage == QuestStage.Finale,
             WorldArea.EndlessDesert => desertArrival && Stage == QuestStage.Finale && SarethStage >= 1,
             WorldArea.EternalKings => kingsArrival && Stage == QuestStage.Finale && SarethStage >= 3,
+            WorldArea.CrystalLabyrinth => labyrinthArrival && Stage == QuestStage.Finale && SarethStage >= 4,
+            WorldArea.BuriedEmpire => empireArrival && Stage == QuestStage.Finale && SarethStage >= 7,
             _ => IsExpeditionUnlocked(area)
         };
 
@@ -466,6 +526,11 @@ namespace DarkRealms
                 crypt.ResetGuards();
             else if (Area == WorldArea.EternalKings)
                 kingsTomb.ResetGuards();
+            else if (Area == WorldArea.CrystalLabyrinth)
+                foreach (var guard in crystalGuards)
+                    guard.ResetEnemy();
+            else if (Area == WorldArea.BuriedEmpire && SarethStage == 7)
+                devourer.ResetEnemy();
             else if (Area == WorldArea.Throne && Stage == QuestStage.ConfrontQueen)
                 queen.ResetEnemy();
             else if (Area == WorldArea.EndlessDesert)
@@ -490,6 +555,8 @@ namespace DarkRealms
             WorldArea.GoldenDust => goldenDustArrival,
             WorldArea.EndlessDesert => desertArrival,
             WorldArea.EternalKings => kingsArrival,
+            WorldArea.CrystalLabyrinth => labyrinthArrival,
+            WorldArea.BuriedEmpire => empireArrival,
             _ => RouteFor(area) is { } route ? (area == route.Exterior ? route.ExteriorArrival : route.InteriorArrival) : campArrival
         };
 
@@ -540,6 +607,16 @@ namespace DarkRealms
             Decision = decision;
             Advance(QuestStage.Finale);
             Notify("ACT I COMPLETE  ·  THE FORGOTTEN LANDS");
+        }
+
+        private void DevourerDefeated()
+        {
+            if (Area != WorldArea.BuriedEmpire || SarethStage != 7)
+                return;
+            SarethStage = 8;
+            sarethRecords.gameObject.SetActive(true);
+            MarkDirty();
+            Notify(SarethObjective);
         }
 
         private void QueenDefeated()

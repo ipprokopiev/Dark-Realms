@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41fc5897ee70a7b40a908d4a2b9eca3e, type: 3}
+  m_Name: Memory Sentinel Combat
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.CombatProfile
+  <Health>k__BackingField: 185
+  <Mana>k__BackingField: 0
+  <ManaPerSecond>k__BackingField: 0
+  <ManaRecoveryDelay>k__BackingField: 0
+  <DetectionRange>k__BackingField: 8
+  <LeashRange>k__BackingField: 14
+  <MoveSpeed>k__BackingField: 2.6000001
+  <Primary>k__BackingField: {fileID: 11400000, guid: 146eba2e8df0be548bc751c11fa5eee9, type: 2}
+  <Skill>k__BackingField: {fileID: 0}

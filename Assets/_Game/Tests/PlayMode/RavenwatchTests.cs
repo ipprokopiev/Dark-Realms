@@ -238,6 +238,7 @@ namespace DarkRealms.Tests
             Assert.That(agent.Warp(entrance.transform.position), Is.True);
             Assert.That(world.Interact(entrance), Is.True);
             Assert.That(world.Area, Is.EqualTo(WorldArea.EternalKings));
+            Assert.That(world.Travel(WorldArea.CrystalLabyrinth), Is.False);
             var sarcophagus = world.MapSites.Single(site => site.Action == SiteAction.ClaimKingsTreasure);
             Assert.That(agent.Warp(sarcophagus.transform.position), Is.True);
             yield return Until(() => world.VisibleDungeon.Visited(world.VisibleDungeon.Layout.Vault));
@@ -255,6 +256,57 @@ namespace DarkRealms.Tests
             Assert.That(world.SarethStage, Is.EqualTo(4));
             Assert.That(world.MapSites.Single(site => site.Action == SiteAction.ClaimKingsTreasure).gameObject.activeSelf, Is.False);
             actor = Object.FindAnyObjectByType<PlayerMotor>();
+            agent = actor.GetComponent<NavMeshAgent>();
+            Assert.That(world.Travel(WorldArea.EndlessDesert), Is.True);
+            var labyrinth = world.MapSites.Single(site => site.Destination == WorldArea.CrystalLabyrinth &&
+                site.Action == SiteAction.Travel && site.Area == WorldArea.EndlessDesert);
+            Assert.That(agent.Warp(labyrinth.transform.position), Is.True);
+            Assert.That(world.Interact(labyrinth), Is.True);
+            Assert.That(world.Area, Is.EqualTo(WorldArea.CrystalLabyrinth));
+            Assert.That(world.Travel(WorldArea.BuriedEmpire), Is.False);
+            string[] guardianNames = { "Echo Golem", "Memory Sentinel", "Sovereign Golem" };
+            var crystals = world.MapSites.Where(site => site.Action == SiteAction.AttuneSoulCrystal).ToArray();
+            Assert.That(crystals, Has.Length.EqualTo(3));
+            Assert.That(agent.Warp(crystals[1].transform.position), Is.True);
+            Assert.That(world.Interact(crystals[1]), Is.False);
+            for (int i = 0; i < crystals.Length; i++)
+            {
+                var path = new NavMeshPath();
+                Assert.That(agent.CalculatePath(crystals[i].transform.position, path), Is.True);
+                Assert.That(path.status, Is.EqualTo(NavMeshPathStatus.PathComplete));
+                Assert.That(agent.Warp(crystals[i].transform.position), Is.True);
+                Assert.That(world.Interact(crystals[i]), Is.False);
+                var guardian = Object.FindObjectsByType<RavenwatchEnemy>().Single(enemy => enemy.name == guardianNames[i]);
+                guardian.ReceiveHit(guardian.Vitals.Health);
+                Assert.That(world.Interact(crystals[i]), Is.True);
+                Assert.That(world.SarethStage, Is.EqualTo(5 + i));
+                Assert.That(world.Interact(crystals[i]), Is.False);
+            }
+            var empire = world.MapSites.Single(site => site.Destination == WorldArea.BuriedEmpire && site.Action == SiteAction.Travel);
+            Assert.That(agent.Warp(empire.transform.position), Is.True);
+            Assert.That(world.Interact(empire), Is.True);
+            var records = world.MapSites.Single(site => site.Action == SiteAction.ReadSarethRecords);
+            Assert.That(records.gameObject.activeSelf, Is.False);
+            Assert.That(world.ActiveBoss.Title, Is.EqualTo("The Devourer of Souls"));
+            var devourer = world.ActiveBoss.GetComponent<RavenwatchEnemy>();
+            Assert.That(agent.Warp(devourer.transform.position + Vector3.back * 3f), Is.True);
+            devourer.ReceiveHit(devourer.Vitals.MaxHealth * 3 / 5);
+            yield return Until(() => world.ActiveBoss.Phase == 2);
+            devourer.ReceiveHit(devourer.Vitals.Health);
+            yield return Until(() => store.Load()?.sarethStage == 8);
+
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Area, Is.EqualTo(WorldArea.BuriedEmpire));
+            Assert.That(world.ActiveBoss.gameObject.activeSelf, Is.False);
+            actor = Object.FindAnyObjectByType<PlayerMotor>();
+            agent = actor.GetComponent<NavMeshAgent>();
+            records = world.MapSites.Single(site => site.Action == SiteAction.ReadSarethRecords);
+            Assert.That(agent.Warp(records.transform.position), Is.True);
+            Assert.That(world.Interact(records), Is.True);
+            Assert.That(world.Interact(records), Is.False);
+            yield return Until(() => store.Load()?.sarethStage == 9);
             var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(entry => entry.name == "Crypt Armor");
             var item = table.Generate(new System.Random(42));
             Assert.That(actor.GetComponent<HeroInventory>().Store(item), Is.True);

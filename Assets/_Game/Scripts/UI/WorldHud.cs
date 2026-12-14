@@ -124,6 +124,8 @@ namespace DarkRealms
                     WorldArea.GoldenDust => "CITY OF GOLDEN DUST",
                     WorldArea.EndlessDesert => "THE ENDLESS DESERT",
                     WorldArea.EternalKings => "TOMBS OF THE ETERNAL KINGS",
+                    WorldArea.CrystalLabyrinth => "THE CRYSTAL LABYRINTH",
+                    WorldArea.BuriedEmpire => "THE BURIED EMPIRE",
                     _ => (world.Area == world.Expedition.Exterior ? world.Expedition.ExteriorName :
                         world.Expedition.InteriorName).ToUpperInvariant()
                 };
@@ -429,6 +431,16 @@ namespace DarkRealms
                     Rectangle(x, 0, 7.8f, 36f, stone);
                     Rectangle(x, 13f, 16f, 10f, stone);
                 }
+                else if (lastArea == WorldArea.CrystalLabyrinth)
+                {
+                    var wall = new Color(.22f, .22f, .31f);
+                    Rectangle(x - 16.4f, 0, 1, 45, wall);
+                    Rectangle(x + 16.4f, 0, 1, 45, wall);
+                    Rectangle(x - 4.4f, -9, 23.8f, 1, wall);
+                    Rectangle(x + 4.4f, 7, 23.8f, 1, wall);
+                }
+                else if (lastArea == WorldArea.BuriedEmpire)
+                    Rectangle(x, 1.5f, 17.2f, 17.2f, new Color(.37f, .29f, .46f));
                 else if (lastArea != WorldArea.EndlessDesert)
                 {
                     Rectangle(x, 0, 5f, lastArea == WorldArea.Camp ? 20f : 31f, stone);

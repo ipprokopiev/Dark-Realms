@@ -10,6 +10,8 @@
 
 След финалния избор в Акт I караваната в Ravenwatch Camp отваря **City of Golden Dust** в Sareth. Говори с архивиста, отблъсни патрула в **The Endless Desert** и му донеси копие от древния надпис. Това отключва **Tombs of the Eternal Kings** при северната порта на пустинята. Победи **Keeper of the Eternal Kings** и отвори царския саркофаг, за да получиш рядката **Sareth Kingsguard Axe**.
 
+Царската плячка отключва **The Crystal Labyrinth** в източната част на пустинята. Победи тримата пазители и активирай кристалите **Echo**, **Memory** и **Sovereign** в този ред. Северната порта на лабиринта води към **The Buried Empire**. Победи **The Devourer of Souls** и прочети имперските записи зад арената, за да завършиш Акт II.
+
 - Windows билдът се стартира от `Builds/Windows/Dark Realms.exe`. Остави придружаващите файлове в същата папка.
 - За редакция отвори тази папка с **Unity 6.7 LTS (6000.7.0f1)**. Зареди `Assets/_Game/Scenes/Act01/RavenwatchOutskirts.unity` и натисни **Play**.
 - За нов Windows билд използвай **File → Build Profiles** със сцената Ravenwatch Outskirts или извикай `DarkRealms.Editor.RavenwatchSceneBuilder.BuildWindows` с `-executeMethod`.

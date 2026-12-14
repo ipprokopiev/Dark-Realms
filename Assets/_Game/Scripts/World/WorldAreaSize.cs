@@ -11,9 +11,17 @@ namespace DarkRealms
             WorldArea.Cemetery or WorldArea.Hollowbrook => new Vector2(46f, 56f),
             WorldArea.GoldenDust => new Vector2(40f, 38f),
             WorldArea.EndlessDesert => new Vector2(54f, 56f),
+            WorldArea.CrystalLabyrinth => new Vector2(34f, 46f),
+            WorldArea.BuriedEmpire => new Vector2(34f, 42f),
             _ => new Vector2(66f, 69f)
         };
-        public static float SarethCenterX(WorldArea area) => area == WorldArea.GoldenDust ? 450f : 535f;
+        public static float SarethCenterX(WorldArea area) => area switch
+        {
+            WorldArea.GoldenDust => 450f,
+            WorldArea.CrystalLabyrinth => 790f,
+            WorldArea.BuriedEmpire => 880f,
+            _ => 535f
+        };
 
         public static float GroundOffsetZ(WorldArea area) => area == WorldArea.Throne ? -5f : 0f;
 
