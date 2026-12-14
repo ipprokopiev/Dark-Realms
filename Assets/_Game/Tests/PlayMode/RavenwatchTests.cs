@@ -228,6 +228,38 @@ namespace DarkRealms.Tests
             world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Area, Is.EqualTo(WorldArea.GoldenDust));
             Assert.That(world.SarethStage, Is.EqualTo(3));
+
+            var actor = Object.FindAnyObjectByType<PlayerMotor>();
+            var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(entry => entry.name == "Crypt Armor");
+            var item = table.Generate(new System.Random(42));
+            Assert.That(actor.GetComponent<HeroInventory>().Store(item), Is.True);
+            int level = actor.GetComponent<HeroProgression>().Level;
+            Assert.That(world.ResetActProgress(), Is.True);
+            yield return Until(() => Object.FindAnyObjectByType<WorldJourney>() is { } current &&
+                current != world && current.Area == WorldArea.Camp && current.Stage == QuestStage.MeetKael);
+            var saved = store.Load();
+            Assert.That(saved.sarethStage, Is.Zero);
+            Assert.That(saved.expeditionMissions, Is.Zero);
+            Assert.That(saved.discoveries, Is.Empty);
+            Assert.That(saved.level, Is.EqualTo(level));
+            Assert.That(saved.items.Single().id, Is.EqualTo(item.Definition.Id));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator DisablingActResetHidesTheButtonAndBlocksReset()
+        {
+            File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile { showActReset = false }));
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var sheet = Object.FindAnyObjectByType<CharacterSheet>();
+            sheet.Toggle();
+            yield return null;
+            var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.That(root.Q<Button>("reset-acts").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            Assert.That(world.ResetActProgress(), Is.False);
+            sheet.Close();
         }
 
         [UnityTest]

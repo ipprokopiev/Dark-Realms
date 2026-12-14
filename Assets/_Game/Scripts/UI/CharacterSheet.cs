@@ -21,6 +21,9 @@ namespace DarkRealms
         private Label hoverName, hoverStats, hoverComparison;
         private Image detailPortrait;
         private Button train, equipButton, dropButton, sortButton, close;
+        private Button resetActs, confirmResetActs, cancelResetActs;
+        private VisualElement actResetConfirmation;
+        private Label actResetMessage;
         private readonly Button[] gearButtons = new Button[System.Enum.GetValues(typeof(EquipmentSlot)).Length];
         private readonly System.Action[] gearClicks = new System.Action[System.Enum.GetValues(typeof(EquipmentSlot)).Length];
         private readonly Button[] attributeButtons = new Button[4];
@@ -52,6 +55,14 @@ namespace DarkRealms
         {
             var root = GetComponent<UIDocument>().rootVisualElement;
             sheet = root.Q("character-sheet");
+            resetActs = root.Q<Button>("reset-acts");
+            confirmResetActs = root.Q<Button>("confirm-reset-acts");
+            cancelResetActs = root.Q<Button>("cancel-reset-acts");
+            actResetConfirmation = root.Q("act-reset-confirmation");
+            actResetMessage = root.Q<Label>("act-reset-message");
+            resetActs.clicked += OpenActReset;
+            confirmResetActs.clicked += ConfirmActReset;
+            cancelResetActs.clicked += CancelActReset;
             board = root.Q("inventory-board");
             previewHint = root.Q<Label>("preview-controls");
             heading = root.Q<Label>("character-heading");
@@ -139,6 +150,9 @@ namespace DarkRealms
             dropButton.clicked -= DropSelected;
             sortButton.clicked -= SortInventory;
             close.clicked -= Close;
+            resetActs.clicked -= OpenActReset;
+            confirmResetActs.clicked -= ConfirmActReset;
+            cancelResetActs.clicked -= CancelActReset;
             foreach (var button in attributeButtons)
                 button.RemoveFromHierarchy();
             foreach (var button in slotButtons)
@@ -159,6 +173,8 @@ namespace DarkRealms
                 Time.timeScale = 0f;
                 IsOpen = true;
                 sheet.style.display = DisplayStyle.Flex;
+                resetActs.style.display = world.CanResetActProgress ? DisplayStyle.Flex : DisplayStyle.None;
+                CancelActReset();
                 preview.Open();
                 Refresh();
             }
@@ -174,6 +190,25 @@ namespace DarkRealms
             IsOpen = false;
             Time.timeScale = timeScaleBeforeOpen;
             sheet.style.display = DisplayStyle.None;
+        }
+
+        private void OpenActReset()
+        {
+            if (!world.CanResetActProgress)
+                return;
+            actResetMessage.text = "Return to the start of Act I? Story, quests and dungeon discoveries will reset. Your character keeps their level and items.";
+            actResetConfirmation.style.display = DisplayStyle.Flex;
+            cancelResetActs.Focus();
+        }
+
+        private void CancelActReset() => actResetConfirmation.style.display = DisplayStyle.None;
+
+        private void ConfirmActReset()
+        {
+            if (world.ResetActProgress())
+                Close();
+            else
+                actResetMessage.text = "The act progress could not be reset. Your current progress is still active.";
         }
 
         internal void SetGamepadMode(bool enabled)

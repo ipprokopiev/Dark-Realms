@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace DarkRealms
 {
@@ -55,6 +56,8 @@ namespace DarkRealms
         private PlayerCombat combat;
         private CampaignSaveStore store;
         private bool dirty;
+        private bool resettingActs;
+        public bool CanResetActProgress => GameBalance.Settings.showActReset && store != null && !resettingActs;
         private readonly Dictionary<WorldArea, DungeonDiscovery> discoveries = new();
         private float saveAfter, noticeUntil, previousTimeScale;
         public WorldArea Area { get; private set; }
@@ -182,6 +185,8 @@ namespace DarkRealms
 
         private void Update()
         {
+            if (resettingActs)
+                return;
             if (VisibleDungeon is { } dungeon && dungeon.Explore(player.transform.position))
                 SaveDiscovery(dungeon);
             for (int i = 0; i < expeditions.Length; i++)
@@ -543,26 +548,43 @@ namespace DarkRealms
             MarkDirty();
         }
 
-        private void SaveNow()
+        public bool ResetActProgress()
+        {
+            if (!CanResetActProgress)
+                return false;
+            if (!WriteCheckpoint(resetActs: true))
+                return false;
+            resettingActs = true;
+            SceneManager.LoadSceneAsync(gameObject.scene.name);
+            return true;
+        }
+
+        private void SaveNow() => WriteCheckpoint(resetActs: false);
+
+        private bool WriteCheckpoint(bool resetActs)
         {
             try
             {
                 var state = new CampaignSave
                 {
-                    area = Area, quest = Stage, decision = Decision, seed = Seed, items = inventory.Record(),
-                    royalRewardClaimed = RoyalRewardClaimed, expeditionMissions = MissionFlags,
+                    area = resetActs ? WorldArea.Camp : Area, quest = resetActs ? QuestStage.MeetKael : Stage,
+                    decision = resetActs ? SoulDecision.None : Decision, seed = Seed, items = inventory.Record(),
+                    royalRewardClaimed = !resetActs && RoyalRewardClaimed, expeditionMissions = resetActs ? 0 : MissionFlags,
                     lifePotions = inventory.PotionCount(PotionKind.Life), manaPotions = inventory.PotionCount(PotionKind.Mana),
-                    gold = inventory.Gold, discoveries = discoveries.Values.ToArray(), sarethStage = SarethStage
+                    gold = inventory.Gold, discoveries = resetActs ? Array.Empty<DungeonDiscovery>() : discoveries.Values.ToArray(),
+                    sarethStage = resetActs ? 0 : SarethStage
                 };
                 progression.Record(state);
                 store.Write(state);
                 dirty = false;
+                return true;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 Notify("Checkpoint could not be saved.");
                 saveAfter = Time.unscaledTime + 30f;
                 Debug.LogWarning($"Ravenwatch save: {exception.Message}", this);
+                return false;
             }
         }
     }

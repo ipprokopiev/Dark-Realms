@@ -22,6 +22,7 @@ internal sealed class EditorForm : Form
     private readonly Label dropTotal = new() { AutoSize = true };
     private readonly Label status = new() { AutoSize = true };
     private readonly DataGridView drops = Grid();
+    private readonly CheckBox showActReset = new() { AutoSize = true, Text = "Показвай бутона за нулиране на напредъка по актовете" };
     private readonly TabControl hallTabs = new() { Dock = DockStyle.Fill };
     private readonly List<(DataGridView Grid, BalanceHall[] Halls)> hallGrids = new();
     private readonly DataGridView chestDrops = Grid();
@@ -158,6 +159,7 @@ internal sealed class EditorForm : Form
         panel.Controls.Add(Label("Възраждане на обикновените врагове"));
         panel.Controls.Add(Field("Изчакване след смъртта (сек)", respawnSeconds));
         panel.Controls.Add(Field("Минимално разстояние от героя", respawnDistance));
+        panel.Controls.Add(showActReset);
         return panel;
     }
 
@@ -253,6 +255,7 @@ internal sealed class EditorForm : Form
         UpdateChestTotals();
         Set(respawnSeconds, Round(profile.respawnSeconds));
         Set(respawnDistance, Round(profile.respawnDistance));
+        showActReset.Checked = profile.showActReset;
         heroes.Rows.Clear();
         foreach (var hero in profile.heroes)
         {
@@ -422,6 +425,7 @@ internal sealed class EditorForm : Form
             }
             profile.respawnSeconds = (float)respawnSeconds.Value;
             profile.respawnDistance = (float)respawnDistance.Value;
+            profile.showActReset = showActReset.Checked;
             heroes.EndEdit();
             foreach (DataGridViewRow row in heroes.Rows)
             {

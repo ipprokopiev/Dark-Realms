@@ -224,6 +224,10 @@
     border-bottom-width: 1px; border-bottom-color: #544531;
 }
 .sheet-title { font-size: 26px; -unity-font-style: bold; }
+.act-reset-actions, .act-reset-confirmation { flex-direction: row; align-items: center; }
+.act-reset-confirmation { display: none; background-color: #402d2b; padding: 5px 8px; margin-bottom: 5px; }
+.act-reset-message { flex-grow: 1; white-space: normal; color: #f0cbb0; }
+#confirm-reset-acts { background-color: #713e38; }
 .armory-kicker { color: #bf9b64; font-size: 10px; letter-spacing: 3px; -unity-font-style: bold; }
 .sheet-columns { justify-content: space-between; margin-top: 9px; }
 .character-preview { width: 320px; }

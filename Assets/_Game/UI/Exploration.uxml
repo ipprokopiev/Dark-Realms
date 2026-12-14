@@ -93,7 +93,15 @@
                     <ui:Label text="RAVENWATCH ARMORY" class="armory-kicker" />
                     <ui:Label name="character-heading" class="sheet-title" />
                 </ui:VisualElement>
-                <ui:Button name="close-sheet" text="Close  [I]" class="sheet-button close-sheet" />
+                <ui:VisualElement class="act-reset-actions">
+                    <ui:Button name="reset-acts" text="Reset act progress" class="sheet-button" />
+                    <ui:Button name="close-sheet" text="Close  [I]" class="sheet-button close-sheet" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="act-reset-confirmation" class="act-reset-confirmation">
+                <ui:Label name="act-reset-message" class="act-reset-message" />
+                <ui:Button name="confirm-reset-acts" text="Reset acts" class="sheet-button" />
+                <ui:Button name="cancel-reset-acts" text="Cancel" class="sheet-button" />
             </ui:VisualElement>
             <ui:Label text="Class · Change in Ravenwatch Camp" class="equipment-hint" />
             <ui:VisualElement name="class-choices" class="skill-choices" />
