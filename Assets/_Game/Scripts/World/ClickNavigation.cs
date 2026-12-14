@@ -354,7 +354,7 @@ namespace DarkRealms
         {
             WorldSite result = null;
             float nearest = float.PositiveInfinity;
-            foreach (var site in world.MapSites)
+            foreach (var site in world.InteractableSites)
             {
                 if (!site || !site.gameObject.activeInHierarchy || !world.InReach(site))
                     continue;
@@ -373,7 +373,7 @@ namespace DarkRealms
             float best = float.PositiveInfinity;
             foreach (var enemy in FindObjectsByType<RavenwatchEnemy>(FindObjectsSortMode.None))
             {
-                if (enemy.Vitals == null || !enemy.Vitals.IsAlive)
+                if (enemy.Vitals == null || !enemy.Vitals.IsAlive || enemy.HiddenByFog)
                     continue;
                 Vector3 offset = Vector3.ProjectOnPlane(enemy.transform.position - origin, Vector3.up);
                 float distance = offset.magnitude;
@@ -506,7 +506,7 @@ namespace DarkRealms
                     QueryTriggerInteraction.Ignore))
             {
                 var site = hit.collider.GetComponentInParent<WorldSite>();
-                return site && site.Area == world.Area ? site : null;
+                return world.IsSiteVisible(site) ? site : null;
             }
             return null;
         }
@@ -515,7 +515,10 @@ namespace DarkRealms
         {
             var ray = view.ScreenPointToRay(point);
             if (Physics.Raycast(ray, out var hit, view.farClipPlane, targetSurfaces, QueryTriggerInteraction.Ignore))
-                return hit.collider.GetComponentInParent<RavenwatchEnemy>();
+            {
+                var enemy = hit.collider.GetComponentInParent<RavenwatchEnemy>();
+                return enemy && !enemy.HiddenByFog ? enemy : null;
+            }
             return null;
         }
 

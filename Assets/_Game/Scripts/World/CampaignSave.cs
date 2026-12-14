@@ -19,6 +19,15 @@ namespace DarkRealms
         public int expeditionMissions;
         public int lifePotions, manaPotions, gold;
         public SavedItem[] items;
+        public DungeonDiscovery[] discoveries;
+    }
+
+    [Serializable]
+    public sealed class DungeonDiscovery
+    {
+        public WorldArea area;
+        public Vector2Int[] rooms;
+        public bool passageOpen, chestOpened;
     }
 
     [Serializable]

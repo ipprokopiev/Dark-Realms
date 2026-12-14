@@ -15,7 +15,7 @@ namespace DarkRealms
             {
                 int alive = 0;
                 foreach (var enemy in enemies)
-                    if (enemy.Vitals.IsAlive)
+                    if (enemy.Vitals.IsAlive && !enemy.HasBeenDefeated)
                         alive++;
                 return alive;
             }
@@ -35,7 +35,7 @@ namespace DarkRealms
             void HitGroup(RavenwatchEnemy[] group)
             {
                 foreach (var enemy in group)
-                    if (enemy != except && enemy.isActiveAndEnabled && enemy.Vitals.IsAlive &&
+                    if (enemy != except && enemy.isActiveAndEnabled && enemy.Vitals.IsAlive && !enemy.HiddenByFog &&
                         CombatTargeting.CanReach(center, enemy.transform.position, radius, obstacles))
                     {
                         dealt += enemy.ReceiveHit(damage);

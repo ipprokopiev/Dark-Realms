@@ -98,6 +98,8 @@ namespace DarkRealms
             journalToggle.Dispose();
         }
 
+        private int dungeonMapRevision = -1;
+
         private void Update()
         {
             if (journalToggle.WasPressedThisFrame())
@@ -147,6 +149,8 @@ namespace DarkRealms
                     BuildMap();
             }
 
+            if (world.VisibleDungeon is { } dungeon && dungeon.MapRevision != dungeonMapRevision)
+                BuildMap();
             var marker = Project(player.transform.position.x, player.transform.position.z);
             heroDot.style.left = marker.x - 3.5f;
             heroDot.style.top = marker.y - 3.5f;
@@ -332,21 +336,31 @@ namespace DarkRealms
             var dungeon = world.VisibleDungeon;
             if (dungeon && dungeon.Layout != null)
             {
+                dungeonMapRevision = dungeon.MapRevision;
                 bounds = DungeonBounds(dungeon);
                 foreach (var room in dungeon.Layout.Rooms)
                 {
                     var center = dungeon.At(room);
-                    float side = dungeon.Layout.SideOf(room);
-                    Rectangle(center.x, center.z, side, side, stone);
+                    Vector2 size = dungeon.Layout.SizeOf(room);
+                    if (dungeon.Visited(room))
+                    {
+                        float cut = dungeon.Layout.CornerCut(room);
+                        Rectangle(center.x, center.z, size.x, size.y - cut, stone);
+                        if (cut > 0)
+                            Rectangle(center.x, center.z, size.x - cut, size.y, stone);
+                    }
                     if (dungeon.Layout.Contains(room + Vector2Int.right))
-                        DrawPassage(room, Vector2Int.right, center, side);
+                        DrawPassage(room, Vector2Int.right, center);
                     if (dungeon.Layout.Contains(room + Vector2Int.up))
-                        DrawPassage(room, Vector2Int.up, center, side);
+                        DrawPassage(room, Vector2Int.up, center);
                 }
 
-                void DrawPassage(Vector2Int room, Vector2Int direction, Vector3 center, float side)
+                void DrawPassage(Vector2Int room, Vector2Int direction, Vector3 center)
                 {
-                    float adjacent = dungeon.Layout.SideOf(room + direction);
+                    if (!dungeon.PassageVisible(room, room + direction))
+                        return;
+                    float side = dungeon.Layout.Depth(room, direction);
+                    float adjacent = dungeon.Layout.Depth(room + direction, direction);
                     float offset = DungeonLayout.Spacing * .5f + (side - adjacent) * .25f;
                     float length = DungeonLayout.Spacing - (side + adjacent) * .5f + .28f;
                     float width = DungeonLayout.CorridorWidth;
@@ -384,8 +398,8 @@ namespace DarkRealms
                     Rectangle(x, 0, 5f, lastArea == WorldArea.Camp ? 20f : 31f, stone);
                 }
             }
-            foreach (var site in world.MapSites)
-                if (site.Area == lastArea && site.gameObject.activeSelf)
+            foreach (var site in world.InteractableSites)
+                if (site.Action != SiteAction.SecretDoor && world.IsSiteVisible(site) && site.gameObject.activeSelf)
                     Rectangle(site.transform.position.x, site.transform.position.z, 1.4f, 1.4f, site.Action switch
                     {
                         SiteAction.Travel => new Color(.37f, .83f, .75f),
@@ -405,9 +419,9 @@ namespace DarkRealms
             {
                 var location = dungeon.At(room);
                 var center = new Vector2(location.x, location.z);
-                float padding = dungeon.Layout.SideOf(room) * .5f + 2f;
-                min = Vector2.Min(min, center - Vector2.one * padding);
-                max = Vector2.Max(max, center + Vector2.one * padding);
+                Vector2 padding = dungeon.Layout.SizeOf(room) * .5f + Vector2.one * 2f;
+                min = Vector2.Min(min, center - padding);
+                max = Vector2.Max(max, center + padding);
             }
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }

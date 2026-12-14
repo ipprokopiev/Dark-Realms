@@ -187,6 +187,77 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator RegularEnemyWaitsForRespawnDelayAndPlayerDistance()
+        {
+            var enemy = WestGuardian();
+            var agent = player.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(enemy.transform.position + Vector3.back * 1.3f), Is.True);
+            combat.Vitals.Protect(120f);
+            enemy.ReceiveHit(enemy.Vitals.Health);
+            Assert.That(enemy.Vitals.IsAlive, Is.False);
+            float previousScale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 30f;
+                yield return new WaitForSeconds(61f);
+                Assert.That(enemy.Vitals.IsAlive, Is.False);
+                var world = Object.FindAnyObjectByType<WorldJourney>();
+                Assert.That(world.Travel(WorldArea.Camp), Is.True);
+                yield return Until(() => enemy.Vitals.IsAlive);
+                Assert.That(enemy.HasBeenDefeated, Is.True);
+            }
+            finally
+            {
+                Time.timeScale = previousScale;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DiscoveredSecretPassageAndLootPersistThroughReload()
+        {
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.area == WorldArea.Outskirts);
+            store.Write(new CampaignSave
+            {
+                area = WorldArea.Crypt, quest = QuestStage.ExploreCrypt, seed = 42, level = 1,
+                attributes = new int[4], items = System.Array.Empty<SavedItem>()
+            });
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var dungeon = world.Crypt;
+            var actor = Object.FindAnyObjectByType<PlayerMotor>();
+            var agent = actor.GetComponent<NavMeshAgent>();
+            Assert.That(dungeon.Visited(dungeon.Layout.Entrance), Is.True);
+            Assert.That(dungeon.Visited(dungeon.Layout.SecretRoom), Is.False);
+            Assert.That(world.InteractableSites.Any(site => site.Action == SiteAction.SecretDoor), Is.False);
+
+            var room = dungeon.Layout.SecretEntrance;
+            var approach = dungeon.At(room) + Vector3.forward * (dungeon.Layout.SizeOf(room).y * .5f - 1f);
+            Assert.That(agent.Warp(approach), Is.True);
+            yield return Until(() => dungeon.Visited(room));
+            var door = world.InteractableSites.Single(site => site.Action == SiteAction.SecretDoor);
+            Assert.That(actor.TryMove(dungeon.At(dungeon.Layout.SecretRoom), out _), Is.False);
+            Assert.That(world.Interact(door), Is.True);
+            Assert.That(actor.TryMove(dungeon.At(dungeon.Layout.SecretRoom), out _), Is.True);
+
+            Assert.That(agent.Warp(dungeon.At(dungeon.Layout.SecretRoom)), Is.True);
+            yield return Until(() => dungeon.Visited(dungeon.Layout.SecretRoom));
+            var chest = world.InteractableSites.Single(site => site.Action == SiteAction.SecretChest);
+            Assert.That(world.Interact(chest), Is.True);
+            Assert.That(actor.GetComponent<HeroInventory>().Entries, Has.Count.EqualTo(1));
+            yield return Until(() => store.Load()?.discoveries?.Any(state => state.chestOpened) == true);
+
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            world = Object.FindAnyObjectByType<WorldJourney>();
+            dungeon = world.Crypt;
+            Assert.That(dungeon.Visited(dungeon.Layout.SecretRoom), Is.True);
+            Assert.That(dungeon.PassageVisible(dungeon.Layout.SecretEntrance, dungeon.Layout.SecretRoom), Is.True);
+            Assert.That(world.InteractableSites.Any(site => site.Action == SiteAction.SecretChest), Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator ExpandedAreasConnectTheirOuterRoutesAndDungeonWings()
         {
             foreach (var (root, start, destination) in new[]
@@ -209,7 +280,9 @@ namespace DarkRealms.Tests
             {
                 dungeon.Prepare(42);
                 Assert.That(dungeon.Layout.Rooms.Count, Is.GreaterThanOrEqualTo(13), dungeon.name);
-                VerifyPath(dungeon.At(dungeon.Layout.Entrance), dungeon.At(dungeon.Layout.Rooms.Last()), dungeon.name);
+                VerifyPath(dungeon.At(dungeon.Layout.Entrance), dungeon.At(dungeon.Layout.SecretEntrance), dungeon.name);
+                Assert.That(dungeon.Visited(dungeon.Layout.SecretRoom), Is.False);
+                Assert.That(dungeon.PassageVisible(dungeon.Layout.SecretEntrance, dungeon.Layout.SecretRoom), Is.False);
             }
             yield return null;
 

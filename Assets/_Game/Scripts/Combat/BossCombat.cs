@@ -86,7 +86,7 @@ namespace DarkRealms
         private void Update()
         {
             Vector3 target = hero.transform.position;
-            if (!Vitals.IsAlive || !hero.IsAlive || !agent.isOnNavMesh ||
+            if (!Vitals.IsAlive || GetComponent<RavenwatchEnemy>().HiddenByFog || !hero.IsAlive || !agent.isOnNavMesh ||
                 !CombatTargeting.InRange(home, target, Vitals.Profile.LeashRange))
             {
                 if (Engaged)

@@ -42,6 +42,14 @@ namespace DarkRealms
 
         public void ConfigurePotions(Material life, Material mana) => potionHighlights = new[] { life, mana };
 
+        internal ItemRoll GenerateSecretReward(RavenwatchEnemy guard, int seed)
+        {
+            foreach (var reward in rewards)
+                if (reward.Enemy == guard && reward.Table)
+                    return reward.Table.Generate(new Random(seed));
+            return null;
+        }
+
         private void Start()
         {
             foreach (var reward in rewards)

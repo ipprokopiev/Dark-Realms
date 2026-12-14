@@ -1,6 +1,8 @@
 using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.AI;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace DarkRealms
 {
@@ -14,6 +16,25 @@ namespace DarkRealms
         [SerializeField] private int groundLayer;
         [SerializeField] private int style;
         public DungeonLayout Layout { get; private set; }
+        private readonly HashSet<Vector2Int> visited = new();
+        private readonly Dictionary<Vector2Int, Transform> models = new();
+        private readonly List<(Vector2Int From, Vector2Int To, Transform Model)> passages = new();
+        private Transform buildParent;
+        private WorldSite secretDoor, secretChest;
+        private readonly List<Mesh> cutFloors = new();
+        private bool passageOpen, chestOpened;
+        public int MapRevision { get; private set; }
+        public bool Visited(Vector2Int cell) => visited.Contains(cell);
+        public IEnumerable<WorldSite> SecretSites
+        {
+            get
+            {
+                if (secretDoor && secretDoor.gameObject.activeSelf && Visited(Layout.SecretEntrance))
+                    yield return secretDoor;
+                if (secretChest && secretChest.gameObject.activeSelf && Visited(Layout.SecretRoom))
+                    yield return secretChest;
+            }
+        }
         public BossCombat Castellan => guards[1].GetComponent<BossCombat>();
         public int Remaining
         {
@@ -21,7 +42,7 @@ namespace DarkRealms
             {
                 int alive = 0;
                 foreach (var guard in guards)
-                    if (guard.isActiveAndEnabled && guard.Vitals.IsAlive)
+                    if (guard.isActiveAndEnabled && !guard.HasBeenDefeated && guard.Vitals.IsAlive)
                         alive++;
                 return alive;
             }
@@ -40,19 +61,23 @@ namespace DarkRealms
             style = layoutStyle;
         }
 
-        public void Prepare(int seed)
+        public void Prepare(int seed, DungeonDiscovery discovery = null)
         {
             if (Layout != null)
                 return;
             Layout = DungeonLayout.Generate(seed, style);
+            passageOpen = discovery?.passageOpen ?? false;
+            chestOpened = discovery?.chestOpened ?? false;
+            foreach (var room in discovery?.rooms ?? System.Array.Empty<Vector2Int>())
+                if (Layout.Contains(room) && (room != Layout.SecretRoom || passageOpen))
+                    visited.Add(room);
+            visited.Add(Layout.Entrance);
             foreach (var cell in Layout.Rooms)
                 BuildRoom(cell);
 
-            var surface = GetComponent<NavMeshSurface>();
-            surface.collectObjects = CollectObjects.Children;
-            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-            Physics.SyncTransforms();
-            surface.BuildNavMesh();
+            BuildSecrets();
+            RefreshFog();
+            BakeNavigation();
             seal.transform.position = At(Layout.Vault) + Vector3.forward * 1.65f;
             seal.gameObject.SetActive(true);
             for (int i = 0; i < guards.Length; i++)
@@ -61,9 +86,113 @@ namespace DarkRealms
                 guards[i].transform.position = At(room) + new Vector3(.8f, .05f, .15f);
                 guards[i].gameObject.SetActive(true);
             }
+            RefreshGuardVisibility();
         }
 
         public Vector3 At(Vector2Int cell) => transform.position + DungeonLayout.Position(cell);
+
+        internal DungeonDiscovery Record() => Layout == null ? null : new DungeonDiscovery
+        {
+            area = seal.Area, rooms = visited.ToArray(), passageOpen = passageOpen, chestOpened = chestOpened
+        };
+
+        internal bool Explore(Vector3 position)
+        {
+            RefreshGuardVisibility();
+            var cell = CellAt(position);
+            if (!Layout.Contains(cell) || (cell == Layout.SecretRoom && !passageOpen))
+                return false;
+            Vector3 offset = position - At(cell);
+            Vector2 size = Layout.SizeOf(cell);
+            if (Mathf.Abs(offset.x) > size.x * .5f || Mathf.Abs(offset.z) > size.y * .5f || !visited.Add(cell))
+                return false;
+            RefreshFog();
+            return true;
+        }
+
+        private Vector2Int CellAt(Vector3 position)
+        {
+            var local = position - transform.position;
+            return new Vector2Int(Mathf.RoundToInt(local.x / DungeonLayout.Spacing), Mathf.RoundToInt(local.z / DungeonLayout.Spacing));
+        }
+
+        public bool IsVisible(Vector3 position) => Layout != null && Visited(CellAt(position));
+
+        internal bool OpenSecret(WorldSite site, PlayerMotor player)
+        {
+            if (site != secretDoor || passageOpen || !Visited(Layout.SecretEntrance))
+                return false;
+            passageOpen = true;
+            secretDoor.gameObject.SetActive(false);
+            var agents = guards.Select(guard => guard.GetComponent<NavMeshAgent>())
+                .Append(player.GetComponent<NavMeshAgent>())
+                .Where(agent => agent.isActiveAndEnabled && agent.isOnNavMesh).ToArray();
+            foreach (var agent in agents)
+                agent.enabled = false;
+            try
+            {
+                BakeNavigation();
+            }
+            finally
+            {
+                foreach (var agent in agents)
+                    agent.enabled = true;
+            }
+            RefreshFog();
+            return true;
+        }
+
+        internal bool ClaimSecret(WorldSite site, HeroInventory inventory, LootRewards loot, int seed)
+        {
+            if (site != secretChest || chestOpened || !Visited(Layout.SecretRoom))
+                return false;
+            if (!inventory.Store(loot.GenerateSecretReward(guards[0], seed)))
+                return false;
+            chestOpened = true;
+            secretChest.gameObject.SetActive(false);
+            return true;
+        }
+
+        public bool PassageVisible(Vector2Int a, Vector2Int b) =>
+            (!Layout.IsSecretLink(a, b) || passageOpen) && (Visited(a) || Visited(b));
+
+        private void RefreshFog()
+        {
+            foreach (var pair in models)
+                SetVisible(pair.Value, Visited(pair.Key));
+            foreach (var link in passages)
+                SetVisible(link.Model, PassageVisible(link.From, link.To));
+            SetVisible(seal.transform, Visited(Layout.Vault));
+            RefreshGuardVisibility();
+            MapRevision++;
+        }
+
+        private void RefreshGuardVisibility()
+        {
+            foreach (var guard in guards)
+                guard.SetFogVisible(IsVisible(guard.transform.position));
+        }
+
+        private static void SetVisible(Transform root, bool visible)
+        {
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                renderer.forceRenderingOff = !visible;
+            foreach (var light in root.GetComponentsInChildren<Light>(true))
+                light.enabled = visible;
+        }
+
+        private void BakeNavigation()
+        {
+            var surface = GetComponent<NavMeshSurface>();
+            surface.collectObjects = CollectObjects.Children;
+            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            surface.layerMask = (1 << groundLayer) | 1;
+            Physics.SyncTransforms();
+            var previous = surface.navMeshData;
+            surface.BuildNavMesh();
+            if (previous)
+                Destroy(previous);
+        }
 
         public void ResetGuards()
         {
@@ -77,24 +206,33 @@ namespace DarkRealms
         public void MarkCleared()
         {
             foreach (var guard in guards)
-                guard.gameObject.SetActive(false);
+                if (guard.GetComponent<BossCombat>())
+                    guard.gameObject.SetActive(false);
             seal.gameObject.SetActive(false);
         }
 
         private void BuildRoom(Vector2Int cell)
         {
+            var room = new GameObject("Dungeon chamber").transform;
+            room.SetParent(transform, false);
+            models.Add(cell, room);
+            buildParent = room;
             Vector3 center = DungeonLayout.Position(cell);
-            float side = Layout.SideOf(cell);
+            Vector2 size = Layout.SizeOf(cell);
+            float cut = Layout.CornerCut(cell);
             float opening = DungeonLayout.CorridorWidth;
-            Cube("Crypt foundation", center + Vector3.down * .17f, new Vector3(side, .36f, side), floor, groundLayer);
+            BuildFloor(center, size, cut);
             int tileCount = cell == Layout.Vault ? 9 : 7;
-            float pitch = side / tileCount;
+            Vector2 pitch = size / tileCount;
             for (int x = -tileCount / 2; x <= tileCount / 2; x++)
             for (int z = -tileCount / 2; z <= tileCount / 2; z++)
             {
-                var tile = new Vector3(x * pitch, .027f, z * pitch);
+                var tile = new Vector3(x * pitch.x, .027f, z * pitch.y);
+                if ((size.x * .5f - Mathf.Abs(tile.x) - pitch.x * .5f) +
+                    (size.y * .5f - Mathf.Abs(tile.z) - pitch.y * .5f) < cut - .01f)
+                    continue;
                 var paving = (x * x + 3 * z * z + cell.x * cell.x + cell.y) % 13 == 0 ? trim : flagstone;
-                Cube("Flagstone", center + tile, new Vector3(pitch - .06f, .048f, pitch - .06f), paving, -1);
+                Cube("Flagstone", center + tile, new Vector3(pitch.x - .06f, .048f, pitch.y - .06f), paving, -1);
             }
 
             foreach (var direction in Directions)
@@ -102,12 +240,14 @@ namespace DarkRealms
                 Vector3 normal = new(direction.x, 0, direction.y);
                 Vector3 tangent = new(direction.y, 0, direction.x);
                 bool open = Layout.Contains(cell + direction);
-                Vector3 edge = center + normal * (side * .5f) + Vector3.up * .74f;
+                float depth = Layout.Depth(cell, direction);
+                float span = (direction.x != 0 ? size.y : size.x) - 2f * cut;
+                Vector3 edge = center + normal * (depth * .5f) + Vector3.up * .74f;
                 if (!open)
-                    Wall(edge, tangent, side);
+                    Wall(edge, tangent, span);
                 else
                 {
-                    float flank = (side - opening) * .5f;
+                    float flank = (span - opening) * .5f;
                     Wall(edge - tangent * ((opening + flank) * .5f), tangent, flank);
                     Wall(edge + tangent * ((opening + flank) * .5f), tangent, flank);
                     foreach (float hand in new[] { -1f, 1f })
@@ -118,11 +258,15 @@ namespace DarkRealms
                     }
                     if (direction.x > 0 || direction.y > 0)
                     {
-                        float neighborSide = Layout.SideOf(cell + direction);
-                        Vector3 corridor = center + normal * (DungeonLayout.Spacing * .5f + (side - neighborSide) * .25f);
-                        float length = DungeonLayout.Spacing - (side + neighborSide) * .5f + .28f;
-                        Vector3 size = direction.x != 0 ? new Vector3(length, .36f, opening) : new Vector3(opening, .36f, length);
-                        Cube("Passage", corridor + Vector3.down * .17f, size, floor, groundLayer);
+                        var passage = new GameObject("Dungeon passage").transform;
+                        passage.SetParent(transform, false);
+                        passages.Add((cell, cell + direction, passage));
+                        buildParent = passage;
+                        float neighborSide = Layout.Depth(cell + direction, direction);
+                        Vector3 corridor = center + normal * (DungeonLayout.Spacing * .5f + (depth - neighborSide) * .25f);
+                        float length = DungeonLayout.Spacing - (depth + neighborSide) * .5f + .28f;
+                        Vector3 pavingSize = direction.x != 0 ? new Vector3(length, .36f, opening) : new Vector3(opening, .36f, length);
+                        Cube("Passage", corridor + Vector3.down * .17f, pavingSize, floor, groundLayer);
                         for (int step = -1; step <= 1; step++)
                         {
                             Vector3 tread = corridor + normal * (step * length / 3f) + Vector3.up * .025f;
@@ -131,13 +275,14 @@ namespace DarkRealms
                                 : new Vector3(opening - .18f, .035f, length / 3f - .04f);
                             Cube("Passage paving", tread, treadSize, flagstone, -1);
                         }
+                        buildParent = room;
                     }
                 }
             }
 
-            DressChamber(center, side, cell);
+            DressChamber(center, size, cut, cell);
             var light = new GameObject("Crypt lamp").AddComponent<Light>();
-            light.transform.SetParent(transform, false);
+            light.transform.SetParent(room, false);
             light.transform.localPosition = center + new Vector3(-1.9f, 2f, -1.6f);
             light.type = LightType.Point;
             light.range = 9f;
@@ -146,12 +291,91 @@ namespace DarkRealms
             light.intensity = 5f;
         }
 
-        private void DressChamber(Vector3 center, float side, Vector2Int cell)
+        private void BuildFloor(Vector3 center, Vector2 size, float cut)
+        {
+            var foundation = Cube("Crypt foundation", center + Vector3.down * .17f,
+                new Vector3(size.x, .36f, size.y), floor, groundLayer);
+            if (cut == 0f)
+                return;
+            foundation.GetComponent<MeshRenderer>().enabled = false;
+            float x = size.x * .5f, z = size.y * .5f;
+            var surface = new GameObject("Chamfered chamber floor");
+            surface.transform.SetParent(buildParent, false);
+            surface.transform.localPosition = center;
+            var mesh = new Mesh { name = "Chamfered floor" };
+            mesh.vertices = new[]
+            {
+                new Vector3(-x, .011f, -z + cut), new Vector3(-x, .011f, z - cut),
+                new Vector3(-x + cut, .011f, z), new Vector3(x - cut, .011f, z),
+                new Vector3(x, .011f, z - cut), new Vector3(x, .011f, -z + cut),
+                new Vector3(x - cut, .011f, -z), new Vector3(-x + cut, .011f, -z)
+            };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7 };
+            mesh.RecalculateNormals();
+            surface.AddComponent<MeshFilter>().sharedMesh = mesh;
+            surface.AddComponent<MeshRenderer>().sharedMaterial = floor;
+            cutFloors.Add(mesh);
+            foreach (float sx in new[] { -1f, 1f })
+            foreach (float sz in new[] { -1f, 1f })
+            {
+                var middle = center + new Vector3(sx * (x - cut * .5f), .74f, sz * (z - cut * .5f));
+                var wallSize = new Vector3(cut * Mathf.Sqrt(2) + .09f, 1.48f, .27f);
+                var rotation = Quaternion.Euler(0, sx * sz * 45f, 0);
+                Cube("Diagonal masonry", middle, wallSize, wall, 0).transform.localRotation = rotation;
+                Cube("Diagonal coping", middle + Vector3.up * .74f,
+                    new Vector3(wallSize.x, .13f, .34f), trim, -1).transform.localRotation = rotation;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var mesh in cutFloors)
+                Destroy(mesh);
+        }
+
+        private void BuildSecrets()
+        {
+            buildParent = models[Layout.SecretEntrance];
+            var threshold = DungeonLayout.Position(Layout.SecretEntrance) +
+                Vector3.forward * (Layout.SizeOf(Layout.SecretEntrance).y * .5f);
+            secretDoor = CreateSecretSite("Loose masonry", threshold, SiteAction.SecretDoor);
+            buildParent = secretDoor.transform;
+            Cube("Sliding stone panel", new Vector3(0, .74f, 0),
+                new Vector3(DungeonLayout.CorridorWidth, 1.48f, .36f), wall, 0);
+            Cube("Loose stone latch", new Vector3(.65f, .74f, -.21f),
+                new Vector3(.26f, .25f, .09f), trim, -1);
+            secretDoor.gameObject.SetActive(!passageOpen);
+
+            buildParent = models[Layout.SecretRoom];
+            secretChest = CreateSecretSite("Hidden treasure chest", DungeonLayout.Position(Layout.SecretRoom) + Vector3.forward * 1.4f,
+                SiteAction.SecretChest);
+            buildParent = secretChest.transform;
+            Cube("Chest body", Vector3.up * .28f, new Vector3(1.25f, .56f, .68f), wall, -1);
+            Cube("Banded chest lid", Vector3.up * .62f, new Vector3(1.29f, .16f, .74f), trim, -1);
+            Cube("Chest latch", new Vector3(0, .49f, -.37f), new Vector3(.20f, .23f, .072f), flagstone, -1);
+            secretChest.gameObject.SetActive(!chestOpened);
+        }
+
+        private WorldSite CreateSecretSite(string label, Vector3 position, SiteAction action)
+        {
+            var node = new GameObject(label) { layer = LayerMask.NameToLayer("World Interaction") };
+            node.transform.SetParent(buildParent, false);
+            node.transform.localPosition = position;
+            var collider = node.AddComponent<BoxCollider>();
+            collider.center = Vector3.up * .65f;
+            collider.size = new Vector3(1.3f, 1.3f, .75f);
+            var site = node.AddComponent<WorldSite>();
+            site.Configure(label, seal.Area, action, seal.Area);
+            return site;
+        }
+
+        private void DressChamber(Vector3 center, Vector2 size, float cut, Vector2Int cell)
         {
             bool vault = cell == Layout.Vault;
-            float edge = side * .5f - .34f;
-            foreach (float x in new[] { -edge, edge })
-            foreach (float z in new[] { -edge, edge })
+            float edgeX = size.x * .5f - .34f - cut * .5f;
+            float edgeZ = size.y * .5f - .34f - cut * .5f;
+            foreach (float x in new[] { -edgeX, edgeX })
+            foreach (float z in new[] { -edgeZ, edgeZ })
             {
                 var corner = center + new Vector3(x, 0, z);
                 Cube("Carved corner base", corner + Vector3.up * .13f, new Vector3(.54f, .26f, .54f), trim, -1);
@@ -196,12 +420,12 @@ namespace DarkRealms
                 {
                     if (Layout.Contains(cell + direction))
                         continue;
-                    var niche = center + new Vector3(direction.x, 0, direction.y) * (side * .5f - .58f);
-                    Vector3 size = direction.x != 0 ? new Vector3(.76f, .46f, 1.57f) : new Vector3(1.57f, .46f, .76f);
+                    var niche = center + new Vector3(direction.x, 0, direction.y) * (Layout.Depth(cell, direction) * .5f - .58f);
+                    Vector3 furnishing = direction.x != 0 ? new Vector3(.76f, .46f, 1.57f) : new Vector3(1.57f, .46f, .76f);
                     Cube(style == 1 ? "Stone storage bench" : "Carved burial chest",
-                        niche + Vector3.up * .23f, size, wall, 0);
+                        niche + Vector3.up * .23f, furnishing, wall, 0);
                     Cube("Carved stone lid", niche + Vector3.up * .51f,
-                        new Vector3(size.x + .12f, .12f, size.z + .12f), trim, -1);
+                        new Vector3(furnishing.x + .12f, .12f, furnishing.z + .12f), trim, -1);
                     break;
                 }
             }
@@ -223,11 +447,11 @@ namespace DarkRealms
             }
         }
 
-        private void Cube(string label, Vector3 center, Vector3 size, Material material, int layer)
+        private GameObject Cube(string label, Vector3 center, Vector3 size, Material material, int layer)
         {
             var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
             part.name = label;
-            part.transform.SetParent(transform, false);
+            part.transform.SetParent(buildParent, false);
             part.transform.localPosition = center;
             part.transform.localScale = size;
             part.GetComponent<MeshRenderer>().sharedMaterial = material;
@@ -235,6 +459,7 @@ namespace DarkRealms
                 part.layer = layer;
             else
                 part.GetComponent<Collider>().enabled = false;
+            return part;
         }
     }
 }

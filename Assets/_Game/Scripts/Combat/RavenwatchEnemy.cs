@@ -20,6 +20,20 @@ namespace DarkRealms
         private Quaternion homeRotation;
         private float nextPath, hitAt, nextStrike;
         private float slowedUntil;
+        private float respawnAt;
+        private const float RespawnSeconds = 60f;
+        private const float RespawnDistance = 12f;
+        public bool HasBeenDefeated { get; private set; }
+        public bool HiddenByFog { get; private set; }
+
+        internal void SetFogVisible(bool visible)
+        {
+            if (HiddenByFog == !visible)
+                return;
+            HiddenByFog = !visible;
+            foreach (var renderer in GetComponentsInChildren<Renderer>(true))
+                renderer.forceRenderingOff = HiddenByFog;
+        }
         private State state;
         private LocomotionPose.EnemyMotion attackMotion;
         private const float ArrowHalfWidth = .55f;
@@ -88,7 +102,17 @@ namespace DarkRealms
                 slowedUntil = 0f;
                 agent.speed = MoveSpeed;
             }
-            if (boss || !Vitals.IsAlive || !agent.isOnNavMesh)
+            if (!Vitals.IsAlive)
+            {
+                if (!boss && Time.time >= respawnAt && !CombatTargeting.InRange(home, hero.transform.position, RespawnDistance)
+                    && !CombatTargeting.InRange(transform.position, hero.transform.position, RespawnDistance))
+                {
+                    ResetEnemy();
+                    HasBeenDefeated = true;
+                }
+                return;
+            }
+            if (boss || HiddenByFog || !agent.isOnNavMesh)
                 return;
 
             var primary = Vitals.Profile.Primary;
@@ -197,6 +221,7 @@ namespace DarkRealms
 
         public void ResetEnemy()
         {
+            HasBeenDefeated = false;
             feedback.CancelWarning(transform);
             agent.enabled = false;
             transform.SetPositionAndRotation(home, homeRotation);
@@ -222,6 +247,8 @@ namespace DarkRealms
 
         private void Die()
         {
+            HasBeenDefeated = true;
+            respawnAt = Time.time + RespawnSeconds;
             feedback.CancelWarning(transform);
             agent.enabled = false;
             targetCollider.enabled = false;

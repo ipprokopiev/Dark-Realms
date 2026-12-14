@@ -36,6 +36,7 @@ namespace DarkRealms
         private PlayerCombat combat;
         private CampaignSaveStore store;
         private bool dirty;
+        private readonly Dictionary<WorldArea, DungeonDiscovery> discoveries = new();
         private float saveAfter, noticeUntil, previousTimeScale;
         public WorldArea Area { get; private set; }
         public QuestStage Stage { get; private set; }
@@ -43,6 +44,17 @@ namespace DarkRealms
         public CryptDungeon Crypt => crypt;
         public int Seed { get; private set; }
         public IReadOnlyList<WorldSite> MapSites => sites;
+        public IEnumerable<WorldSite> InteractableSites
+        {
+            get
+            {
+                foreach (var site in sites)
+                    yield return site;
+                if (VisibleDungeon)
+                    foreach (var site in VisibleDungeon.SecretSites)
+                        yield return site;
+            }
+        }
         public string Notice { get; private set; }
         public bool Talking { get; private set; }
         public WorldSite Merchant { get; private set; }
@@ -116,6 +128,9 @@ namespace DarkRealms
                 Decision = Enum.IsDefined(typeof(SoulDecision), save.decision) ? save.decision : SoulDecision.None;
                 RoyalRewardClaimed = save.royalRewardClaimed;
                 MissionFlags = save.expeditionMissions & 511;
+                foreach (var discovery in save.discoveries ?? System.Array.Empty<DungeonDiscovery>())
+                    if (discovery != null)
+                        discoveries[discovery.area] = discovery;
                 if (Stage >= QuestStage.ReadTestimony)
                     queen.gameObject.SetActive(false);
                 var area = IsUnlocked(save.area) ? save.area : WorldArea.Camp;
@@ -147,6 +162,8 @@ namespace DarkRealms
 
         private void Update()
         {
+            if (VisibleDungeon is { } dungeon && dungeon.Explore(player.transform.position))
+                SaveDiscovery(dungeon);
             for (int i = 0; i < expeditions.Length; i++)
                 if (Area == expeditions[i].Exterior && expeditions[i].PatrolCleared)
                     CompleteMission(i * ExpeditionMissions.ExpeditionSize + 1, 45);
@@ -161,7 +178,10 @@ namespace DarkRealms
                 Notice = null;
         }
 
-        public bool InReach(WorldSite site) => site && site.Area == Area &&
+        public bool IsSiteVisible(WorldSite site) => site && site.Area == Area &&
+            (!VisibleDungeon || VisibleDungeon.IsVisible(site.transform.position));
+
+        public bool InReach(WorldSite site) => IsSiteVisible(site) &&
             CombatTargeting.InRange(player.transform.position, site.transform.position, 2f);
 
         public bool Interact(WorldSite site)
@@ -170,6 +190,21 @@ namespace DarkRealms
                 return false;
             switch (site.Action)
             {
+                case SiteAction.SecretDoor:
+                    if (!VisibleDungeon || !VisibleDungeon.OpenSecret(site, player))
+                        return false;
+                    SaveDiscovery(VisibleDungeon);
+                    Notify("A hidden passage opens.");
+                    return true;
+                case SiteAction.SecretChest:
+                    if (!VisibleDungeon || !VisibleDungeon.ClaimSecret(site, inventory, loot, Seed ^ ((int)Area * 713)))
+                    {
+                        Notify("Make room in your inventory.");
+                        return false;
+                    }
+                    SaveDiscovery(VisibleDungeon);
+                    Notify("Recovered the hidden treasure.");
+                    return true;
                 case SiteAction.Talk:
                     if (MissionDone(3) && MissionDone(7))
                         CompleteMission(ExpeditionMissions.Debrief, 150);
@@ -257,7 +292,7 @@ namespace DarkRealms
         {
             if (area == WorldArea.Crypt)
             {
-                crypt.Prepare(Seed);
+                crypt.Prepare(Seed, discoveries.TryGetValue(area, out var savedCrypt) ? savedCrypt : null);
                 if (Stage >= QuestStage.ReturnSeal)
                     crypt.MarkCleared();
             }
@@ -271,7 +306,7 @@ namespace DarkRealms
                 var route = expeditions[i];
                 if (area != route.Interior)
                     continue;
-                route.Dungeon.Prepare(Seed ^ (11321 * (i + 1)));
+                route.Dungeon.Prepare(Seed ^ (11321 * (i + 1)), discoveries.TryGetValue(area, out var savedDungeon) ? savedDungeon : null);
                 if (MissionDone(i * ExpeditionMissions.ExpeditionSize + 3))
                     route.Dungeon.MarkCleared();
             }
@@ -439,6 +474,12 @@ namespace DarkRealms
             saveAfter = Time.unscaledTime + .45f;
         }
 
+        private void SaveDiscovery(CryptDungeon dungeon)
+        {
+            discoveries[Area] = dungeon.Record();
+            MarkDirty();
+        }
+
         private void SaveNow()
         {
             try
@@ -448,7 +489,7 @@ namespace DarkRealms
                     area = Area, quest = Stage, decision = Decision, seed = Seed, items = inventory.Record(),
                     royalRewardClaimed = RoyalRewardClaimed, expeditionMissions = MissionFlags,
                     lifePotions = inventory.PotionCount(PotionKind.Life), manaPotions = inventory.PotionCount(PotionKind.Mana),
-                    gold = inventory.Gold
+                    gold = inventory.Gold, discoveries = discoveries.Values.ToArray()
                 };
                 progression.Record(state);
                 store.Write(state);

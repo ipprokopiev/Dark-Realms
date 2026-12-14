@@ -20,7 +20,7 @@ namespace DarkRealms
             get
             {
                 foreach (var enemy in Patrol)
-                    if (enemy.Vitals.IsAlive)
+                    if (enemy.Vitals.IsAlive && !enemy.HasBeenDefeated)
                         return false;
                 return true;
             }
