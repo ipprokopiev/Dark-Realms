@@ -13,12 +13,30 @@ namespace DarkRealms
         public float potionCooldown = 1.2f, pickupRange = 2.2f;
         public float respawnSeconds = 60f, respawnDistance = 12f;
         public BalanceChest[] chests = Array.Empty<BalanceChest>();
+        public BalanceHall[] halls = Array.Empty<BalanceHall>();
+        public const int HallCapacity = 30;
+        public static int DefaultHallCount(int hall) => 5 + hall;
         public BalanceItem[] items = Array.Empty<BalanceItem>();
         public BalanceEnemy[] enemies = Array.Empty<BalanceEnemy>();
         public BalanceHero[] heroes = Array.Empty<BalanceHero>();
         public BalanceSkill[] skills = Array.Empty<BalanceSkill>();
 
         public static string EnemyKey(string name, string table) => name + "|" + table;
+    }
+
+    [Serializable]
+    public sealed class BalanceHall
+    {
+        public string area, name;
+        public int index;
+        public BalanceSpawn[] enemies = Array.Empty<BalanceSpawn>();
+    }
+
+    [Serializable]
+    public sealed class BalanceSpawn
+    {
+        public string id;
+        public int count;
     }
 
     [Serializable]

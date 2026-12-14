@@ -22,6 +22,8 @@ internal sealed class EditorForm : Form
     private readonly Label dropTotal = new() { AutoSize = true };
     private readonly Label status = new() { AutoSize = true };
     private readonly DataGridView drops = Grid();
+    private readonly TabControl hallTabs = new() { Dock = DockStyle.Fill };
+    private readonly List<(DataGridView Grid, BalanceHall[] Halls)> hallGrids = new();
     private readonly DataGridView chestDrops = Grid();
     private readonly TextBox chestSearch = new() { Width = 250, PlaceholderText = "Търси предмет или категория" };
     private readonly Label chestTotals = new() { AutoSize = true };
@@ -55,6 +57,8 @@ internal sealed class EditorForm : Form
         tabs.TabPages.Add(Page("Класове", HeroPanel()));
         tabs.TabPages.Add(Page("Умения", SkillPanel()));
         tabs.TabPages.Add(Page("Системни настройки", SystemPanel()));
+        tabs.TabPages.Add(Page("Бойни зали", Stacked(hallTabs,
+            Label($"Задай броя от всеки вид по зали. Нула оставя вида извън залата. До {BalanceProfile.HallCapacity} врагове общо на зала."))));
         tabs.TabPages.Add(Page("Тайни сандъци", Stacked(chestDrops, Flow(chestSearch),
             Label("Всяка колона е процент за съответния сандък. Остатъкът до 100% е шансът сандъкът да е празен."),
             chestTotals)));
@@ -170,6 +174,12 @@ internal sealed class EditorForm : Form
             var enemyRules = incoming.enemies.Where(enemy => enemy != null).GroupBy(enemy => enemy.id)
                 .ToDictionary(group => group.Key, group => group.Last());
             profile = incoming;
+            profile.halls = baseline.halls.Select(hall => new BalanceHall
+            {
+                area = hall.area, name = hall.name, index = hall.index,
+                enemies = incoming.halls?.FirstOrDefault(saved => saved?.area == hall.area && saved.index == hall.index)?.enemies
+                    ?? hall.enemies
+            }).ToArray();
             profile.chests = baseline.chests.Select(chest =>
             {
                 var saved = incoming.chests?.FirstOrDefault(entry => entry?.id == chest.id);
@@ -224,6 +234,7 @@ internal sealed class EditorForm : Form
     {
         loading = true;
         currentEnemy = null;
+        BuildHallTabs();
         chestDrops.Rows.Clear();
         chestDrops.Columns.Clear();
         chestDrops.Columns.Add(Column("Предмет", true, 150));
@@ -350,12 +361,53 @@ internal sealed class EditorForm : Form
         currentEnemy.affixPower = (int)affix.Value;
     }
 
+    private void BuildHallTabs()
+    {
+        foreach (TabPage page in hallTabs.TabPages.Cast<TabPage>().ToArray())
+            page.Dispose();
+        hallGrids.Clear();
+        var enemyTypes = profile.enemies.Where(enemy => enemy.moves is not { Length: > 0 }).ToArray();
+        foreach (var dungeon in profile.halls.GroupBy(hall => hall.area))
+        {
+            var halls = dungeon.OrderBy(hall => hall.index).ToArray();
+            var grid = Grid();
+            grid.Columns.Add(Column("Вид враг", true, 200));
+            foreach (var hall in halls)
+                grid.Columns.Add(Column($"Зала {hall.index + 1}", false, 90));
+            foreach (var enemy in enemyTypes)
+            {
+                string label = enemyTypes.Count(other => other.name == enemy.name) > 1
+                    ? $"{enemy.name} · {enemy.table}" : enemy.name;
+                var cells = new object[] { label }.Concat(halls.Select(hall => (object)hall.enemies
+                    .Where(group => group?.id == enemy.id).Sum(group => group.count))).ToArray();
+                grid.Rows[grid.Rows.Add(cells)].Tag = enemy.id;
+            }
+            hallGrids.Add((grid, halls));
+            hallTabs.TabPages.Add(Page(halls[0].name, grid));
+        }
+    }
+
     private void Save()
     {
         string temporary = configPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             CaptureEnemy();
+            foreach (var (grid, halls) in hallGrids)
+            {
+                grid.EndEdit();
+                for (int i = 0; i < halls.Length; i++)
+                {
+                    int column = i + 1;
+                    var groups = grid.Rows.Cast<DataGridViewRow>().Select(row => new BalanceSpawn
+                    {
+                        id = (string)row.Tag, count = (int)ReadNumber(row, column, 0, BalanceProfile.HallCapacity, 0)
+                    }).Where(group => group.count > 0).ToArray();
+                    if (groups.Sum(group => group.count) > BalanceProfile.HallCapacity)
+                        throw new ArgumentException($"{halls[i].name} · Зала {halls[i].index + 1} допуска до {BalanceProfile.HallCapacity} врагове.");
+                    halls[i].enemies = groups;
+                }
+            }
             chestDrops.EndEdit();
             for (int i = 0; i < profile.chests.Length; i++)
             {

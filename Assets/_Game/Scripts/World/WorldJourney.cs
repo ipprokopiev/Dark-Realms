@@ -293,7 +293,7 @@ namespace DarkRealms
             if (area == WorldArea.Crypt)
             {
                 crypt.Prepare(Seed, discoveries.TryGetValue(area, out var savedCrypt) ? savedCrypt : null);
-                crypt.PopulateBattleHalls(encounter.Guardians, encounter, loot);
+                crypt.PopulateBattleHalls(HallTemplates(area), encounter, loot);
                 if (Stage >= QuestStage.ReturnSeal)
                     crypt.MarkCleared();
             }
@@ -308,7 +308,7 @@ namespace DarkRealms
                 if (area != route.Interior)
                     continue;
                 route.Dungeon.Prepare(Seed ^ (11321 * (i + 1)), discoveries.TryGetValue(area, out var savedDungeon) ? savedDungeon : null);
-                route.Dungeon.PopulateBattleHalls(route.Patrol, encounter, loot);
+                route.Dungeon.PopulateBattleHalls(HallTemplates(area), encounter, loot);
                 if (MissionDone(i * ExpeditionMissions.ExpeditionSize + 3))
                     route.Dungeon.MarkCleared();
             }
@@ -385,6 +385,9 @@ namespace DarkRealms
             WorldArea.Outskirts => roadArrival,
             _ => RouteFor(area) is { } route ? (area == route.Exterior ? route.ExteriorArrival : route.InteriorArrival) : campArrival
         };
+
+        public IReadOnlyList<RavenwatchEnemy> HallTemplates(WorldArea area) =>
+            RouteFor(area)?.Patrol ?? encounter.Guardians;
 
         private ExpeditionRoute RouteFor(WorldArea area) => System.Array.Find(expeditions, route => route.Contains(area));
 

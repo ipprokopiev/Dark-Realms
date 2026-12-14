@@ -228,7 +228,13 @@ namespace DarkRealms.Tests
             File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile
             {
                 chests = new[] { new BalanceChest { id = "Crypt",
-                    drops = new[] { new BalanceDrop { itemId = itemId, basisPoints = 10000 } } } }
+                    drops = new[] { new BalanceDrop { itemId = itemId, basisPoints = 10000 } } } },
+                halls = new[]
+                {
+                    new BalanceHall { area = "Crypt", index = 0, enemies = new[]
+                        { new BalanceSpawn { id = BalanceProfile.EnemyKey("Ash Hound", "Expedition Road Loot"), count = 2 } } },
+                    new BalanceHall { area = "Crypt", index = 1 }
+                }
             }));
             yield return Until(() => store.Load()?.area == WorldArea.Outskirts);
             store.Write(new CampaignSave
@@ -252,7 +258,10 @@ namespace DarkRealms.Tests
                 Assert.That(dungeon.Layout.SizeOf(hallCell).x, Is.GreaterThan(DungeonLayout.RoomSide));
                 Assert.That(agent.Warp(dungeon.At(hallCell)), Is.True);
                 yield return Until(() => dungeon.Visited(hallCell));
-                Assert.That(dungeon.LivingEnemiesInHall(actor.transform.position), Is.EqualTo(5 + hall));
+                Assert.That(dungeon.LivingEnemiesInHall(actor.transform.position), Is.EqualTo(new[] { 2, 0, 7 }[hall]));
+                if (hall == 0)
+                    Assert.That(Object.FindObjectsByType<RavenwatchEnemy>().Count(enemy => enemy.name == "Ash Hound" &&
+                        Vector3.Distance(enemy.transform.position, dungeon.At(hallCell)) < 6f), Is.EqualTo(2));
             }
 
             var room = dungeon.Layout.SecretEntrance;

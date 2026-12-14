@@ -10,6 +10,7 @@ namespace DarkRealms
         public const float Spacing = 15f;
         public const float RoomSide = 9.2f;
         public const float CorridorWidth = 3.4f;
+        public const int BattleHallCount = 3;
         private readonly List<Vector2Int> rooms = new();
         public IReadOnlyList<Vector2Int> Rooms => rooms;
         public Vector2Int Entrance => rooms[0];

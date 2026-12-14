@@ -111,17 +111,41 @@ namespace DarkRealms
             hallPopulation = new GameObject("Battle hall enemies").transform;
             hallPopulation.SetParent(transform, false);
             hallPopulation.gameObject.SetActive(false);
+            var available = loot.Rules.Where(reward => reward.Enemy && !reward.Enemy.GetComponent<BossCombat>())
+                .GroupBy(LootRewards.EnemyKey).ToDictionary(group => group.Key, group => group.First().Enemy);
             for (int hall = 0; hall < Layout.BattleHalls.Count; hall++)
             {
                 var room = Layout.BattleHalls[hall];
-                int count = 5 + hall;
-                for (int i = 0; i < count; i++)
+                string area = Area.ToString();
+                var rule = (GameBalance.Settings.halls ?? System.Array.Empty<BalanceHall>())
+                    .FirstOrDefault(entry => entry != null && entry.area == area && entry.index == hall);
+                var lineup = new List<RavenwatchEnemy>();
+                if (rule == null)
                 {
-                    float angle = 2f * Mathf.PI * i / count;
-                    var target = At(room) + new Vector3(Mathf.Cos(angle) * 3.2f, .05f, Mathf.Sin(angle) * 2.8f);
+                    for (int i = 0; i < BalanceProfile.DefaultHallCount(hall); i++)
+                        lineup.Add(templates[(hall + i) % templates.Count]);
+                }
+                else
+                {
+                    foreach (var group in rule.enemies ?? System.Array.Empty<BalanceSpawn>())
+                    {
+                        if (group?.id == null || !available.TryGetValue(group.id, out var template))
+                            continue;
+                        int count = Mathf.Clamp(group.count, 0, BalanceProfile.HallCapacity - lineup.Count);
+                        for (int i = 0; i < count; i++)
+                            lineup.Add(template);
+                    }
+                }
+                for (int i = 0; i < lineup.Count; i++)
+                {
+                    float angle = 2f * Mathf.PI * i / lineup.Count;
+                    var offset = lineup.Count <= 7
+                        ? new Vector3(Mathf.Cos(angle) * 3.2f, .05f, Mathf.Sin(angle) * 2.8f)
+                        : new Vector3((i % 5 - 2) * 1.65f, .05f, (i / 5 - 2.5f) * 1.6f);
+                    var target = At(room) + offset;
                     if (!NavMesh.SamplePosition(target, out var hit, .7f, NavMesh.AllAreas))
                         continue;
-                    var original = templates[(hall + i) % templates.Count];
+                    var original = lineup[i];
                     var enemy = Instantiate(original, hit.position, Quaternion.Euler(0, i * 57f, 0), hallPopulation);
                     enemy.name = original.name;
                     hallEnemies.Add(enemy);

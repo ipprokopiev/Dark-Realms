@@ -55,6 +55,15 @@ namespace DarkRealms.Editor
                         id = dungeon.Area.ToString(), name = dungeon.name,
                         drops = Distribute(loot.Rules.First(rule => rule.Enemy == dungeon.TreasureGuard).Table, 10000)
                     }).ToArray();
+                profile.halls = profile.chests.SelectMany(chest => Enumerable.Range(0, DungeonLayout.BattleHallCount).Select(hall =>
+                {
+                    var templates = world.HallTemplates(Enum.Parse<WorldArea>(chest.id));
+                    var groups = Enumerable.Range(0, BalanceProfile.DefaultHallCount(hall))
+                        .Select(i => templates[(hall + i) % templates.Count])
+                        .Select(enemy => LootRewards.EnemyKey(loot.Rules.First(rule => rule.Enemy == enemy)))
+                        .GroupBy(id => id).Select(group => new BalanceSpawn { id = group.Key, count = group.Count() });
+                    return new BalanceHall { area = chest.id, name = chest.name, index = hall, enemies = groups.ToArray() };
+                })).ToArray();
                 File.WriteAllText(Path.Combine(directory, BalanceProfile.DefaultsFileName), JsonUtility.ToJson(profile, true));
 
                 BalanceEnemy CreateEnemyRule(LootRewards.Reward reward)
