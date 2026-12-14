@@ -72,7 +72,7 @@ namespace DarkRealms.Editor
                             blade.gameObject.AddComponent<MeshFilter>().sharedMesh = shardMesh;
                             blade.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { imperial ? violet : teal, pale };
                         }
-                        AddSarethLight(cluster, new Vector3(0, 1.55f, 0), imperial ? "#aa83fa" : "#6ce9e7");
+                        AddDecorativePointLight(cluster, new Vector3(0, 1.55f, 0), imperial ? "#aa83fa" : "#6ce9e7");
                     }
                 }
             }
@@ -185,9 +185,9 @@ namespace DarkRealms.Editor
             }
         }
 
-        private static void AddSarethLight(Transform parent, Vector3 position, string color)
+        private static void AddDecorativePointLight(Transform parent, Vector3 position, string color)
         {
-            var light = Group("Crystal light spill", parent, position).gameObject.AddComponent<Light>();
+            var light = Group("Local light spill", parent, position).gameObject.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = Html(color);
             light.range = 6.5f;

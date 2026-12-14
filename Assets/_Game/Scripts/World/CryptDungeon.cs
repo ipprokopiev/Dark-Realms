@@ -352,6 +352,8 @@ namespace DarkRealms
             }
 
             DressChamber(center, size, cut, cell);
+            if (Area is WorldArea.Crypt or WorldArea.Cellars or WorldArea.Ossuary)
+                AddActOneChamberDetails(center, size, cut, cell);
             var light = new GameObject("Crypt lamp").AddComponent<Light>();
             light.transform.SetParent(room, false);
             light.transform.localPosition = center + new Vector3(-1.9f, 2f, -1.6f);
@@ -514,6 +516,54 @@ namespace DarkRealms
                         new Vector3(furnishing.x + .12f, .12f, furnishing.z + .12f), trim, -1);
                     break;
                 }
+            }
+        }
+
+        private void AddActOneChamberDetails(Vector3 center, Vector2 size, float cut, Vector2Int cell)
+        {
+            if (Layout.IsBattleHall(cell) || cell == Layout.Vault)
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    float angle = i * 45f;
+                    var direction = Quaternion.Euler(0, angle, 0);
+                    var tessera = Cube("Hall heraldic mosaic", center + direction * Vector3.forward * 1.38f + Vector3.up * .054f,
+                        new Vector3(.33f, .013f, .53f), i % 2 == 0 ? trim : wall, -1);
+                    tessera.transform.localRotation = direction;
+                }
+                return;
+            }
+
+            var corner = center + new Vector3(size.x * .5f - cut * .52f - .99f, 0,
+                -size.y * .5f + cut * .52f + .94f);
+            if (cell == Layout.SecretRoom)
+            {
+                Cube("Hidden hoard plinth", corner + Vector3.up * .16f, new Vector3(1.03f, .31f, .69f), wall, -1);
+                for (int i = 0; i < 3; i++)
+                    Cube("Weathered votive tablet", corner + new Vector3((i - 1) * .27f, .43f + .04f * i, .06f),
+                        new Vector3(.18f, .22f + .08f * i, .12f), trim, -1).transform.localRotation = Quaternion.Euler(0, i * 19, 0);
+            }
+            else if (Area == WorldArea.Cellars)
+            {
+                Cube("Monastery shelf base", corner + Vector3.up * .12f, new Vector3(.84f, .24f, .46f), wall, -1);
+                Cube("Monastery shelf top", corner + Vector3.up * .56f, new Vector3(.89f, .13f, .49f), trim, -1);
+                for (int i = 0; i < 3; i++)
+                    Cube("Wax-sealed monastery ledger", corner + new Vector3((i - 1) * .22f, .69f, 0),
+                        new Vector3(.16f, .13f + i * .04f, .32f), i == 1 ? flagstone : wall, -1);
+            }
+            else if (Area == WorldArea.Ossuary)
+            {
+                Cube("Charred funeral bier", corner + Vector3.up * .17f, new Vector3(.73f, .31f, .94f), wall, -1);
+                for (int i = 0; i < 4; i++)
+                    Cube("Funeral offering", corner + new Vector3((i - 1.5f) * .15f, .36f, (i % 2 - .5f) * .32f),
+                        new Vector3(.12f, .11f, .21f), i % 2 == 0 ? flagstone : trim, -1);
+            }
+            else
+            {
+                Cube("Watchstone shield rack", corner + Vector3.up * .31f, new Vector3(.81f, .57f, .18f), wall, -1);
+                for (int i = 0; i < 2; i++)
+                    Cube("Weathered raven shield", corner + new Vector3((i - .5f) * .34f, .44f, .12f),
+                        new Vector3(.24f, .34f, .085f), trim, -1).transform.localRotation = Quaternion.Euler(-14, 0, i * 13 - 6);
             }
         }
 
