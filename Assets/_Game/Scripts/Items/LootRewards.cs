@@ -46,6 +46,9 @@ namespace DarkRealms
         {
             foreach (var reward in rewards)
             {
+                var rule = GameBalance.EnemyRule(reward.Enemy.name, reward.Table);
+                if (rule != null)
+                    reward.Enemy.ApplyBalance(rule);
                 Action handler = () => Drop(reward);
                 handlers.Add(handler);
                 reward.Enemy.GetComponent<CombatVitals>().Died += handler;

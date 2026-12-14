@@ -30,7 +30,18 @@ namespace DarkRealms
     {
         public string id, name, table;
         public int experience, magicChance, rareChance, affixPower = 3;
+        public int health = -1, damage = -1;
+        public float speed = -1;
+        public BalanceBossMove[] moves = Array.Empty<BalanceBossMove>();
         public BalanceDrop[] drops = Array.Empty<BalanceDrop>();
+    }
+
+    [Serializable]
+    public sealed class BalanceBossMove
+    {
+        public string name;
+        public int phase, damage;
+        public float reach, size, windup, recovery;
     }
 
     [Serializable]

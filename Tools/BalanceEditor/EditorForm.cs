@@ -22,6 +22,8 @@ internal sealed class EditorForm : Form
     private readonly Label dropTotal = new() { AutoSize = true };
     private readonly Label status = new() { AutoSize = true };
     private readonly DataGridView drops = Grid();
+    private readonly DataGridView bossMoves = Grid();
+    private readonly NumericUpDown enemyHealth = Number(1, 100000), enemyDamage = Number(0, 10000), enemySpeed = Number(0, 30, 2);
     private readonly DataGridView items = Grid();
     private readonly NumericUpDown xp = Number(0, 100000), magic = Number(0, 100), rare = Number(0, 100), affix = Number(1, 100);
     private readonly NumericUpDown potionChance = Number(-1, 100), life = Number(1, 100), mana = Number(1, 100);
@@ -42,7 +44,7 @@ internal sealed class EditorForm : Form
         ForeColor = Ink;
 
         var tabs = new TabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.Add(Page("Плячка по враг", DropPanel()));
+        tabs.TabPages.Add(Page("Врагове и босове", DropPanel()));
         tabs.TabPages.Add(Page("Предмети", ItemPanel()));
         tabs.TabPages.Add(Page("Системни настройки", SystemPanel()));
         var toolbar = Flow();
@@ -75,10 +77,22 @@ internal sealed class EditorForm : Form
         drops.Columns.Add(Column("Предмет", true, 180));
         drops.Columns.Add(Column("Категория", true, 105));
         drops.Columns.Add(Column("Шанс при смърт (%)", false, 175));
-        return Stacked(drops, Flow(Label("Враг"), enemies), Flow(Field("Базов опит", xp), Field("Магически (%)", magic),
+        var enemyTabs = new TabControl { Dock = DockStyle.Fill };
+        enemyTabs.TabPages.Add(Page("Плячка", Stacked(drops, Flow(Field("Базов опит", xp), Field("Магически (%)", magic),
                 Field("Редки (%)", rare), Field("Сила на афикса", affix)),
             Flow(dropSearch, chosenOnly), Label("На победа може да падне най-много един предмет. Остатъкът до 100% е шансът да няма предмет."),
-            Flow(dropTotal));
+            Flow(dropTotal))));
+        bossMoves.Columns.Add(Column("Фаза", true, 55));
+        bossMoves.Columns.Add(Column("Удар", true, 160));
+        bossMoves.Columns.Add(Column("Щета", false, 70));
+        bossMoves.Columns.Add(Column("Обсег", false, 75));
+        bossMoves.Columns.Add(Column("Размер", false, 75));
+        bossMoves.Columns.Add(Column("Подготовка (сек)", false, 110));
+        bossMoves.Columns.Add(Column("Възстановяване (сек)", false, 130));
+        enemyTabs.TabPages.Add(Page("Силни удари", Stacked(bossMoves,
+            Label("Таблицата се попълва при избор на бос. Размерът задава радиуса или половината ширина на удара."))));
+        return Stacked(enemyTabs, Flow(Label("Враг"), enemies),
+            Flow(Field("Живот", enemyHealth), Field("Базова щета", enemyDamage), Field("Скорост", enemySpeed)));
     }
 
     private Control ItemPanel()
@@ -129,6 +143,14 @@ internal sealed class EditorForm : Form
                     return enemy;
                 saved.name = enemy.name;
                 saved.table = enemy.table;
+                if (saved.health <= 0)
+                {
+                    saved.health = enemy.health;
+                    saved.damage = enemy.damage;
+                    saved.speed = enemy.speed;
+                }
+                saved.moves = enemy.moves.Select(move => saved.moves?.FirstOrDefault(existing =>
+                    existing != null && existing.phase == move.phase && existing.name == move.name) ?? move).ToArray();
                 return saved;
             }).ToArray();
             ShowProfile();
@@ -191,6 +213,15 @@ internal sealed class EditorForm : Form
         }
 
         currentEnemy = choice.Rule;
+        Set(enemyHealth, currentEnemy.health); Set(enemyDamage, currentEnemy.damage); Set(enemySpeed, Finite(currentEnemy.speed));
+        enemyDamage.Enabled = currentEnemy.moves.Length == 0;
+        bossMoves.Rows.Clear();
+        foreach (var move in currentEnemy.moves)
+        {
+            int row = bossMoves.Rows.Add(move.phase, move.name, move.damage, Round(move.reach), Round(move.size),
+                Round(move.windup), Round(move.recovery));
+            bossMoves.Rows[row].Tag = move.phase;
+        }
         Set(xp, currentEnemy.experience); Set(magic, currentEnemy.magicChance);
         Set(rare, currentEnemy.rareChance); Set(affix, currentEnemy.affixPower);
         drops.Rows.Clear();
@@ -221,6 +252,19 @@ internal sealed class EditorForm : Form
             throw new ArgumentException($"{currentEnemy.name} · общият шанс за предмети трябва да е до 100%.");
         if (magic.Value + rare.Value > 100)
             throw new ArgumentException($"{currentEnemy.name} · общият шанс за магически и редки предмети трябва да е до 100%.");
+        bossMoves.EndEdit();
+        currentEnemy.moves = bossMoves.Rows.Cast<DataGridViewRow>().Select(row => new BalanceBossMove
+        {
+            phase = (int)row.Tag, name = (string)row.Cells[1].Value,
+            damage = (int)ReadNumber(row, 2, 0, 10000, 0),
+            reach = (float)ReadNumber(row, 3, .1m, 50, 2),
+            size = (float)ReadNumber(row, 4, .05m, 30, 2),
+            windup = (float)ReadNumber(row, 5, .05m, 30, 2),
+            recovery = (float)ReadNumber(row, 6, .05m, 60, 2)
+        }).ToArray();
+        currentEnemy.health = (int)enemyHealth.Value;
+        currentEnemy.damage = (int)enemyDamage.Value;
+        currentEnemy.speed = (float)enemySpeed.Value;
         currentEnemy.drops = chances;
         currentEnemy.experience = (int)xp.Value;
         currentEnemy.magicChance = (int)magic.Value;
@@ -296,6 +340,7 @@ internal sealed class EditorForm : Form
 
     private void Report(string message) => MessageBox.Show(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     private static decimal Finite(float value) => (decimal)Math.Clamp(float.IsFinite(value) ? value : 0f, -10000f, 10000f);
+    private static decimal Round(float value) => Math.Round(Finite(value), 2);
     private static void Set(NumericUpDown control, decimal value) => control.Value = Math.Clamp(value, control.Minimum, control.Maximum);
     private static NumericUpDown Number(decimal min, decimal max, int decimals = 0) =>
         new() { Minimum = min, Maximum = max, DecimalPlaces = decimals, Increment = decimals > 0 ? .1m : 1, Width = 88 };

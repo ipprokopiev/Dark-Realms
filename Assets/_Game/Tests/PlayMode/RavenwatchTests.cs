@@ -85,6 +85,7 @@ namespace DarkRealms.Tests
                     new BalanceEnemy
                     {
                         id = BalanceProfile.EnemyKey("Restless Dead", "Crypt Weapons"), experience = 6,
+                        health = 123, damage = 17, speed = 4.5f,
                         drops = new[] { new BalanceDrop { itemId = itemId, basisPoints = 10000 } }
                     }
                 }
@@ -97,6 +98,9 @@ namespace DarkRealms.Tests
             var inventory = Object.FindAnyObjectByType<HeroInventory>();
             var progress = Object.FindAnyObjectByType<HeroProgression>();
             var west = WestGuardian();
+            Assert.That(west.Vitals.MaxHealth, Is.EqualTo(123));
+            Assert.That(west.Vitals.Health, Is.EqualTo(123));
+            Assert.That(west.GetComponent<NavMeshAgent>().speed, Is.EqualTo(4.5f));
             west.ReceiveHit(west.Vitals.Health);
 
             var drop = Object.FindObjectsByType<GroundLoot>().Single();

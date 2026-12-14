@@ -182,7 +182,7 @@ namespace DarkRealms
             }
 
             float speed = Mathf.Max(agent.velocity.magnitude, playerMotor ? playerMotor.StickSpeed : 0f);
-            float speedFraction = agent.enabled ? Mathf.Clamp01(speed / agent.speed) : 0f;
+            float speedFraction = agent.enabled && agent.speed > 0f ? Mathf.Clamp01(speed / agent.speed) : 0f;
             blend = Mathf.MoveTowards(blend, speedFraction, Time.deltaTime * 5f);
             stride += Time.deltaTime * Mathf.Lerp(4f, 13f, blend);
             float swing = Mathf.Sin(stride) * 31f * blend;

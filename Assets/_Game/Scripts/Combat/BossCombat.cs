@@ -19,6 +19,24 @@ namespace DarkRealms
         private float due, ready, repathAt;
         private int next;
         private bool windingUp;
+        public BossDefinition Definition => definition;
+
+        private BossMove BalancedMove(BossMove move, int phase)
+        {
+            var rules = GetComponent<RavenwatchEnemy>().BalanceRule?.moves;
+            if (rules == null)
+                return move;
+            var rule = System.Array.Find(rules, candidate => candidate != null && candidate.phase == phase &&
+                candidate.name == move.Name);
+            if (rule == null)
+                return move;
+            move.Damage = Mathf.Clamp(rule.damage, 0, 10000);
+            move.Reach = Mathf.Clamp(rule.reach, .1f, 50f);
+            move.Size = Mathf.Clamp(rule.size, .05f, 30f);
+            move.Windup = Mathf.Clamp(rule.windup, .05f, 30f);
+            move.Recovery = Mathf.Clamp(rule.recovery, .05f, 60f);
+            return move;
+        }
         private BossMove pending;
         public CombatVitals Vitals { get; private set; }
         public string Title => definition.Title;
@@ -117,7 +135,7 @@ namespace DarkRealms
 
             if (WardsRemaining > 0)
             {
-                var pressure = definition.Moves(2)[0];
+                var pressure = BalancedMove(definition.Moves(2)[0], 2);
                 if (CombatTargeting.CanReach(transform.position, target, pressure.Reach, obstacles))
                     Warn(pressure, target);
                 return;
@@ -127,7 +145,7 @@ namespace DarkRealms
             for (int attempt = 0; attempt < moves.Length; attempt++)
             {
                 int index = (next + attempt) % moves.Length;
-                var attack = moves[index];
+                var attack = BalancedMove(moves[index], Phase);
                 if (!CombatTargeting.CanReach(transform.position, target, attack.Reach, obstacles))
                     continue;
                 next = (index + 1) % moves.Length;

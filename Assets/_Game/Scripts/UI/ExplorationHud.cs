@@ -214,7 +214,7 @@ namespace DarkRealms
             if (enemy)
             {
                 foeName.text = enemy.name;
-                foeHealth.Refresh(enemy.Vitals.Health, enemy.Vitals.Profile.Health);
+                foeHealth.Refresh(enemy.Vitals.Health, enemy.Vitals.MaxHealth);
             }
 
             for (int i = 0; i < skillLabels.Length; i++)

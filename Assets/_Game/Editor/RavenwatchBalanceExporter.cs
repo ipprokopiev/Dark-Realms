@@ -42,6 +42,17 @@ namespace DarkRealms.Editor
                         id = BalanceProfile.EnemyKey(reward.Enemy.name, tableName),
                         name = reward.Enemy.name, table = tableName, experience = reward.Experience
                     };
+                    var combat = reward.Enemy.GetComponent<CombatVitals>().Profile;
+                    rule.health = combat.Health;
+                    rule.damage = combat.Primary.Damage;
+                    rule.speed = combat.MoveSpeed;
+                    if (reward.Enemy.TryGetComponent<BossCombat>(out var boss))
+                        rule.moves = Enumerable.Range(1, 2).SelectMany(phase => boss.Definition.Moves(phase)
+                            .Select(move => new BalanceBossMove
+                            {
+                                name = move.Name, phase = phase, damage = move.Damage, reach = move.Reach,
+                                size = move.Size, windup = move.Windup, recovery = move.Recovery
+                            })).ToArray();
                     if (!table || table.Items.Length == 0)
                         return rule;
                     rule.rareChance = table.RareChance;

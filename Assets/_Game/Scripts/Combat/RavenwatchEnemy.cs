@@ -24,6 +24,18 @@ namespace DarkRealms
         private LocomotionPose.EnemyMotion attackMotion;
         private const float ArrowHalfWidth = .55f;
         public CombatVitals Vitals { get; private set; }
+        internal BalanceEnemy BalanceRule { get; private set; }
+        private float MoveSpeed => BalanceRule != null && BalanceRule.health > 0 && BalanceRule.speed >= 0
+            ? Mathf.Clamp(BalanceRule.speed, 0, 30) : Vitals.Profile.MoveSpeed;
+
+        internal void ApplyBalance(BalanceEnemy rule)
+        {
+            BalanceRule = rule;
+            if (rule.health > 0)
+                GetComponent<CombatVitals>().SetBaseHealth(Mathf.Clamp(rule.health, 1, 100000));
+            if (agent)
+                agent.speed = MoveSpeed;
+        }
 
         public void Configure(CombatVitals player, CombatFeedback effects, Collider target, LayerMask obstructionMask)
         {
@@ -57,7 +69,7 @@ namespace DarkRealms
             };
             home = transform.position;
             homeRotation = transform.rotation;
-            agent.speed = Vitals.Profile.MoveSpeed;
+            agent.speed = MoveSpeed;
             Vitals.Died += Die;
         }
 
@@ -74,7 +86,7 @@ namespace DarkRealms
             if (slowedUntil > 0f && Time.time >= slowedUntil)
             {
                 slowedUntil = 0f;
-                agent.speed = Vitals.Profile.MoveSpeed;
+                agent.speed = MoveSpeed;
             }
             if (boss || !Vitals.IsAlive || !agent.isOnNavMesh)
                 return;
@@ -142,7 +154,8 @@ namespace DarkRealms
                         }
                         if (inAttack &&
                             CombatTargeting.CanReach(strikeOrigin, playerPosition, primary.Range, obstacles) &&
-                            hero.TakeDamage(primary.Damage, out int dealt))
+                            hero.TakeDamage(BalanceRule != null && BalanceRule.health > 0 && BalanceRule.damage >= 0
+                                ? Mathf.Clamp(BalanceRule.damage, 0, 10000) : primary.Damage, out int dealt))
                             feedback.Hit(playerPosition, dealt, hero: true);
                         nextStrike = Time.time + primary.Recovery;
                         state = State.Pursue;
@@ -166,7 +179,7 @@ namespace DarkRealms
             if (!Vitals.IsAlive)
                 return;
             slowedUntil = Mathf.Max(slowedUntil, Time.time + seconds);
-            agent.speed = Vitals.Profile.MoveSpeed * (boss ? .82f : .52f);
+            agent.speed = MoveSpeed * (boss ? .82f : .52f);
         }
 
         public int ReceiveHit(int damage)
@@ -193,7 +206,7 @@ namespace DarkRealms
             state = State.Idle;
             nextPath = nextStrike = 0f;
             slowedUntil = 0f;
-            agent.speed = Vitals.Profile.MoveSpeed;
+            agent.speed = MoveSpeed;
             if (boss)
                 boss.ResetCycle();
             agent.enabled = true;

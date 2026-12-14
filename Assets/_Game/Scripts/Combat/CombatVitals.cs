@@ -10,7 +10,13 @@ namespace DarkRealms
         public int Health { get; private set; }
         public float Mana { get; private set; }
         public bool IsAlive => Health > 0;
-        public int MaxHealth => profile.Health + bonusHealth;
+        public int MaxHealth => (baseHealthOverride ?? profile.Health) + bonusHealth;
+        private int? baseHealthOverride;
+        internal void SetBaseHealth(int value)
+        {
+            baseHealthOverride = value;
+            Restore();
+        }
         public int MaxMana => profile.Mana + bonusMana;
         public float LifeRegeneration { get; private set; }
         public event Action Died;
