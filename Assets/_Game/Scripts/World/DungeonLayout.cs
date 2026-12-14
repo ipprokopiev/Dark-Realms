@@ -6,9 +6,9 @@ namespace DarkRealms
 {
     public sealed class DungeonLayout
     {
-        public const float Spacing = 8f;
-        public const float RoomSide = 5.8f;
-        public const float CorridorWidth = 2.45f;
+        public const float Spacing = 12f;
+        public const float RoomSide = 9.2f;
+        public const float CorridorWidth = 3.4f;
         private readonly List<Vector2Int> rooms = new();
         public IReadOnlyList<Vector2Int> Rooms => rooms;
         public Vector2Int Entrance => rooms[0];
@@ -60,7 +60,7 @@ namespace DarkRealms
                 rooms.Add(chamber);
         }
         public bool Contains(Vector2Int cell) => rooms.Contains(cell);
-        public float SideOf(Vector2Int cell) => cell == Vault ? 7.25f : RoomSide;
+        public float SideOf(Vector2Int cell) => cell == Vault ? 11.4f : cell == Entrance ? 10f : RoomSide;
 
         public static Vector3 Position(Vector2Int cell) => new(cell.x * Spacing, 0, cell.y * Spacing);
     }
