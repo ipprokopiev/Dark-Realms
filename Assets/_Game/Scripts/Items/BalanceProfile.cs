@@ -13,8 +13,26 @@ namespace DarkRealms
         public float potionCooldown = 1.2f, pickupRange = 2.2f;
         public BalanceItem[] items = Array.Empty<BalanceItem>();
         public BalanceEnemy[] enemies = Array.Empty<BalanceEnemy>();
+        public BalanceHero[] heroes = Array.Empty<BalanceHero>();
+        public BalanceSkill[] skills = Array.Empty<BalanceSkill>();
 
         public static string EnemyKey(string name, string table) => name + "|" + table;
+    }
+
+    [Serializable]
+    public sealed class BalanceHero
+    {
+        public string id;
+        public int health, mana, damage;
+        public float speed;
+    }
+
+    [Serializable]
+    public sealed class BalanceSkill
+    {
+        public string id, name, category;
+        public int damage, mana;
+        public float cooldown;
     }
 
     [Serializable]

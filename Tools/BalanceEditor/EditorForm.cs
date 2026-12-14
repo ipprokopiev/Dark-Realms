@@ -25,6 +25,8 @@ internal sealed class EditorForm : Form
     private readonly DataGridView bossMoves = Grid();
     private readonly NumericUpDown enemyHealth = Number(1, 100000), enemyDamage = Number(0, 10000), enemySpeed = Number(0, 30, 2);
     private readonly DataGridView items = Grid();
+    private readonly DataGridView heroes = Grid();
+    private readonly DataGridView skills = Grid();
     private readonly NumericUpDown xp = Number(0, 100000), magic = Number(0, 100), rare = Number(0, 100), affix = Number(1, 100);
     private readonly NumericUpDown potionChance = Number(-1, 100), life = Number(1, 100), mana = Number(1, 100);
     private readonly NumericUpDown cooldown = Number(0, 60, 2), reach = Number(.5m, 15, 2);
@@ -46,6 +48,8 @@ internal sealed class EditorForm : Form
         var tabs = new TabControl { Dock = DockStyle.Fill };
         tabs.TabPages.Add(Page("Врагове и босове", DropPanel()));
         tabs.TabPages.Add(Page("Предмети", ItemPanel()));
+        tabs.TabPages.Add(Page("Класове", HeroPanel()));
+        tabs.TabPages.Add(Page("Умения", SkillPanel()));
         tabs.TabPages.Add(Page("Системни настройки", SystemPanel()));
         var toolbar = Flow();
         var save = Button("Запази настройките", Save, accent: true);
@@ -95,6 +99,26 @@ internal sealed class EditorForm : Form
             Flow(Field("Живот", enemyHealth), Field("Базова щета", enemyDamage), Field("Скорост", enemySpeed)));
     }
 
+    private Control HeroPanel()
+    {
+        heroes.Columns.Add(Column("Клас", true, 150));
+        heroes.Columns.Add(Column("Живот", false, 80));
+        heroes.Columns.Add(Column("Мана", false, 80));
+        heroes.Columns.Add(Column("Базова щета", false, 85));
+        heroes.Columns.Add(Column("Скорост", false, 85));
+        return Stacked(heroes, Label("Базови стойности на класа. Атрибутите и екипировката добавят бонуси."));
+    }
+
+    private Control SkillPanel()
+    {
+        skills.Columns.Add(Column("Умение", true, 140));
+        skills.Columns.Add(Column("Клас", true, 100));
+        skills.Columns.Add(Column("Базова щета", false, 85));
+        skills.Columns.Add(Column("Мана", false, 70));
+        skills.Columns.Add(Column("Презареждане (сек)", false, 115));
+        return Stacked(skills, Label("Лечението, защитата и уклоните могат да нанесат щета около героя, ако зададеш щета над 0."));
+    }
+
     private Control ItemPanel()
     {
         items.Columns.Add(Column("Предмет", true, 210));
@@ -134,6 +158,13 @@ internal sealed class EditorForm : Form
             var enemyRules = incoming.enemies.Where(enemy => enemy != null).GroupBy(enemy => enemy.id)
                 .ToDictionary(group => group.Key, group => group.Last());
             profile = incoming;
+            profile.heroes = baseline.heroes.Select(hero => incoming.heroes?.FirstOrDefault(saved => saved?.id == hero.id) ?? hero).ToArray();
+            profile.skills = baseline.skills.Select(skill =>
+            {
+                var saved = incoming.skills?.FirstOrDefault(entry => entry?.id == skill.id);
+                return saved == null ? skill : new BalanceSkill { id = skill.id, name = skill.name, category = skill.category,
+                    damage = saved.damage, mana = saved.mana, cooldown = saved.cooldown };
+            }).ToArray();
             profile.items = baseline.items.Select(item => itemRules.TryGetValue(item.id, out var saved)
                 ? new BalanceItem { id = item.id, name = item.name, slot = item.slot, damage = saved.damage,
                     armor = saved.armor, health = saved.health, regeneration = saved.regeneration } : item).ToArray();
@@ -176,6 +207,18 @@ internal sealed class EditorForm : Form
     {
         loading = true;
         currentEnemy = null;
+        heroes.Rows.Clear();
+        foreach (var hero in profile.heroes)
+        {
+            int row = heroes.Rows.Add(ClassName(hero.id), hero.health, hero.mana, hero.damage, Round(hero.speed));
+            heroes.Rows[row].Tag = hero;
+        }
+        skills.Rows.Clear();
+        foreach (var skill in profile.skills)
+        {
+            int row = skills.Rows.Add(skill.name, ClassName(skill.category), skill.damage, skill.mana, Round(skill.cooldown));
+            skills.Rows[row].Tag = skill;
+        }
         items.Rows.Clear();
         foreach (var item in profile.items)
         {
@@ -278,6 +321,23 @@ internal sealed class EditorForm : Form
         try
         {
             CaptureEnemy();
+            heroes.EndEdit();
+            foreach (DataGridViewRow row in heroes.Rows)
+            {
+                var hero = (BalanceHero)row.Tag;
+                hero.health = (int)ReadNumber(row, 1, 1, 100000, 0);
+                hero.mana = (int)ReadNumber(row, 2, 0, 100000, 0);
+                hero.damage = (int)ReadNumber(row, 3, 0, 10000, 0);
+                hero.speed = (float)ReadNumber(row, 4, 0, 30, 2);
+            }
+            skills.EndEdit();
+            foreach (DataGridViewRow row in skills.Rows)
+            {
+                var skill = (BalanceSkill)row.Tag;
+                skill.damage = (int)ReadNumber(row, 2, 0, 10000, 0);
+                skill.mana = (int)ReadNumber(row, 3, 0, 100000, 0);
+                skill.cooldown = (float)ReadNumber(row, 4, 0, 60, 2);
+            }
             items.EndEdit();
             foreach (DataGridViewRow row in items.Rows)
             {
@@ -398,6 +458,11 @@ internal sealed class EditorForm : Form
 
     private static DataGridViewColumn Column(string text, bool readOnly, int weight) =>
         new DataGridViewTextBoxColumn { HeaderText = text, ReadOnly = readOnly, FillWeight = weight, SortMode = DataGridViewColumnSortMode.Automatic };
+
+    private static string ClassName(string name) => name switch
+    {
+        "Warrior" => "Воин", "Sorcerer" => "Магьосник", "Necromancer" => "Некромант", _ => name
+    };
 
     private static string Category(string slot) => slot switch
     {

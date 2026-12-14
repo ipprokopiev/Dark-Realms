@@ -38,8 +38,11 @@ namespace DarkRealms
         public RavenwatchEnemy Target => target && target.Vitals.IsAlive ? target : null;
         public bool CanMove => Vitals.IsAlive && !casting;
         private float AbilityReadyAt => Mathf.Max(abilityReadyAt, primaryAbilityReadyAt);
-        public bool SkillReady => CanMove && Time.time >= AbilityReadyAt && Vitals.Mana >= Vitals.Profile.Skill.ManaCost;
-        public bool StepReady => CanMove && Time.time >= nextStep;
+        public float DefaultStepCooldown => stepCooldown;
+        private int BurstMana => GameBalance.Mana(ActiveSkill.VeilBurst, Vitals.Profile.Skill.ManaCost);
+        private int StepMana => GameBalance.Mana(ActiveSkill.VeilStep, 0);
+        public bool SkillReady => CanMove && Time.time >= AbilityReadyAt && Vitals.Mana >= BurstMana;
+        public bool StepReady => CanMove && Time.time >= nextStep && Vitals.Mana >= StepMana;
         public float PotionCooldown => Mathf.Max(0f, nextPotion - Time.time);
         public int PotionCount(PotionKind kind) => inventory.PotionCount(kind);
         internal bool CanAimAt(Vector3 point, float range) =>
@@ -196,7 +199,7 @@ namespace DarkRealms
         {
             var skill = Vitals.Profile.Skill;
             if (!SkillReady || !CombatTargeting.CanReach(transform.position, point, skill.Range, obstacles)
-                || !Vitals.TrySpendMana(skill.ManaCost))
+                || !Vitals.TrySpendMana(BurstMana))
                 return false;
 
             InterruptForAbility();
@@ -206,7 +209,7 @@ namespace DarkRealms
             charging = ActiveSkill.VeilBurst;
             castPoint = point;
             hitAt = Time.time + skill.Windup;
-            abilityReadyAt = hitAt + skill.Recovery;
+            abilityReadyAt = hitAt + GameBalance.Cooldown(ActiveSkill.VeilBurst, skill.Recovery);
             readyAt = hitAt + .12f;
             pose.PlayAttack(skill.Windup + .2f, true);
             feedback.Channel(point, skill.Radius, skill.Windup);
@@ -242,7 +245,8 @@ namespace DarkRealms
             float wait = Mathf.Max(CooldownRemaining(skill), casting ? hitAt - Time.time : 0f);
             if (wait <= 0f || wait > InputBufferWindow)
                 return false;
-            if (skill == ActiveSkill.VeilBurst && Vitals.Mana < Vitals.Profile.Skill.ManaCost)
+            if ((skill == ActiveSkill.VeilBurst && Vitals.Mana < BurstMana) ||
+                (skill == ActiveSkill.VeilStep && Vitals.Mana < StepMana))
                 return false;
             if (ClassSkills.IsClassSkill(skill) && (!ClassSkills.Available(skill, progression.Class, progression.Level) ||
                     Vitals.Mana < ClassSkills.Get(skill).Mana))
@@ -289,6 +293,7 @@ namespace DarkRealms
                 Vitals.Protect(.28f);
                 InterruptForAbility();
                 FinishStep(before, design.Radius);
+                ApplyUtilityDamage(skill, transform.position, design.Radius);
             }
             else
             {
@@ -316,6 +321,8 @@ namespace DarkRealms
         private void ApplyClassSkill(ClassSkill skill)
         {
             feedback.Burst(castPoint, skill.Radius);
+            if (!ClassSkills.DealsDamage(skill.Effect))
+                ApplyUtilityDamage(charging, castPoint, skill.Radius);
             if (skill.Effect == SkillEffect.Ward)
                 Vitals.Protect(skill.Power);
             else if (skill.Effect == SkillEffect.Heal)
@@ -330,6 +337,13 @@ namespace DarkRealms
                 if (skill.Effect == SkillEffect.Drain)
                     Vitals.Heal(dealt / 2);
             }
+        }
+
+        private void ApplyUtilityDamage(ActiveSkill skill, Vector3 center, float radius)
+        {
+            int damage = GameBalance.Damage(skill, 0);
+            if (damage > 0)
+                encounter.HitArea(center, radius, damage, obstacles);
         }
 
         public void CancelAttack()
@@ -363,10 +377,13 @@ namespace DarkRealms
             Vector3 before = transform.position;
             if (!motor.StepToward(toward, stepDistance))
                 return false;
+            if (StepMana > 0)
+                Vitals.TrySpendMana(StepMana);
             InterruptForAbility();
             FinishStep(before, .49f);
             Vitals.Protect(stepProtection);
-            nextStep = Time.time + stepCooldown;
+            nextStep = Time.time + GameBalance.Cooldown(ActiveSkill.VeilStep, stepCooldown);
+            ApplyUtilityDamage(ActiveSkill.VeilStep, transform.position, .49f);
             return true;
         }
 

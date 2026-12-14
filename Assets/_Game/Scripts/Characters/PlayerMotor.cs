@@ -11,6 +11,8 @@ namespace DarkRealms
         private Vector3 spawn;
         private NavMeshPath path;
         internal float StickSpeed { get; private set; }
+        public float DefaultSpeed => settings.Speed;
+        internal void ApplySpeed(float speed) => GetComponent<NavMeshAgent>().speed = Mathf.Clamp(speed, 0, 30);
 
         public bool IsNavigating => agent != null && agent.isOnNavMesh &&
             (agent.pathPending || (agent.hasPath && agent.remainingDistance > agent.stoppingDistance));

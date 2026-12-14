@@ -11,6 +11,13 @@ namespace DarkRealms
         private static readonly Dictionary<string, ItemDefinition> Catalog = new(StringComparer.Ordinal);
         private static readonly Dictionary<string, ItemBonuses> Overrides = new(StringComparer.Ordinal);
         internal static BalanceProfile Settings { get; private set; } = new();
+        internal static BalanceHero Hero(HeroClass hero) => Array.Find(Settings.heroes ?? Array.Empty<BalanceHero>(),
+            entry => entry != null && entry.id == hero.ToString());
+        internal static BalanceSkill Skill(ActiveSkill skill) => Array.Find(Settings.skills ?? Array.Empty<BalanceSkill>(),
+            entry => entry != null && entry.id == skill.ToString());
+        internal static int Mana(ActiveSkill skill, int fallback) => Mathf.Clamp(Skill(skill)?.mana ?? fallback, 0, 100000);
+        internal static int Damage(ActiveSkill skill, int fallback) => Mathf.Clamp(Skill(skill)?.damage ?? fallback, 0, 10000);
+        internal static float Cooldown(ActiveSkill skill, float fallback) => Bounded(Skill(skill)?.cooldown ?? fallback, 0, 60, fallback);
 
         internal static void Reload(ItemDefinition[] items)
         {

@@ -68,7 +68,15 @@ namespace DarkRealms
         };
 
         public static ActiveSkill At(HeroClass hero, int index) => (ActiveSkill)(3 + (int)hero * PerClass + index);
-        public static ClassSkill Get(ActiveSkill skill) => skills[(int)skill - 3];
+        public static ClassSkill Default(ActiveSkill skill) => skills[(int)skill - 3];
+        public static bool DealsDamage(SkillEffect effect) => effect is not (SkillEffect.Heal or SkillEffect.Ward or SkillEffect.Step);
+        public static ClassSkill Get(ActiveSkill skill)
+        {
+            var value = Default(skill);
+            return new ClassSkill(value.Name, value.Effect, value.Level, GameBalance.Mana(skill, value.Mana),
+                DealsDamage(value.Effect) ? GameBalance.Damage(skill, value.Power) : value.Power,
+                value.Range, value.Radius, GameBalance.Cooldown(skill, value.Cooldown));
+        }
         public static bool IsClassSkill(ActiveSkill skill) => (int)skill >= 3 && (int)skill < skills.Length + 3;
         public static bool Available(ActiveSkill skill, HeroClass hero, int level) =>
             (int)skill >= 0 && (int)skill <= 2 || IsClassSkill(skill) &&

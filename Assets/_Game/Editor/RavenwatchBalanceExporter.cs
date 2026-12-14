@@ -19,6 +19,24 @@ namespace DarkRealms.Editor
                 var loot = roots.SelectMany(root => root.GetComponentsInChildren<LootRewards>(true)).Single();
                 var catalog = new SerializedObject(world).FindProperty("items");
                 var profile = new BalanceProfile();
+                var player = roots.SelectMany(root => root.GetComponentsInChildren<PlayerMotor>(true)).Single();
+                var heroProfile = player.GetComponent<CombatVitals>().Profile;
+                var classes = Enum.GetValues(typeof(HeroClass)).Cast<HeroClass>().ToArray();
+                profile.heroes = classes.Select(hero => HeroStats.Defaults(hero, heroProfile, player.DefaultSpeed)).ToArray();
+                profile.skills = new[]
+                {
+                    new BalanceSkill { id = "VeilBurst", name = "Veil Burst", category = "Общи",
+                        damage = heroProfile.Skill.Damage, mana = heroProfile.Skill.ManaCost, cooldown = heroProfile.Skill.Recovery },
+                    new BalanceSkill { id = "VeilStep", name = "Veil Step", category = "Общи",
+                        cooldown = player.GetComponent<PlayerCombat>().DefaultStepCooldown }
+                }.Concat(classes.SelectMany(hero => Enumerable.Range(0, ClassSkills.PerClass).Select(index =>
+                {
+                    var skill = ClassSkills.At(hero, index);
+                    var value = ClassSkills.Default(skill);
+                    return new BalanceSkill { id = skill.ToString(), name = value.Name, category = hero.ToString(),
+                        damage = ClassSkills.DealsDamage(value.Effect) ? value.Power : 0, mana = value.Mana,
+                        cooldown = value.Cooldown };
+                }))).ToArray();
                 profile.items = Enumerable.Range(0, catalog.arraySize)
                     .Select(index => (ItemDefinition)catalog.GetArrayElementAtIndex(index).objectReferenceValue)
                     .OrderBy(item => item.DisplayName, StringComparer.OrdinalIgnoreCase)

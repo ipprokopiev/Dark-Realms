@@ -79,6 +79,8 @@ namespace DarkRealms.Tests
             var profile = new BalanceProfile
             {
                 normalDrop = 0, potionDrop = 0, goldPerKill = 4, xpPercent = 200,
+                heroes = new[] { new BalanceHero { id = "Warrior", health = 200, mana = 90, damage = 35, speed = 5 } },
+                skills = new[] { new BalanceSkill { id = "VeilBurst", damage = 44, mana = 13, cooldown = 3 } },
                 items = new[] { new BalanceItem { id = itemId, armor = 17, health = 31, regeneration = 1.5f } },
                 enemies = new[]
                 {
@@ -95,6 +97,17 @@ namespace DarkRealms.Tests
             yield return null;
             var world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Travel(WorldArea.Outskirts), Is.True);
+            var hero = Object.FindAnyObjectByType<PlayerCombat>();
+            var heroStats = hero.GetComponent<HeroStats>();
+            Assert.That(hero.Vitals.Health, Is.EqualTo(200));
+            Assert.That(hero.Vitals.MaxMana, Is.EqualTo(90));
+            Assert.That(heroStats.MeleeDamage, Is.EqualTo(35));
+            Assert.That(heroStats.SkillDamage, Is.EqualTo(44));
+            Assert.That(hero.GetComponent<NavMeshAgent>().speed, Is.EqualTo(5));
+            float manaBeforeCast = hero.Vitals.Mana;
+            Assert.That(hero.TryCast(hero.transform.position), Is.True);
+            Assert.That(hero.Vitals.Mana, Is.EqualTo(manaBeforeCast - 13));
+            Assert.That(hero.CooldownRemaining(ActiveSkill.VeilBurst), Is.EqualTo(3f + hero.Vitals.Profile.Skill.Windup).Within(.02f));
             var inventory = Object.FindAnyObjectByType<HeroInventory>();
             var progress = Object.FindAnyObjectByType<HeroProgression>();
             var west = WestGuardian();

@@ -8,6 +8,14 @@ namespace DarkRealms
         private HeroProgression progression;
         private HeroInventory inventory;
         private CombatVitals vitals;
+        private PlayerMotor motor;
+        public static BalanceHero Defaults(HeroClass hero, CombatProfile profile, float speed) => new()
+        {
+            id = hero.ToString(), speed = speed,
+            health = profile.Health - (hero == HeroClass.Sorcerer ? 30 : hero == HeroClass.Necromancer ? 15 : 0),
+            mana = profile.Mana + (hero == HeroClass.Sorcerer ? 42 : hero == HeroClass.Necromancer ? 27 : 0),
+            damage = profile.Primary.Damage - (hero == HeroClass.Warrior ? 0 : 8)
+        };
         public int MeleeDamage { get; private set; }
         public int SkillDamage { get; private set; }
         public float MeleeRecoveryFactor { get; private set; } = 1f;
@@ -24,9 +32,17 @@ namespace DarkRealms
             progression = GetComponent<HeroProgression>();
             inventory = GetComponent<HeroInventory>();
             vitals = GetComponent<CombatVitals>();
+            motor = GetComponent<PlayerMotor>();
             progression.Changed += Refresh;
             inventory.Changed += Refresh;
             Refresh();
+        }
+
+        private void Start()
+        {
+            Refresh();
+            if (GameBalance.Hero(progression.Class) != null)
+                vitals.Restore();
         }
 
         private void OnDestroy()
@@ -42,15 +58,16 @@ namespace DarkRealms
             var profile = vitals.Profile;
             int intellect = progression.Attribute(HeroAttribute.Intelligence);
             int vitality = progression.Attribute(HeroAttribute.Vitality);
-            int health = gear.Health + vitality * rules.HealthPerVitality
-                - (progression.Class == HeroClass.Sorcerer ? 30 : progression.Class == HeroClass.Necromancer ? 15 : 0);
-            int mana = intellect * rules.ManaPerIntelligence
-                + (progression.Class == HeroClass.Sorcerer ? 42 : progression.Class == HeroClass.Necromancer ? 27 : 0);
-            MeleeDamage = profile.Primary.Damage + gear.Damage
+            var baseline = GameBalance.Hero(progression.Class) ?? Defaults(progression.Class, profile, motor.DefaultSpeed);
+            int health = Mathf.Clamp(baseline.health, 1, 100000) - profile.Health + gear.Health + vitality * rules.HealthPerVitality;
+            int mana = Mathf.Clamp(baseline.mana, 0, 100000) - profile.Mana + intellect * rules.ManaPerIntelligence;
+            MeleeDamage = Mathf.Clamp(baseline.damage, 0, 10000) + gear.Damage
                 + progression.Attribute(HeroAttribute.Strength) * rules.DamagePerStrength;
             if (progression.Class != HeroClass.Warrior)
-                MeleeDamage = Mathf.Max(1, MeleeDamage - 8 + intellect);
-            SkillDamage = profile.Skill.Damage + intellect + (progression.VeilBurstRank - 1) * rules.DamagePerSkillRank;
+                MeleeDamage = Mathf.Max(0, MeleeDamage + intellect);
+            SkillDamage = GameBalance.Damage(ActiveSkill.VeilBurst, profile.Skill.Damage) + intellect +
+                (progression.VeilBurstRank - 1) * rules.DamagePerSkillRank;
+            motor.ApplySpeed(float.IsNaN(baseline.speed) ? motor.DefaultSpeed : baseline.speed);
             MeleeRecoveryFactor = Mathf.Max(.55f, 1f -
                 progression.Attribute(HeroAttribute.Dexterity) * rules.RecoveryPerDexterity);
             float regeneration = rules.BaseLifeRegeneration + vitality * rules.LifeRegenerationPerVitality + gear.LifeRegeneration;
