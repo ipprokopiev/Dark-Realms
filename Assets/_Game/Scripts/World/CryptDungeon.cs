@@ -118,6 +118,7 @@ namespace DarkRealms
                 }
             }
 
+            DressChamber(center, side, cell == Layout.Vault);
             var light = new GameObject("Crypt lamp").AddComponent<Light>();
             light.transform.SetParent(transform, false);
             light.transform.localPosition = center + new Vector3(-1.9f, 2f, -1.6f);
@@ -126,6 +127,33 @@ namespace DarkRealms
             light.color = cell == Layout.Vault ? new Color(.41f, .85f, .78f) :
                 style == 1 ? new Color(.48f, .74f, .94f) : style == 2 ? new Color(1f, .48f, .25f) : new Color(.91f, .66f, .36f);
             light.intensity = 5f;
+        }
+
+        private void DressChamber(Vector3 center, float side, bool vault)
+        {
+            float edge = side * .5f - .34f;
+            foreach (float x in new[] { -edge, edge })
+            foreach (float z in new[] { -edge, edge })
+            {
+                var corner = center + new Vector3(x, 0, z);
+                Cube("Carved corner base", corner + Vector3.up * .13f, new Vector3(.54f, .26f, .54f), trim, -1);
+                Cube("Masonry pilaster", corner + Vector3.up * .85f, new Vector3(.36f, 1.48f, .36f), wall, -1);
+                Cube("Corner capital", corner + Vector3.up * 1.58f, new Vector3(.54f, .17f, .54f), trim, -1);
+                if (style == 2 || vault)
+                    Cube("Carved pilaster inset", corner + new Vector3(0, .79f, -Mathf.Sign(z) * .19f),
+                        new Vector3(.16f, .63f, .035f), flagstone, -1);
+            }
+
+            if (style == 1 || vault)
+            {
+                for (int step = -2; step <= 2; step++)
+                {
+                    Cube("Inlaid processional stones", center + new Vector3(-1.32f, .055f, step * .72f),
+                        new Vector3(.17f, .012f, .56f), trim, -1);
+                    Cube("Inlaid processional stones", center + new Vector3(1.32f, .055f, step * .72f),
+                        new Vector3(.17f, .012f, .56f), trim, -1);
+                }
+            }
         }
 
         private void Wall(Vector3 edge, Vector3 tangent, float length)

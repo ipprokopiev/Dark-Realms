@@ -63,6 +63,7 @@ namespace DarkRealms.Editor
             CreateGameplay(player, target);
             ExpandActOneTerrain();
             DressCamp(GameObject.Find("/Ravenwatch Camp").transform);
+            DressActOneRegions();
 
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(scene);
