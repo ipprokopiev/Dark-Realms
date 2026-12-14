@@ -123,6 +123,7 @@ namespace DarkRealms
                     WorldArea.Outskirts => "VALENOR ROAD",
                     WorldArea.GoldenDust => "CITY OF GOLDEN DUST",
                     WorldArea.EndlessDesert => "THE ENDLESS DESERT",
+                    WorldArea.EternalKings => "TOMBS OF THE ETERNAL KINGS",
                     _ => (world.Area == world.Expedition.Exterior ? world.Expedition.ExteriorName :
                         world.Expedition.InteriorName).ToUpperInvariant()
                 };

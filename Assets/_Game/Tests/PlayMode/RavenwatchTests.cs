@@ -219,6 +219,7 @@ namespace DarkRealms.Tests
                 enemy.ReceiveHit(enemy.Vitals.Health);
             Assert.That(world.Interact(inscription), Is.True);
             Assert.That(world.SarethStage, Is.EqualTo(2));
+            Assert.That(world.Travel(WorldArea.EternalKings), Is.False);
             Assert.That(world.Travel(WorldArea.GoldenDust), Is.True);
             Assert.That(agent.Warp(contact.transform.position), Is.True);
             Assert.That(world.Interact(contact), Is.True);
@@ -230,6 +231,30 @@ namespace DarkRealms.Tests
             Assert.That(world.SarethStage, Is.EqualTo(3));
 
             var actor = Object.FindAnyObjectByType<PlayerMotor>();
+            agent = actor.GetComponent<NavMeshAgent>();
+            Assert.That(world.Travel(WorldArea.EndlessDesert), Is.True);
+            var entrance = world.MapSites.Single(site => site.Destination == WorldArea.EternalKings &&
+                site.Action == SiteAction.Travel && site.Area == WorldArea.EndlessDesert);
+            Assert.That(agent.Warp(entrance.transform.position), Is.True);
+            Assert.That(world.Interact(entrance), Is.True);
+            Assert.That(world.Area, Is.EqualTo(WorldArea.EternalKings));
+            var sarcophagus = world.MapSites.Single(site => site.Action == SiteAction.ClaimKingsTreasure);
+            Assert.That(agent.Warp(sarcophagus.transform.position), Is.True);
+            yield return Until(() => world.VisibleDungeon.Visited(world.VisibleDungeon.Layout.Vault));
+            Assert.That(world.Interact(sarcophagus), Is.False);
+            var keeper = world.ActiveBoss.GetComponent<RavenwatchEnemy>();
+            keeper.ReceiveHit(keeper.Vitals.Health);
+            Assert.That(world.Interact(sarcophagus), Is.True);
+            yield return Until(() => store.Load()?.sarethStage == 4);
+            Assert.That(store.Load().items.Any(entry => entry.id == "sareth_kingguard_axe"), Is.True);
+
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Area, Is.EqualTo(WorldArea.EternalKings));
+            Assert.That(world.SarethStage, Is.EqualTo(4));
+            Assert.That(world.MapSites.Single(site => site.Action == SiteAction.ClaimKingsTreasure).gameObject.activeSelf, Is.False);
+            actor = Object.FindAnyObjectByType<PlayerMotor>();
             var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(entry => entry.name == "Crypt Armor");
             var item = table.Generate(new System.Random(42));
             Assert.That(actor.GetComponent<HeroInventory>().Store(item), Is.True);
@@ -242,7 +267,7 @@ namespace DarkRealms.Tests
             Assert.That(saved.expeditionMissions, Is.Zero);
             Assert.That(saved.discoveries, Is.Empty);
             Assert.That(saved.level, Is.EqualTo(level));
-            Assert.That(saved.items.Single().id, Is.EqualTo(item.Definition.Id));
+            Assert.That(saved.items.Any(entry => entry.id == item.Definition.Id), Is.True);
             yield return null;
         }
 
@@ -384,7 +409,7 @@ namespace DarkRealms.Tests
             }
 
             var dungeons = Object.FindObjectsByType<CryptDungeon>(FindObjectsSortMode.None);
-            Assert.That(dungeons, Has.Length.EqualTo(3));
+            Assert.That(dungeons, Has.Length.EqualTo(4));
             foreach (var dungeon in dungeons)
             {
                 dungeon.Prepare(42);
@@ -1153,7 +1178,7 @@ namespace DarkRealms.Tests
             var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()
                 .Where(item => !string.IsNullOrEmpty(item.Id))
                 .GroupBy(item => item.Id).Select(group => group.First()).ToArray();
-            Assert.That(items, Has.Length.EqualTo(111));
+            Assert.That(items, Has.Length.EqualTo(112));
             var image = new Image();
             foreach (var item in items)
             {

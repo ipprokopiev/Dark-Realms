@@ -8,7 +8,7 @@
 
 ## Стартиране
 
-След финалния избор в Акт I караваната в Ravenwatch Camp отваря **City of Golden Dust** в Sareth. Говори с архивиста, отблъсни патрула в **The Endless Desert** и му донеси копие от древния надпис. Това е началната експедиция на Акт II.
+След финалния избор в Акт I караваната в Ravenwatch Camp отваря **City of Golden Dust** в Sareth. Говори с архивиста, отблъсни патрула в **The Endless Desert** и му донеси копие от древния надпис. Това отключва **Tombs of the Eternal Kings** при северната порта на пустинята. Победи **Keeper of the Eternal Kings** и отвори царския саркофаг, за да получиш рядката **Sareth Kingsguard Axe**.
 
 - Windows билдът се стартира от `Builds/Windows/Dark Realms.exe`. Остави придружаващите файлове в същата папка.
 - За редакция отвори тази папка с **Unity 6.7 LTS (6000.7.0f1)**. Зареди `Assets/_Game/Scenes/Act01/RavenwatchOutskirts.unity` и натисни **Play**.

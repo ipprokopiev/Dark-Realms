@@ -200,6 +200,7 @@ namespace DarkRealms.Editor
                 catalog, zones.Sites.Concat(expedition.Sites).ToArray(), zones.Throne, zones.Queen, zones.Testimony, zones.Chest, royalReward);
             world.ConfigureExpeditions(expedition.Routes);
             BuildSareth(world, encounter, loot, player);
+            BuildKingsTomb(world, encounter, loot, player);
 
             var hud = new GameObject("Exploration HUD");
             var uiInput = new GameObject("Interface Input");

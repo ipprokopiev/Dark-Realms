@@ -34,14 +34,18 @@ namespace DarkRealms
         [SerializeField] private ExpeditionRoute[] expeditions;
         [SerializeField] private Transform goldenDustArrival, desertArrival;
         [SerializeField] private RavenwatchEnemy[] desertPatrol;
+        [SerializeField] private Transform kingsArrival;
+        [SerializeField] private CryptDungeon kingsTomb;
+        [SerializeField] private LootTable kingsTreasure;
         public int SarethStage { get; private set; }
-        public bool InSareth => Area is WorldArea.GoldenDust or WorldArea.EndlessDesert;
+        public bool InSareth => Area is WorldArea.GoldenDust or WorldArea.EndlessDesert or WorldArea.EternalKings;
         public string SarethObjective => SarethStage switch
         {
             0 => "Speak to the expedition archivist in Golden Dust.",
             1 => "Defeat the desert patrol and read the buried inscription.",
             2 => "Bring the inscription back to the archivist.",
-            _ => "The archivist has recorded the first clue to the buried empire."
+            3 => "Enter the Tombs of the Eternal Kings, defeat their keeper and recover the royal treasure.",
+            _ => "The keeper has fallen and the royal treasure is yours."
         };
 
         public void ConfigureSareth(Transform city, Transform desert, RavenwatchEnemy[] patrol, WorldSite[] passages)
@@ -50,6 +54,14 @@ namespace DarkRealms
             desertArrival = desert;
             desertPatrol = patrol;
             sites = sites.Concat(passages).ToArray();
+        }
+        public void ConfigureKingsTomb(Transform arrival, CryptDungeon dungeon, LootTable reward, WorldSite[] passages)
+        {
+            kingsArrival = arrival;
+            kingsTomb = dungeon;
+            kingsTreasure = reward;
+            sites = sites.Concat(passages).ToArray();
+            items = items.Concat(reward.Items).Distinct().ToArray();
         }
         private HeroInventory inventory;
         private HeroProgression progression;
@@ -87,7 +99,7 @@ namespace DarkRealms
         public int MissionFlags { get; private set; }
         public bool MissionDone(int index) => (MissionFlags & (1 << index)) != 0;
         public ExpeditionRoute Expedition => RouteFor(Area);
-        public CryptDungeon VisibleDungeon => Area == WorldArea.Crypt ? crypt :
+        public CryptDungeon VisibleDungeon => Area == WorldArea.Crypt ? crypt : Area == WorldArea.EternalKings ? kingsTomb :
             Expedition is { } route && Area == route.Interior ? route.Dungeon : null;
         public BossCombat ActiveBoss => Area switch
         {
@@ -150,7 +162,7 @@ namespace DarkRealms
                 Decision = Enum.IsDefined(typeof(SoulDecision), save.decision) ? save.decision : SoulDecision.None;
                 RoyalRewardClaimed = save.royalRewardClaimed;
                 MissionFlags = save.expeditionMissions & 511;
-                SarethStage = Mathf.Clamp(save.sarethStage, 0, 3);
+                SarethStage = Mathf.Clamp(save.sarethStage, 0, 4);
                 foreach (var discovery in save.discoveries ?? System.Array.Empty<DungeonDiscovery>())
                     if (discovery != null)
                         discoveries[discovery.area] = discovery;
@@ -215,6 +227,26 @@ namespace DarkRealms
                 return false;
             switch (site.Action)
             {
+                case SiteAction.ClaimKingsTreasure:
+                    if (SarethStage != 3 || !kingsTomb || kingsTomb.Area != Area)
+                        return false;
+                    if (kingsTomb.Castellan.Vitals.IsAlive)
+                    {
+                        Notify("Defeat the keeper before opening the royal sarcophagus.");
+                        return false;
+                    }
+                    var treasure = kingsTreasure.Generate(new System.Random(Seed ^ 0x4B19));
+                    if (!inventory.Store(treasure))
+                    {
+                        Notify("Make room in your inventory.");
+                        return false;
+                    }
+                    SarethStage = 4;
+                    kingsTomb.MarkCleared();
+                    progression.GrantExperience(220);
+                    MarkDirty();
+                    Notify($"Recovered {treasure.DisplayName}.");
+                    return true;
                 case SiteAction.SarethContact:
                     if (SarethStage == 0)
                     {
@@ -227,7 +259,7 @@ namespace DarkRealms
                         SarethStage = 3;
                         progression.GrantExperience(160);
                         MarkDirty();
-                        Notify("The names describe one consciousness. The archivist calls it the Devourer.");
+                        Notify("The names describe the Devourer. The inscription reveals a way into the Tombs of the Eternal Kings.");
                     }
                     else
                         Notify(SarethObjective);
@@ -313,7 +345,8 @@ namespace DarkRealms
         {
             if (!IsUnlocked(area))
             {
-                Notify(area == WorldArea.GoldenDust ? "Finish Elara's testimony before travelling to Sareth." :
+                Notify(area == WorldArea.EternalKings ? "Bring the inscription to the archivist to open the kings' tombs." :
+                    area == WorldArea.GoldenDust ? "Finish Elara's testimony before travelling to Sareth." :
                     area == WorldArea.EndlessDesert ? "Speak to the expedition archivist first." :
                     area == WorldArea.Throne ? "Bring Kael the Ravenwatch Seal first." :
                     RouteFor(area) != null ? "Speak to Kael and clear the patrol to open the passage." :
@@ -336,6 +369,7 @@ namespace DarkRealms
             WorldArea.Throne => Stage >= QuestStage.ConfrontQueen,
             WorldArea.GoldenDust => goldenDustArrival && Stage == QuestStage.Finale,
             WorldArea.EndlessDesert => desertArrival && Stage == QuestStage.Finale && SarethStage >= 1,
+            WorldArea.EternalKings => kingsArrival && Stage == QuestStage.Finale && SarethStage >= 3,
             _ => IsExpeditionUnlocked(area)
         };
 
@@ -359,6 +393,13 @@ namespace DarkRealms
             {
                 testimony.gameObject.SetActive(Stage >= QuestStage.ReadTestimony);
                 chest.gameObject.SetActive(Stage >= QuestStage.ReadTestimony && !RoyalRewardClaimed);
+            }
+            if (area == WorldArea.EternalKings)
+            {
+                kingsTomb.Prepare(Seed ^ 0x4B19, discoveries.TryGetValue(area, out var savedTomb) ? savedTomb : null);
+                kingsTomb.PopulateBattleHalls(HallTemplates(area), encounter, loot);
+                if (SarethStage >= 4)
+                    kingsTomb.MarkCleared();
             }
             for (int i = 0; i < expeditions.Length; i++)
             {
@@ -423,6 +464,8 @@ namespace DarkRealms
             }
             else if (Area == WorldArea.Crypt)
                 crypt.ResetGuards();
+            else if (Area == WorldArea.EternalKings)
+                kingsTomb.ResetGuards();
             else if (Area == WorldArea.Throne && Stage == QuestStage.ConfrontQueen)
                 queen.ResetEnemy();
             else if (Area == WorldArea.EndlessDesert)
@@ -446,11 +489,12 @@ namespace DarkRealms
             WorldArea.Outskirts => roadArrival,
             WorldArea.GoldenDust => goldenDustArrival,
             WorldArea.EndlessDesert => desertArrival,
+            WorldArea.EternalKings => kingsArrival,
             _ => RouteFor(area) is { } route ? (area == route.Exterior ? route.ExteriorArrival : route.InteriorArrival) : campArrival
         };
 
         public IReadOnlyList<RavenwatchEnemy> HallTemplates(WorldArea area) =>
-            RouteFor(area)?.Patrol ?? encounter.Guardians;
+            area == WorldArea.EternalKings ? desertPatrol : RouteFor(area)?.Patrol ?? encounter.Guardians;
 
         private ExpeditionRoute RouteFor(WorldArea area) => System.Array.Find(expeditions, route => route.Contains(area));
 
