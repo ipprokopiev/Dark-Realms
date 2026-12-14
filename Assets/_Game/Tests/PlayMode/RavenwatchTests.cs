@@ -189,19 +189,27 @@ namespace DarkRealms.Tests
         [UnityTest]
         public IEnumerator RegularEnemyWaitsForRespawnDelayAndPlayerDistance()
         {
+            File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile
+            {
+                respawnSeconds = 2f, respawnDistance = 20f
+            }));
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Travel(WorldArea.Outskirts), Is.True);
+            var actor = Object.FindAnyObjectByType<PlayerMotor>();
             var enemy = WestGuardian();
-            var agent = player.GetComponent<NavMeshAgent>();
+            var agent = actor.GetComponent<NavMeshAgent>();
             Assert.That(agent.Warp(enemy.transform.position + Vector3.back * 1.3f), Is.True);
-            combat.Vitals.Protect(120f);
+            actor.GetComponent<CombatVitals>().Protect(20f);
             enemy.ReceiveHit(enemy.Vitals.Health);
             Assert.That(enemy.Vitals.IsAlive, Is.False);
             float previousScale = Time.timeScale;
             try
             {
-                Time.timeScale = 30f;
-                yield return new WaitForSeconds(61f);
+                Time.timeScale = 3f;
+                yield return new WaitForSeconds(2.5f);
                 Assert.That(enemy.Vitals.IsAlive, Is.False);
-                var world = Object.FindAnyObjectByType<WorldJourney>();
                 Assert.That(world.Travel(WorldArea.Camp), Is.True);
                 yield return Until(() => enemy.Vitals.IsAlive);
                 Assert.That(enemy.HasBeenDefeated, Is.True);
@@ -216,6 +224,12 @@ namespace DarkRealms.Tests
         public IEnumerator DiscoveredSecretPassageAndLootPersistThroughReload()
         {
             var store = new CampaignSaveStore(saveFolder);
+            string itemId = Resources.FindObjectsOfTypeAll<LootTable>().Single(table => table.name == "Crypt Armor").Items[0].Id;
+            File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile
+            {
+                chests = new[] { new BalanceChest { id = "Crypt",
+                    drops = new[] { new BalanceDrop { itemId = itemId, basisPoints = 10000 } } } }
+            }));
             yield return Until(() => store.Load()?.area == WorldArea.Outskirts);
             store.Write(new CampaignSave
             {
@@ -246,6 +260,7 @@ namespace DarkRealms.Tests
             var chest = world.InteractableSites.Single(site => site.Action == SiteAction.SecretChest);
             Assert.That(world.Interact(chest), Is.True);
             Assert.That(actor.GetComponent<HeroInventory>().Entries, Has.Count.EqualTo(1));
+            Assert.That(actor.GetComponent<HeroInventory>().Entries[0].Item.Definition.Id, Is.EqualTo(itemId));
             yield return Until(() => store.Load()?.discoveries?.Any(state => state.chestOpened) == true);
 
             yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");

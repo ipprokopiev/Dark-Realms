@@ -21,8 +21,6 @@ namespace DarkRealms
         private float nextPath, hitAt, nextStrike;
         private float slowedUntil;
         private float respawnAt;
-        private const float RespawnSeconds = 60f;
-        private const float RespawnDistance = 12f;
         public bool HasBeenDefeated { get; private set; }
         public bool HiddenByFog { get; private set; }
 
@@ -104,8 +102,9 @@ namespace DarkRealms
             }
             if (!Vitals.IsAlive)
             {
-                if (!boss && Time.time >= respawnAt && !CombatTargeting.InRange(home, hero.transform.position, RespawnDistance)
-                    && !CombatTargeting.InRange(transform.position, hero.transform.position, RespawnDistance))
+                float radius = GameBalance.Settings.respawnDistance;
+                if (!boss && Time.time >= respawnAt && !CombatTargeting.InRange(home, hero.transform.position, radius)
+                    && !CombatTargeting.InRange(transform.position, hero.transform.position, radius))
                 {
                     ResetEnemy();
                     HasBeenDefeated = true;
@@ -248,7 +247,7 @@ namespace DarkRealms
         private void Die()
         {
             HasBeenDefeated = true;
-            respawnAt = Time.time + RespawnSeconds;
+            respawnAt = Time.time + GameBalance.Settings.respawnSeconds;
             feedback.CancelWarning(transform);
             agent.enabled = false;
             targetCollider.enabled = false;

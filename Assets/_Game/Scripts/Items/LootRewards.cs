@@ -42,11 +42,15 @@ namespace DarkRealms
 
         public void ConfigurePotions(Material life, Material mana) => potionHighlights = new[] { life, mana };
 
-        internal ItemRoll GenerateSecretReward(RavenwatchEnemy guard, int seed)
+        internal ItemRoll GenerateSecretReward(WorldArea area, RavenwatchEnemy guard, int seed)
         {
+            string id = area.ToString();
+            var rule = Array.Find(GameBalance.Settings.chests ?? Array.Empty<BalanceChest>(), chest => chest?.id == id);
+            var random = new Random(seed);
             foreach (var reward in rewards)
                 if (reward.Enemy == guard && reward.Table)
-                    return reward.Table.Generate(new Random(seed));
+                    return rule == null ? reward.Table.Generate(random) : GameBalance.Roll(rule.drops, random,
+                        reward.Table.RareChance, reward.Table.MagicChance, reward.Table.MaxAffixPower);
             return null;
         }
 

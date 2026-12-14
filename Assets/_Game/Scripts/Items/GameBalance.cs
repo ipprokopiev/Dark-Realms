@@ -56,6 +56,8 @@ namespace DarkRealms
             profile.goldPerKill = Mathf.Clamp(profile.goldPerKill, 0, 10000);
             profile.potionCooldown = Bounded(profile.potionCooldown, 0f, 60f, 1.2f);
             profile.pickupRange = Bounded(profile.pickupRange, .5f, 15f, 2.2f);
+            profile.respawnSeconds = Bounded(profile.respawnSeconds, 0, 3600, 60);
+            profile.respawnDistance = Bounded(profile.respawnDistance, 0, 100, 12);
             Settings = profile;
             foreach (var item in profile.items ?? Array.Empty<BalanceItem>())
             {
@@ -78,19 +80,22 @@ namespace DarkRealms
         internal static BalanceEnemy EnemyRule(string name, LootTable table) =>
             Enemies.TryGetValue(BalanceProfile.EnemyKey(name, table ? table.name : ""), out var rule) ? rule : null;
 
-        internal static ItemRoll Roll(BalanceEnemy rule, System.Random random)
+        internal static ItemRoll Roll(BalanceEnemy rule, System.Random random) =>
+            Roll(rule.drops, random, rule.rareChance, rule.magicChance, rule.affixPower);
+
+        internal static ItemRoll Roll(BalanceDrop[] drops, System.Random random, int rareChance, int magicChance, int affixPower)
         {
             int choice = random.Next(10000);
-            foreach (var drop in rule.drops ?? Array.Empty<BalanceDrop>())
+            foreach (var drop in drops ?? Array.Empty<BalanceDrop>())
             {
                 if (drop == null || string.IsNullOrEmpty(drop.itemId) || !Catalog.TryGetValue(drop.itemId, out var item))
                     continue;
                 choice -= Mathf.Clamp(drop.basisPoints, 0, 10000);
                 if (choice < 0)
                 {
-                    int rare = Mathf.Clamp(rule.rareChance, 0, 100);
-                    return LootTable.RollRarity(item, random, rare, Mathf.Clamp(rule.magicChance, 0, 100 - rare),
-                        Mathf.Clamp(rule.affixPower, 1, 100));
+                    int rare = Mathf.Clamp(rareChance, 0, 100);
+                    return LootTable.RollRarity(item, random, rare, Mathf.Clamp(magicChance, 0, 100 - rare),
+                        Mathf.Clamp(affixPower, 1, 100));
                 }
             }
             return null;

@@ -49,6 +49,12 @@ namespace DarkRealms.Editor
                 profile.enemies = loot.Rules.Select(CreateEnemyRule)
                     .GroupBy(rule => rule.id, StringComparer.Ordinal).Select(group => group.First())
                     .OrderBy(rule => rule.name, StringComparer.OrdinalIgnoreCase).ToArray();
+                profile.chests = roots.SelectMany(root => root.GetComponentsInChildren<CryptDungeon>(true))
+                    .OrderBy(dungeon => dungeon.Area).Select(dungeon => new BalanceChest
+                    {
+                        id = dungeon.Area.ToString(), name = dungeon.name,
+                        drops = Distribute(loot.Rules.First(rule => rule.Enemy == dungeon.TreasureGuard).Table, 10000)
+                    }).ToArray();
                 File.WriteAllText(Path.Combine(directory, BalanceProfile.DefaultsFileName), JsonUtility.ToJson(profile, true));
 
                 BalanceEnemy CreateEnemyRule(LootRewards.Reward reward)
@@ -77,11 +83,18 @@ namespace DarkRealms.Editor
                     rule.magicChance = table.MagicChance;
                     rule.affixPower = table.MaxAffixPower;
                     int total = (reward.Enemy.TryGetComponent<BossCombat>(out _) ? profile.bossDrop : profile.normalDrop) * 100;
-                    rule.drops = table.Items.Select((item, index) => new BalanceDrop
+                    rule.drops = Distribute(table, total);
+                    return rule;
+                }
+
+                BalanceDrop[] Distribute(LootTable table, int total)
+                {
+                    if (!table || table.Items.Length == 0)
+                        return Array.Empty<BalanceDrop>();
+                    return table.Items.Select((item, index) => new BalanceDrop
                     {
                         itemId = item.Id, basisPoints = total / table.Items.Length + (index < total % table.Items.Length ? 1 : 0)
                     }).ToArray();
-                    return rule;
                 }
             }
             finally

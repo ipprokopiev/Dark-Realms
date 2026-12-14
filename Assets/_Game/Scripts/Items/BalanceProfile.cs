@@ -11,12 +11,21 @@ namespace DarkRealms
         public int normalDrop = 65, bossDrop = 90, potionDrop = -1;
         public int lifeRecovery = 35, manaRecovery = 40, xpPercent = 100, goldPerKill;
         public float potionCooldown = 1.2f, pickupRange = 2.2f;
+        public float respawnSeconds = 60f, respawnDistance = 12f;
+        public BalanceChest[] chests = Array.Empty<BalanceChest>();
         public BalanceItem[] items = Array.Empty<BalanceItem>();
         public BalanceEnemy[] enemies = Array.Empty<BalanceEnemy>();
         public BalanceHero[] heroes = Array.Empty<BalanceHero>();
         public BalanceSkill[] skills = Array.Empty<BalanceSkill>();
 
         public static string EnemyKey(string name, string table) => name + "|" + table;
+    }
+
+    [Serializable]
+    public sealed class BalanceChest
+    {
+        public string id, name;
+        public BalanceDrop[] drops = Array.Empty<BalanceDrop>();
     }
 
     [Serializable]

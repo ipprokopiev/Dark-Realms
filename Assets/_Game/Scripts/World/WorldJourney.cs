@@ -197,13 +197,13 @@ namespace DarkRealms
                     Notify("A hidden passage opens.");
                     return true;
                 case SiteAction.SecretChest:
-                    if (!VisibleDungeon || !VisibleDungeon.ClaimSecret(site, inventory, loot, Seed ^ ((int)Area * 713)))
+                    if (!VisibleDungeon || !VisibleDungeon.ClaimSecret(site, inventory, loot, Seed ^ ((int)Area * 713), out bool empty))
                     {
                         Notify("Make room in your inventory.");
                         return false;
                     }
                     SaveDiscovery(VisibleDungeon);
-                    Notify("Recovered the hidden treasure.");
+                    Notify(empty ? "The hidden chest is empty." : "Recovered the hidden treasure.");
                     return true;
                 case SiteAction.Talk:
                     if (MissionDone(3) && MissionDone(7))

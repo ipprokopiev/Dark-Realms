@@ -22,6 +22,10 @@ internal sealed class EditorForm : Form
     private readonly Label dropTotal = new() { AutoSize = true };
     private readonly Label status = new() { AutoSize = true };
     private readonly DataGridView drops = Grid();
+    private readonly DataGridView chestDrops = Grid();
+    private readonly TextBox chestSearch = new() { Width = 250, PlaceholderText = "Търси предмет или категория" };
+    private readonly Label chestTotals = new() { AutoSize = true };
+    private readonly NumericUpDown respawnSeconds = Number(0, 3600, 2), respawnDistance = Number(0, 100, 2);
     private readonly DataGridView bossMoves = Grid();
     private readonly NumericUpDown enemyHealth = Number(1, 100000), enemyDamage = Number(0, 10000), enemySpeed = Number(0, 30, 2);
     private readonly DataGridView items = Grid();
@@ -51,6 +55,9 @@ internal sealed class EditorForm : Form
         tabs.TabPages.Add(Page("Класове", HeroPanel()));
         tabs.TabPages.Add(Page("Умения", SkillPanel()));
         tabs.TabPages.Add(Page("Системни настройки", SystemPanel()));
+        tabs.TabPages.Add(Page("Тайни сандъци", Stacked(chestDrops, Flow(chestSearch),
+            Label("Всяка колона е процент за съответния сандък. Остатъкът до 100% е шансът сандъкът да е празен."),
+            chestTotals)));
         var toolbar = Flow();
         var save = Button("Запази настройките", Save, accent: true);
         toolbar.Controls.Add(save);
@@ -73,6 +80,8 @@ internal sealed class EditorForm : Form
         dropSearch.TextChanged += (_, _) => FilterDrops();
         itemSearch.TextChanged += (_, _) => Filter(items, itemSearch.Text);
         drops.CellEndEdit += (_, _) => UpdateDropTotal();
+        chestSearch.TextChanged += (_, _) => Filter(chestDrops, chestSearch.Text);
+        chestDrops.CellEndEdit += (_, _) => UpdateChestTotals();
         LoadFromDisk(false);
     }
 
@@ -142,6 +151,9 @@ internal sealed class EditorForm : Form
         panel.Controls.Add(Field("Опит от врагове (%)    100 = обичайният опит", experience));
         panel.Controls.Add(Field("Злато директно в кесията на победа", gold));
         panel.Controls.Add(Field("Обсег за вземане на предмет", reach));
+        panel.Controls.Add(Label("Възраждане на обикновените врагове"));
+        panel.Controls.Add(Field("Изчакване след смъртта (сек)", respawnSeconds));
+        panel.Controls.Add(Field("Минимално разстояние от героя", respawnDistance));
         return panel;
     }
 
@@ -158,6 +170,11 @@ internal sealed class EditorForm : Form
             var enemyRules = incoming.enemies.Where(enemy => enemy != null).GroupBy(enemy => enemy.id)
                 .ToDictionary(group => group.Key, group => group.Last());
             profile = incoming;
+            profile.chests = baseline.chests.Select(chest =>
+            {
+                var saved = incoming.chests?.FirstOrDefault(entry => entry?.id == chest.id);
+                return new BalanceChest { id = chest.id, name = chest.name, drops = saved?.drops ?? chest.drops };
+            }).ToArray();
             profile.heroes = baseline.heroes.Select(hero => incoming.heroes?.FirstOrDefault(saved => saved?.id == hero.id) ?? hero).ToArray();
             profile.skills = baseline.skills.Select(skill =>
             {
@@ -207,6 +224,24 @@ internal sealed class EditorForm : Form
     {
         loading = true;
         currentEnemy = null;
+        chestDrops.Rows.Clear();
+        chestDrops.Columns.Clear();
+        chestDrops.Columns.Add(Column("Предмет", true, 150));
+        chestDrops.Columns.Add(Column("Категория", true, 90));
+        foreach (var chest in profile.chests)
+            chestDrops.Columns.Add(Column(chest.name, false, 120));
+        var chestChances = profile.chests.Select(chest => chest.drops.Where(drop => drop?.itemId != null)
+            .GroupBy(drop => drop.itemId).ToDictionary(group => group.Key, group => group.Last().basisPoints)).ToArray();
+        foreach (var item in profile.items)
+        {
+            var cells = new object[] { item.name, Category(item.slot) }.Concat(chestChances
+                .Select(chances => (object)(chances.GetValueOrDefault(item.id) / 100m))).ToArray();
+            chestDrops.Rows[chestDrops.Rows.Add(cells)].Tag = item;
+        }
+        Filter(chestDrops, chestSearch.Text);
+        UpdateChestTotals();
+        Set(respawnSeconds, Round(profile.respawnSeconds));
+        Set(respawnDistance, Round(profile.respawnDistance));
         heroes.Rows.Clear();
         foreach (var hero in profile.heroes)
         {
@@ -321,6 +356,20 @@ internal sealed class EditorForm : Form
         try
         {
             CaptureEnemy();
+            chestDrops.EndEdit();
+            for (int i = 0; i < profile.chests.Length; i++)
+            {
+                int column = i + 2;
+                var chances = chestDrops.Rows.Cast<DataGridViewRow>().Select(row => new BalanceDrop
+                {
+                    itemId = ((BalanceItem)row.Tag).id, basisPoints = (int)(ReadNumber(row, column, 0, 100, 2) * 100)
+                }).Where(drop => drop.basisPoints > 0).ToArray();
+                if (chances.Sum(drop => drop.basisPoints) > 10000)
+                    throw new ArgumentException($"{profile.chests[i].name} · общият шанс трябва да е до 100%.");
+                profile.chests[i].drops = chances;
+            }
+            profile.respawnSeconds = (float)respawnSeconds.Value;
+            profile.respawnDistance = (float)respawnDistance.Value;
             heroes.EndEdit();
             foreach (DataGridViewRow row in heroes.Rows)
             {
@@ -384,6 +433,18 @@ internal sealed class EditorForm : Form
             value >= 0 && value <= 100 ? value : 0m);
         dropTotal.Text = total <= 100 ? $"Предмет: {total:0.##}%    Без предмет: {100 - total:0.##}%" : $"Общ шанс: {total:0.##}%   ·   Максимумът е 100%.";
         dropTotal.ForeColor = total <= 100 ? Gold : Color.Salmon;
+    }
+
+    private void UpdateChestTotals()
+    {
+        chestTotals.Text = string.Join(Environment.NewLine, profile.chests.Select((chest, i) =>
+        {
+            decimal total = chestDrops.Rows.Cast<DataGridViewRow>()
+                .Sum(row => TryNumber(row.Cells[i + 2].Value, out var value) ? value : 0m);
+            return total <= 100 ? $"{chest.name}   ·   Плячка {total:0.##}%   ·   Празен {100 - total:0.##}%" :
+                $"{chest.name}   ·   {total:0.##}% надвишава 100%.";
+        }));
+        chestTotals.ForeColor = Gold;
     }
 
     private static decimal ReadNumber(DataGridViewRow row, int column, decimal min, decimal max, int digits)

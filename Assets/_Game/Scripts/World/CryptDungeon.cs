@@ -16,6 +16,8 @@ namespace DarkRealms
         [SerializeField] private int groundLayer;
         [SerializeField] private int style;
         public DungeonLayout Layout { get; private set; }
+        public WorldArea Area => seal.Area;
+        public RavenwatchEnemy TreasureGuard => guards[0];
         private readonly HashSet<Vector2Int> visited = new();
         private readonly Dictionary<Vector2Int, Transform> models = new();
         private readonly List<(Vector2Int From, Vector2Int To, Transform Model)> passages = new();
@@ -142,11 +144,14 @@ namespace DarkRealms
             return true;
         }
 
-        internal bool ClaimSecret(WorldSite site, HeroInventory inventory, LootRewards loot, int seed)
+        internal bool ClaimSecret(WorldSite site, HeroInventory inventory, LootRewards loot, int seed, out bool empty)
         {
+            empty = false;
             if (site != secretChest || chestOpened || !Visited(Layout.SecretRoom))
                 return false;
-            if (!inventory.Store(loot.GenerateSecretReward(guards[0], seed)))
+            var item = loot.GenerateSecretReward(Area, TreasureGuard, seed);
+            empty = item == null;
+            if (!empty && !inventory.Store(item))
                 return false;
             chestOpened = true;
             secretChest.gameObject.SetActive(false);
