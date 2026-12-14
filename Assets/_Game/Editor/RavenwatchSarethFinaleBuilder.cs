@@ -127,6 +127,7 @@ namespace DarkRealms.Editor
                 .transform.localRotation = Quaternion.Euler(12, 0, 0);
             records.gameObject.SetActive(false);
             world.ConfigureSarethFinale(mazeArrival, arenaArrival, crystalSites, guards, devourer, records, passages);
+            DressSarethFinale(labyrinth, arena);
 
             Transform Territory(string title, WorldArea area)
             {
