@@ -391,7 +391,7 @@
     position: absolute;
     top: 105px;
     left: 30px;
-    width: 170px;
+    width: 206px;
     background-color: rgba(15, 20, 23, .95);
     padding: 8px 12px 10px;
     border-left-width: 1px;
@@ -400,11 +400,25 @@
 }
 .world-map {
     position: relative;
-    width: 144px;
-    height: 126px;
+    width: 178px;
+    height: 152px;
     overflow: hidden;
-    background-color: #111820;
+    background-color: #0c1118;
+    border-width: 1px;
+    border-color: #4a544f;
     margin: 5px 0;
+}
+.dungeon-discovery { display: none; color: #b8c5c6; font-size: 11px; margin: 3px 0; }
+.dungeon-threats {
+    display: none;
+    color: #f0cbb0;
+    background-color: #402d2b;
+    border-left-width: 2px;
+    border-left-color: #d29a70;
+    padding: 4px 6px;
+    margin-top: 3px;
+    font-size: 11px;
+    -unity-font-style: bold;
 }
 .world-quest { font-size: 13px; -unity-font-style: bold; white-space: normal; }
 .world-objective { font-size: 11px; color: #c9c4b8; white-space: normal; }

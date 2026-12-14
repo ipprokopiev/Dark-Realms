@@ -7,6 +7,7 @@ namespace DarkRealms
     {
         [SerializeField] private RavenwatchEnemy[] enemies;
         [SerializeField] private RavenwatchEnemy[] additional;
+        private readonly List<RavenwatchEnemy> reinforcements = new();
         public IReadOnlyList<RavenwatchEnemy> Guardians => enemies;
         public int Total => enemies.Length;
         public int Remaining
@@ -23,6 +24,7 @@ namespace DarkRealms
 
         public void Configure(RavenwatchEnemy[] guardians) => enemies = guardians;
         public void SetAdditional(RavenwatchEnemy[] guardians) => additional = guardians;
+        internal void RegisterDungeonEnemy(RavenwatchEnemy enemy) => reinforcements.Add(enemy);
 
         public int HitArea(Vector3 center, float radius, int damage, LayerMask obstacles, bool slows = false,
             RavenwatchEnemy except = null)
@@ -30,9 +32,10 @@ namespace DarkRealms
             int dealt = 0;
             HitGroup(enemies);
             HitGroup(additional);
+            HitGroup(reinforcements);
             return dealt;
 
-            void HitGroup(RavenwatchEnemy[] group)
+            void HitGroup(IEnumerable<RavenwatchEnemy> group)
             {
                 foreach (var enemy in group)
                     if (enemy != except && enemy.isActiveAndEnabled && enemy.Vitals.IsAlive && !enemy.HiddenByFog &&

@@ -7,7 +7,7 @@ namespace DarkRealms
 {
     public sealed class DungeonLayout
     {
-        public const float Spacing = 12f;
+        public const float Spacing = 15f;
         public const float RoomSide = 9.2f;
         public const float CorridorWidth = 3.4f;
         private readonly List<Vector2Int> rooms = new();
@@ -16,6 +16,7 @@ namespace DarkRealms
         public Vector2Int Vault => rooms[4];
         public Vector2Int SecretEntrance { get; private set; }
         public Vector2Int SecretRoom => SecretEntrance + Vector2Int.up;
+        public IReadOnlyList<Vector2Int> BattleHalls { get; private set; }
 
         public static DungeonLayout Generate(int seed, int style = 0)
         {
@@ -53,6 +54,7 @@ namespace DarkRealms
             map.AddChamber(new Vector2Int(-bend * 2, 2));
             map.AddChamber(new Vector2Int(bend, 4));
             map.AddChamber(new Vector2Int(bend, 5));
+            map.BattleHalls = new[] { new Vector2Int(-bend, 0), new Vector2Int(-bend * 2, 1), new Vector2Int(bend, 4) };
             map.AddChamber(new Vector2Int(style == 2 ? bend * 2 : 0, 5));
             map.SecretEntrance = map.rooms.OrderByDescending(cell => cell.y).ThenBy(cell => cell.x).First();
             map.AddChamber(map.SecretRoom);
@@ -67,6 +69,8 @@ namespace DarkRealms
         public bool Contains(Vector2Int cell) => rooms.Contains(cell);
         public Vector2 SizeOf(Vector2Int cell)
         {
+            if (IsBattleHall(cell))
+                return new Vector2(13.8f, 12.8f);
             if (cell == Vault)
                 return new Vector2(11.4f, 10.6f);
             if (cell == Entrance || cell == SecretRoom)
@@ -78,6 +82,8 @@ namespace DarkRealms
                 _ => Vector2.one * RoomSide
             };
         }
+
+        public bool IsBattleHall(Vector2Int cell) => BattleHalls.Contains(cell);
 
         public float CornerCut(Vector2Int cell) => cell == Vault || SizeOf(cell).x == SizeOf(cell).y ? 1.15f : 0f;
         public float Depth(Vector2Int cell, Vector2Int direction) => direction.x == 0 ? SizeOf(cell).y : SizeOf(cell).x;

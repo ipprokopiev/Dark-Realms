@@ -7,6 +7,8 @@
     <ui:VisualElement class="world-panel" picking-mode="Ignore">
         <ui:Label name="world-place" class="eyebrow" picking-mode="Ignore" />
         <ui:VisualElement name="world-map" class="world-map" picking-mode="Ignore" />
+        <ui:Label name="dungeon-discovery" class="dungeon-discovery" picking-mode="Ignore" />
+        <ui:Label name="dungeon-threats" class="dungeon-threats" picking-mode="Ignore" />
         <ui:Label name="world-quest" class="world-quest" picking-mode="Ignore" />
         <ui:Label name="world-objective" class="world-objective" picking-mode="Ignore" />
     </ui:VisualElement>

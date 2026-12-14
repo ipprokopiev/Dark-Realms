@@ -24,7 +24,7 @@ namespace DarkRealms
         [SerializeField] private HeroProgression progression;
         [SerializeField] private HeroInventory inventory;
         private readonly List<GroundLoot> drops = new();
-        private readonly List<Action> handlers = new();
+        private readonly List<(CombatVitals Vitals, Action Handler)> handlers = new();
         private readonly Random random = new();
         public string Notice { get; private set; }
         private float hideNoticeAt;
@@ -57,21 +57,37 @@ namespace DarkRealms
         private void Start()
         {
             foreach (var reward in rewards)
-            {
-                var rule = GameBalance.EnemyRule(reward.Enemy.name, reward.Table);
-                if (rule != null)
-                    reward.Enemy.ApplyBalance(rule);
-                Action handler = () => Drop(reward);
-                handlers.Add(handler);
-                reward.Enemy.GetComponent<CombatVitals>().Died += handler;
-            }
+                RegisterReward(reward);
+        }
+
+        internal void RegisterDungeonEnemy(RavenwatchEnemy enemy, RavenwatchEnemy source)
+        {
+            foreach (var reward in rewards)
+                if (reward.Enemy == source)
+                {
+                    var copy = reward;
+                    copy.Enemy = enemy;
+                    RegisterReward(copy);
+                    return;
+                }
+        }
+
+        private void RegisterReward(Reward reward)
+        {
+            var rule = GameBalance.EnemyRule(reward.Enemy.name, reward.Table);
+            if (rule != null)
+                reward.Enemy.ApplyBalance(rule);
+            Action handler = () => Drop(reward);
+            var vitals = reward.Enemy.GetComponent<CombatVitals>();
+            handlers.Add((vitals, handler));
+            vitals.Died += handler;
         }
 
         private void OnDestroy()
         {
-            for (int i = 0; i < handlers.Count; i++)
-                if (rewards[i].Enemy)
-                    rewards[i].Enemy.GetComponent<CombatVitals>().Died -= handlers[i];
+            foreach (var source in handlers)
+                if (source.Vitals)
+                    source.Vitals.Died -= source.Handler;
         }
 
         private void Update()

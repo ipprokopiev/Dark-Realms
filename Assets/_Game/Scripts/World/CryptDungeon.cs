@@ -21,12 +21,23 @@ namespace DarkRealms
         private readonly HashSet<Vector2Int> visited = new();
         private readonly Dictionary<Vector2Int, Transform> models = new();
         private readonly List<(Vector2Int From, Vector2Int To, Transform Model)> passages = new();
+        private readonly List<RavenwatchEnemy> hallEnemies = new();
+        private Transform hallPopulation;
         private Transform buildParent;
         private WorldSite secretDoor, secretChest;
         private readonly List<Mesh> cutFloors = new();
         private bool passageOpen, chestOpened;
         public int MapRevision { get; private set; }
         public bool Visited(Vector2Int cell) => visited.Contains(cell);
+        public int ExploredRooms => visited.Count;
+        public int KnownRoomCount => Layout.Rooms.Count - (Visited(Layout.SecretRoom) ? 0 : 1);
+        public int LivingEnemiesInHall(Vector3 position)
+        {
+            var cell = CellAt(position);
+            return Layout.IsBattleHall(cell) && Visited(cell)
+                ? hallEnemies.Count(enemy => enemy.Vitals.IsAlive && CellAt(enemy.transform.position) == cell)
+                : -1;
+        }
         public IEnumerable<WorldSite> SecretSites
         {
             get
@@ -93,6 +104,35 @@ namespace DarkRealms
 
         public Vector3 At(Vector2Int cell) => transform.position + DungeonLayout.Position(cell);
 
+        internal void PopulateBattleHalls(IReadOnlyList<RavenwatchEnemy> templates, CombatEncounter encounter, LootRewards loot)
+        {
+            if (hallPopulation)
+                return;
+            hallPopulation = new GameObject("Battle hall enemies").transform;
+            hallPopulation.SetParent(transform, false);
+            hallPopulation.gameObject.SetActive(false);
+            for (int hall = 0; hall < Layout.BattleHalls.Count; hall++)
+            {
+                var room = Layout.BattleHalls[hall];
+                int count = 5 + hall;
+                for (int i = 0; i < count; i++)
+                {
+                    float angle = 2f * Mathf.PI * i / count;
+                    var target = At(room) + new Vector3(Mathf.Cos(angle) * 3.2f, .05f, Mathf.Sin(angle) * 2.8f);
+                    if (!NavMesh.SamplePosition(target, out var hit, .7f, NavMesh.AllAreas))
+                        continue;
+                    var original = templates[(hall + i) % templates.Count];
+                    var enemy = Instantiate(original, hit.position, Quaternion.Euler(0, i * 57f, 0), hallPopulation);
+                    enemy.name = original.name;
+                    hallEnemies.Add(enemy);
+                    encounter.RegisterDungeonEnemy(enemy);
+                    loot.RegisterDungeonEnemy(enemy, original);
+                }
+            }
+            hallPopulation.gameObject.SetActive(true);
+            RefreshGuardVisibility();
+        }
+
         internal DungeonDiscovery Record() => Layout == null ? null : new DungeonDiscovery
         {
             area = seal.Area, rooms = visited.ToArray(), passageOpen = passageOpen, chestOpened = chestOpened
@@ -126,7 +166,7 @@ namespace DarkRealms
                 return false;
             passageOpen = true;
             secretDoor.gameObject.SetActive(false);
-            var agents = guards.Select(guard => guard.GetComponent<NavMeshAgent>())
+            var agents = guards.Concat(hallEnemies).Select(guard => guard.GetComponent<NavMeshAgent>())
                 .Append(player.GetComponent<NavMeshAgent>())
                 .Where(agent => agent.isActiveAndEnabled && agent.isOnNavMesh).ToArray();
             foreach (var agent in agents)
@@ -176,6 +216,8 @@ namespace DarkRealms
         {
             foreach (var guard in guards)
                 guard.SetFogVisible(IsVisible(guard.transform.position));
+            foreach (var enemy in hallEnemies)
+                enemy.SetFogVisible(IsVisible(enemy.transform.position));
         }
 
         private static void SetVisible(Transform root, bool visible)
@@ -203,7 +245,7 @@ namespace DarkRealms
         {
             if (Layout == null)
                 return;
-            foreach (var guard in guards)
+            foreach (var guard in guards.Concat(hallEnemies))
                 if (guard.isActiveAndEnabled)
                     guard.ResetEnemy();
         }
@@ -227,7 +269,7 @@ namespace DarkRealms
             float cut = Layout.CornerCut(cell);
             float opening = DungeonLayout.CorridorWidth;
             BuildFloor(center, size, cut);
-            int tileCount = cell == Layout.Vault ? 9 : 7;
+            int tileCount = Layout.IsBattleHall(cell) ? 11 : cell == Layout.Vault ? 9 : 7;
             Vector2 pitch = size / tileCount;
             for (int x = -tileCount / 2; x <= tileCount / 2; x++)
             for (int z = -tileCount / 2; z <= tileCount / 2; z++)
@@ -377,6 +419,21 @@ namespace DarkRealms
         private void DressChamber(Vector3 center, Vector2 size, float cut, Vector2Int cell)
         {
             bool vault = cell == Layout.Vault;
+            if (Layout.IsBattleHall(cell))
+            {
+                foreach (float hand in new[] { -1f, 1f })
+                {
+                    float x = hand * 4.55f;
+                    Cube("Hall column foundation", center + new Vector3(x, .12f, 0),
+                        new Vector3(.92f, .24f, .92f), trim, 0);
+                    Cube("Hall column shaft", center + new Vector3(x, .96f, 0),
+                        new Vector3(.59f, 1.65f, .59f), wall, 0);
+                    Cube("Hall column capital", center + new Vector3(x, 1.82f, 0),
+                        new Vector3(.86f, .19f, .86f), trim, -1);
+                    Cube("Hall floor border", center + new Vector3(hand * 2f, .056f, 0),
+                        new Vector3(.22f, .016f, 7.6f), trim, -1);
+                }
+            }
             float edgeX = size.x * .5f - .34f - cut * .5f;
             float edgeZ = size.y * .5f - .34f - cut * .5f;
             foreach (float x in new[] { -edgeX, edgeX })

@@ -8,13 +8,14 @@ namespace DarkRealms
     [RequireComponent(typeof(UIDocument))]
     public sealed class WorldHud : MonoBehaviour
     {
-        private const float MapWidth = 144f;
-        private const float MapHeight = 126f;
+        private const float MapWidth = 176f;
+        private const float MapHeight = 150f;
         [SerializeField] private WorldJourney world;
         [SerializeField] private PlayerMotor player;
         [SerializeField] private ClickNavigation navigation;
         private VisualElement map, heroDot, dialogue, journal, bossPanel, bossFill;
         private Label place, title, objective, speaker, message, hint, bossName, bossPhase;
+        private Label discovery, threats;
         private Button confirm, preserve, close;
         private VisualElement merchantPanel;
         private ScrollView merchantItems;
@@ -44,6 +45,8 @@ namespace DarkRealms
             var root = GetComponent<UIDocument>().rootVisualElement;
             map = root.Q("world-map");
             place = root.Q<Label>("world-place");
+            discovery = root.Q<Label>("dungeon-discovery");
+            threats = root.Q<Label>("dungeon-threats");
             title = root.Q<Label>("world-quest");
             objective = root.Q<Label>("world-objective");
             dialogue = root.Q("dialogue");
@@ -149,8 +152,21 @@ namespace DarkRealms
                     BuildMap();
             }
 
-            if (world.VisibleDungeon is { } dungeon && dungeon.MapRevision != dungeonMapRevision)
+            var dungeon = world.VisibleDungeon;
+            if (dungeon && dungeon.MapRevision != dungeonMapRevision)
                 BuildMap();
+            if (dungeon)
+            {
+                string explored = $"Explored chambers  {dungeon.ExploredRooms} / {dungeon.KnownRoomCount}";
+                if (discovery.text != explored)
+                    discovery.text = explored;
+            }
+            int alive = dungeon ? dungeon.LivingEnemiesInHall(player.transform.position) : -1;
+            discovery.style.display = dungeon ? DisplayStyle.Flex : DisplayStyle.None;
+            threats.style.display = alive >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            string hall = alive > 0 ? $"Battle hall  ·  {alive} enemies" : "Battle hall  ·  Clear";
+            if (threats.text != hall)
+                threats.text = hall;
             var marker = Project(player.transform.position.x, player.transform.position.z);
             heroDot.style.left = marker.x - 3.5f;
             heroDot.style.top = marker.y - 3.5f;
@@ -344,10 +360,11 @@ namespace DarkRealms
                     Vector2 size = dungeon.Layout.SizeOf(room);
                     if (dungeon.Visited(room))
                     {
+                        var chamber = dungeon.Layout.IsBattleHall(room) ? new Color(.54f, .34f, .27f) : stone;
                         float cut = dungeon.Layout.CornerCut(room);
-                        Rectangle(center.x, center.z, size.x, size.y - cut, stone);
+                        Rectangle(center.x, center.z, size.x, size.y - cut, chamber);
                         if (cut > 0)
-                            Rectangle(center.x, center.z, size.x - cut, size.y, stone);
+                            Rectangle(center.x, center.z, size.x - cut, size.y, chamber);
                     }
                     if (dungeon.Layout.Contains(room + Vector2Int.right))
                         DrawPassage(room, Vector2Int.right, center);

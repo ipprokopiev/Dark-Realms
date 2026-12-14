@@ -246,6 +246,15 @@ namespace DarkRealms.Tests
             Assert.That(dungeon.Visited(dungeon.Layout.SecretRoom), Is.False);
             Assert.That(world.InteractableSites.Any(site => site.Action == SiteAction.SecretDoor), Is.False);
 
+            for (int hall = 0; hall < dungeon.Layout.BattleHalls.Count; hall++)
+            {
+                var hallCell = dungeon.Layout.BattleHalls[hall];
+                Assert.That(dungeon.Layout.SizeOf(hallCell).x, Is.GreaterThan(DungeonLayout.RoomSide));
+                Assert.That(agent.Warp(dungeon.At(hallCell)), Is.True);
+                yield return Until(() => dungeon.Visited(hallCell));
+                Assert.That(dungeon.LivingEnemiesInHall(actor.transform.position), Is.EqualTo(5 + hall));
+            }
+
             var room = dungeon.Layout.SecretEntrance;
             var approach = dungeon.At(room) + Vector3.forward * (dungeon.Layout.SizeOf(room).y * .5f - 1f);
             Assert.That(agent.Warp(approach), Is.True);

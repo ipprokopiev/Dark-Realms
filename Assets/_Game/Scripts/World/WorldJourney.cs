@@ -293,6 +293,7 @@ namespace DarkRealms
             if (area == WorldArea.Crypt)
             {
                 crypt.Prepare(Seed, discoveries.TryGetValue(area, out var savedCrypt) ? savedCrypt : null);
+                crypt.PopulateBattleHalls(encounter.Guardians, encounter, loot);
                 if (Stage >= QuestStage.ReturnSeal)
                     crypt.MarkCleared();
             }
@@ -307,6 +308,7 @@ namespace DarkRealms
                 if (area != route.Interior)
                     continue;
                 route.Dungeon.Prepare(Seed ^ (11321 * (i + 1)), discoveries.TryGetValue(area, out var savedDungeon) ? savedDungeon : null);
+                route.Dungeon.PopulateBattleHalls(route.Patrol, encounter, loot);
                 if (MissionDone(i * ExpeditionMissions.ExpeditionSize + 3))
                     route.Dungeon.MarkCleared();
             }
