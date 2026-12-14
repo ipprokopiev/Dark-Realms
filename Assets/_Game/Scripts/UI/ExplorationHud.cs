@@ -257,6 +257,15 @@ namespace DarkRealms
             combo.EnableInClassList("arcane-combo", progression.Class == HeroClass.Sorcerer);
             combo.EnableInClassList("siphon-combo", progression.Class == HeroClass.Necromancer);
 
+            if (navigation.Journey.InSareth)
+            {
+                string text = navigation.Journey.SarethObjective;
+                if (objective.text != text)
+                    objective.text = text;
+                distance.text = navigation.Journey.SarethStage == 3 ? "INSCRIPTION RECORDED" : "SARETH";
+                lastDistance = -1;
+                return;
+            }
             int count = encounter.Remaining;
             int meters = route.Reached ? 0 : Mathf.CeilToInt(route.Distance);
             if (lastDistance == meters && lastRemaining == count && reached == route.Reached)

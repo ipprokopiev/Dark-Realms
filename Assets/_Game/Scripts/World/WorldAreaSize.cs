@@ -9,8 +9,11 @@ namespace DarkRealms
             WorldArea.Camp => new Vector2(39f, 38f),
             WorldArea.Throne => new Vector2(39f, 37f),
             WorldArea.Cemetery or WorldArea.Hollowbrook => new Vector2(46f, 56f),
+            WorldArea.GoldenDust => new Vector2(40f, 38f),
+            WorldArea.EndlessDesert => new Vector2(54f, 56f),
             _ => new Vector2(66f, 69f)
         };
+        public static float SarethCenterX(WorldArea area) => area == WorldArea.GoldenDust ? 450f : 535f;
 
         public static float GroundOffsetZ(WorldArea area) => area == WorldArea.Throne ? -5f : 0f;
 

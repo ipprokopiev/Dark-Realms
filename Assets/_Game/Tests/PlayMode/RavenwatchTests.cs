@@ -187,6 +187,50 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator SarethOpeningFollowsTheFinaleAndPersistsTheInscriptionQuest()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Travel(WorldArea.GoldenDust), Is.False);
+            var store = new CampaignSaveStore(saveFolder);
+            yield return Until(() => store.Load()?.area == WorldArea.Outskirts);
+            store.Write(new CampaignSave
+            {
+                area = WorldArea.Camp, quest = QuestStage.Finale, seed = 42, level = 1,
+                attributes = new int[4], items = System.Array.Empty<SavedItem>()
+            });
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            world = Object.FindAnyObjectByType<WorldJourney>();
+            var agent = Object.FindAnyObjectByType<PlayerMotor>().GetComponent<NavMeshAgent>();
+            var caravan = world.MapSites.Single(site => site.Destination == WorldArea.GoldenDust && site.Area == WorldArea.Camp);
+            Assert.That(agent.Warp(caravan.transform.position), Is.True);
+            Assert.That(world.Interact(caravan), Is.True);
+            Assert.That(world.Area, Is.EqualTo(WorldArea.GoldenDust));
+            Assert.That(world.Travel(WorldArea.EndlessDesert), Is.False);
+            var contact = world.MapSites.Single(site => site.Action == SiteAction.SarethContact);
+            Assert.That(agent.Warp(contact.transform.position), Is.True);
+            Assert.That(world.Interact(contact), Is.True);
+            Assert.That(world.Travel(WorldArea.EndlessDesert), Is.True);
+            var inscription = world.MapSites.Single(site => site.Action == SiteAction.SarethInscription);
+            Assert.That(agent.Warp(inscription.transform.position), Is.True);
+            Assert.That(world.Interact(inscription), Is.True);
+            Assert.That(world.SarethStage, Is.EqualTo(1));
+            foreach (var enemy in Object.FindObjectsByType<RavenwatchEnemy>().Where(enemy => enemy.name.StartsWith("Sareth ")))
+                enemy.ReceiveHit(enemy.Vitals.Health);
+            Assert.That(world.Interact(inscription), Is.True);
+            Assert.That(world.SarethStage, Is.EqualTo(2));
+            Assert.That(world.Travel(WorldArea.GoldenDust), Is.True);
+            Assert.That(agent.Warp(contact.transform.position), Is.True);
+            Assert.That(world.Interact(contact), Is.True);
+            yield return Until(() => store.Load()?.sarethStage == 3);
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return null;
+            world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Area, Is.EqualTo(WorldArea.GoldenDust));
+            Assert.That(world.SarethStage, Is.EqualTo(3));
+        }
+
+        [UnityTest]
         public IEnumerator RegularEnemyWaitsForRespawnDelayAndPlayerDistance()
         {
             File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile

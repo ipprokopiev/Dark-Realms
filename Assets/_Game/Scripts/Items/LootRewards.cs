@@ -21,6 +21,12 @@ namespace DarkRealms
         [SerializeField] private Material[] highlights;
         [SerializeField] private Material[] potionHighlights;
         public IReadOnlyList<Reward> Rules => rewards;
+        public void AddWorldRewards(Reward[] sources)
+        {
+            var combined = new List<Reward>(rewards);
+            combined.AddRange(sources);
+            rewards = combined.ToArray();
+        }
         public static string EnemyKey(Reward reward) =>
             BalanceProfile.EnemyKey(reward.Enemy.name, reward.Table ? reward.Table.name : "");
         [SerializeField] private HeroProgression progression;

@@ -16,6 +16,7 @@ namespace DarkRealms
         private VisualElement map, heroDot, dialogue, journal, bossPanel, bossFill;
         private Label place, title, objective, speaker, message, hint, bossName, bossPhase;
         private Label discovery, threats;
+        private Label journalAct, journalLocation;
         private Button confirm, preserve, close;
         private VisualElement merchantPanel;
         private ScrollView merchantItems;
@@ -45,6 +46,8 @@ namespace DarkRealms
             var root = GetComponent<UIDocument>().rootVisualElement;
             map = root.Q("world-map");
             place = root.Q<Label>("world-place");
+            journalAct = root.Q<Label>("journal-act");
+            journalLocation = root.Q<Label>("journal-location");
             discovery = root.Q<Label>("dungeon-discovery");
             threats = root.Q<Label>("dungeon-threats");
             title = root.Q<Label>("world-quest");
@@ -110,6 +113,7 @@ namespace DarkRealms
             if (world.Area != lastArea)
             {
                 lastArea = world.Area;
+                lastStage = (QuestStage)(-1);
                 BuildMap();
                 place.text = lastArea switch
                 {
@@ -117,10 +121,14 @@ namespace DarkRealms
                     WorldArea.Crypt => "WATCHSTONE CRYPT",
                     WorldArea.Throne => "ROYAL CATACOMBS",
                     WorldArea.Outskirts => "VALENOR ROAD",
+                    WorldArea.GoldenDust => "CITY OF GOLDEN DUST",
+                    WorldArea.EndlessDesert => "THE ENDLESS DESERT",
                     _ => (world.Area == world.Expedition.Exterior ? world.Expedition.ExteriorName :
                         world.Expedition.InteriorName).ToUpperInvariant()
                 };
-                journal.style.display = lastArea == WorldArea.Outskirts ? DisplayStyle.Flex : DisplayStyle.None;
+                journal.style.display = lastArea == WorldArea.Outskirts || world.InSareth ? DisplayStyle.Flex : DisplayStyle.None;
+                journalAct.text = world.InSareth ? "ACT II  /  SARETH" : "ACT I  /  VALENOR";
+                journalLocation.text = world.InSareth ? place.text : "Ravenwatch Outskirts";
             }
             if (lastStage != world.Stage || lastReading != world.ReadingTestimony || lastMissions != world.MissionFlags)
             {
@@ -150,6 +158,12 @@ namespace DarkRealms
                 lastReward = world.RoyalRewardClaimed;
                 if (lastArea == WorldArea.Throne)
                     BuildMap();
+            }
+            if (world.InSareth)
+            {
+                string sareth = $"ACT II  /  THE EMPIRE BENEATH THE SANDS\n\n{world.SarethObjective}";
+                if (missions.text != sareth)
+                    missions.text = sareth;
             }
 
             var dungeon = world.VisibleDungeon;
@@ -387,18 +401,22 @@ namespace DarkRealms
             }
             else
             {
-                float x = world.Expedition is { } route ? route.ExteriorArrival.parent.position.x :
+                float x = world.InSareth ? WorldAreaSize.SarethCenterX(lastArea) :
+                    world.Expedition is { } route ? route.ExteriorArrival.parent.position.x :
                     lastArea == WorldArea.Camp ? -82f : lastArea == WorldArea.Throne ? 171f : 0f;
                 float z = WorldAreaSize.GroundOffsetZ(lastArea);
                 Vector2 size = WorldAreaSize.Ground(lastArea);
                 bounds = new Rect(x - size.x * .5f - 2f, z - size.y * .5f - 2f, size.x + 4f, size.y + 4f);
-                Rectangle(x, z, size.x, size.y, new Color(.18f, .25f, .23f));
-                var (side, north, south) = WorldAreaSize.OuterPaths(lastArea);
-                const float width = WorldAreaSize.OuterPathWidth;
-                Rectangle(x - side, (north - south) * .5f, width, north + south + width, stone);
-                Rectangle(x + side, (north - south) * .5f, width, north + south + width, stone);
-                Rectangle(x, north, side * 2f + width, width, stone);
-                Rectangle(x, -south, side * 2f + width, width, stone);
+                Rectangle(x, z, size.x, size.y, world.InSareth ? new Color(.40f, .31f, .23f) : new Color(.18f, .25f, .23f));
+                if (!world.InSareth)
+                {
+                    var (side, north, south) = WorldAreaSize.OuterPaths(lastArea);
+                    const float width = WorldAreaSize.OuterPathWidth;
+                    Rectangle(x - side, (north - south) * .5f, width, north + south + width, stone);
+                    Rectangle(x + side, (north - south) * .5f, width, north + south + width, stone);
+                    Rectangle(x, north, side * 2f + width, width, stone);
+                    Rectangle(x, -south, side * 2f + width, width, stone);
+                }
                 if (lastArea == WorldArea.Throne)
                 {
                     Rectangle(x, 0f, 23f, 27f, stone);
@@ -410,7 +428,7 @@ namespace DarkRealms
                     Rectangle(x, 0, 7.8f, 36f, stone);
                     Rectangle(x, 13f, 16f, 10f, stone);
                 }
-                else
+                else if (lastArea != WorldArea.EndlessDesert)
                 {
                     Rectangle(x, 0, 5f, lastArea == WorldArea.Camp ? 20f : 31f, stone);
                 }

@@ -25,6 +25,12 @@ namespace DarkRealms
         public void Configure(RavenwatchEnemy[] guardians) => enemies = guardians;
         public void SetAdditional(RavenwatchEnemy[] guardians) => additional = guardians;
         internal void RegisterDungeonEnemy(RavenwatchEnemy enemy) => reinforcements.Add(enemy);
+        public void AddWorldEnemies(RavenwatchEnemy[] creatures)
+        {
+            var combined = new List<RavenwatchEnemy>(additional);
+            combined.AddRange(creatures);
+            additional = combined.ToArray();
+        }
 
         public int HitArea(Vector3 center, float radius, int damage, LayerMask obstacles, bool slows = false,
             RavenwatchEnemy except = null)

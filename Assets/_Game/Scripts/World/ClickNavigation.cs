@@ -6,6 +6,7 @@ namespace DarkRealms
 {
     public sealed class ClickNavigation : MonoBehaviour
     {
+        internal WorldJourney Journey => world;
         [SerializeField] private PlayerMotor player;
         [SerializeField] private PlayerCombat combat;
         [SerializeField] private CharacterSheet sheet;

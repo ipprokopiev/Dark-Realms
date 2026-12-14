@@ -13,8 +13,8 @@
         <ui:Label name="world-objective" class="world-objective" picking-mode="Ignore" />
     </ui:VisualElement>
     <ui:VisualElement class="journal" picking-mode="Ignore">
-        <ui:Label text="ACT I  /  VALENOR" class="eyebrow" picking-mode="Ignore" />
-        <ui:Label text="Ravenwatch Outskirts" class="location" picking-mode="Ignore" />
+        <ui:Label name="journal-act" text="ACT I  /  VALENOR" class="eyebrow" picking-mode="Ignore" />
+        <ui:Label name="journal-location" text="Ravenwatch Outskirts" class="location" picking-mode="Ignore" />
         <ui:VisualElement class="separator" picking-mode="Ignore" />
         <ui:Label name="objective" text="Find the Watchstone" class="objective" picking-mode="Ignore" />
         <ui:Label name="distance" class="distance" picking-mode="Ignore" />

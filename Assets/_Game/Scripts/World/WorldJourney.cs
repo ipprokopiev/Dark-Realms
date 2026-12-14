@@ -31,6 +31,25 @@ namespace DarkRealms
         [SerializeField] private ItemDefinition[] items;
         [SerializeField] private WorldSite[] sites;
         [SerializeField] private ExpeditionRoute[] expeditions;
+        [SerializeField] private Transform goldenDustArrival, desertArrival;
+        [SerializeField] private RavenwatchEnemy[] desertPatrol;
+        public int SarethStage { get; private set; }
+        public bool InSareth => Area is WorldArea.GoldenDust or WorldArea.EndlessDesert;
+        public string SarethObjective => SarethStage switch
+        {
+            0 => "Speak to the expedition archivist in Golden Dust.",
+            1 => "Defeat the desert patrol and read the buried inscription.",
+            2 => "Bring the inscription back to the archivist.",
+            _ => "The archivist has recorded the first clue to the buried empire."
+        };
+
+        public void ConfigureSareth(Transform city, Transform desert, RavenwatchEnemy[] patrol, WorldSite[] passages)
+        {
+            goldenDustArrival = city;
+            desertArrival = desert;
+            desertPatrol = patrol;
+            sites = sites.Concat(passages).ToArray();
+        }
         private HeroInventory inventory;
         private HeroProgression progression;
         private PlayerCombat combat;
@@ -128,6 +147,7 @@ namespace DarkRealms
                 Decision = Enum.IsDefined(typeof(SoulDecision), save.decision) ? save.decision : SoulDecision.None;
                 RoyalRewardClaimed = save.royalRewardClaimed;
                 MissionFlags = save.expeditionMissions & 511;
+                SarethStage = Mathf.Clamp(save.sarethStage, 0, 3);
                 foreach (var discovery in save.discoveries ?? System.Array.Empty<DungeonDiscovery>())
                     if (discovery != null)
                         discoveries[discovery.area] = discovery;
@@ -190,6 +210,35 @@ namespace DarkRealms
                 return false;
             switch (site.Action)
             {
+                case SiteAction.SarethContact:
+                    if (SarethStage == 0)
+                    {
+                        SarethStage = 1;
+                        MarkDirty();
+                        Notify("The archivist needs a rubbing of the buried inscription.");
+                    }
+                    else if (SarethStage == 2)
+                    {
+                        SarethStage = 3;
+                        progression.GrantExperience(160);
+                        MarkDirty();
+                        Notify("The names describe one consciousness. The archivist calls it the Devourer.");
+                    }
+                    else
+                        Notify(SarethObjective);
+                    return true;
+                case SiteAction.SarethInscription:
+                    if (SarethStage != 1)
+                        return false;
+                    if (desertPatrol.Any(enemy => !enemy.HasBeenDefeated))
+                    {
+                        Notify("Defeat the desert patrol before examining the inscription.");
+                        return true;
+                    }
+                    SarethStage = 2;
+                    MarkDirty();
+                    Notify("A single voice is carved beneath a thousand names. Return to Golden Dust.");
+                    return true;
                 case SiteAction.SecretDoor:
                     if (!VisibleDungeon || !VisibleDungeon.OpenSecret(site, player))
                         return false;
@@ -259,7 +308,9 @@ namespace DarkRealms
         {
             if (!IsUnlocked(area))
             {
-                Notify(area == WorldArea.Throne ? "Bring Kael the Ravenwatch Seal first." :
+                Notify(area == WorldArea.GoldenDust ? "Finish Elara's testimony before travelling to Sareth." :
+                    area == WorldArea.EndlessDesert ? "Speak to the expedition archivist first." :
+                    area == WorldArea.Throne ? "Bring Kael the Ravenwatch Seal first." :
                     RouteFor(area) != null ? "Speak to Kael and clear the patrol to open the passage." :
                     "The crypt is sealed. Follow Kael's orders at the Watchstone.");
                 return false;
@@ -278,6 +329,8 @@ namespace DarkRealms
         {
             WorldArea.Crypt => Stage >= QuestStage.ExploreCrypt,
             WorldArea.Throne => Stage >= QuestStage.ConfrontQueen,
+            WorldArea.GoldenDust => goldenDustArrival && Stage == QuestStage.Finale,
+            WorldArea.EndlessDesert => desertArrival && Stage == QuestStage.Finale && SarethStage >= 1,
             _ => IsExpeditionUnlocked(area)
         };
 
@@ -367,6 +420,9 @@ namespace DarkRealms
                 crypt.ResetGuards();
             else if (Area == WorldArea.Throne && Stage == QuestStage.ConfrontQueen)
                 queen.ResetEnemy();
+            else if (Area == WorldArea.EndlessDesert)
+                foreach (var enemy in desertPatrol)
+                    enemy.ResetEnemy();
             else if (Expedition is { } route)
             {
                 if (Area == route.Interior)
@@ -383,6 +439,8 @@ namespace DarkRealms
             WorldArea.Crypt => cryptArrival,
             WorldArea.Throne => throneArrival,
             WorldArea.Outskirts => roadArrival,
+            WorldArea.GoldenDust => goldenDustArrival,
+            WorldArea.EndlessDesert => desertArrival,
             _ => RouteFor(area) is { } route ? (area == route.Exterior ? route.ExteriorArrival : route.InteriorArrival) : campArrival
         };
 
@@ -494,7 +552,7 @@ namespace DarkRealms
                     area = Area, quest = Stage, decision = Decision, seed = Seed, items = inventory.Record(),
                     royalRewardClaimed = RoyalRewardClaimed, expeditionMissions = MissionFlags,
                     lifePotions = inventory.PotionCount(PotionKind.Life), manaPotions = inventory.PotionCount(PotionKind.Mana),
-                    gold = inventory.Gold, discoveries = discoveries.Values.ToArray()
+                    gold = inventory.Gold, discoveries = discoveries.Values.ToArray(), sarethStage = SarethStage
                 };
                 progression.Record(state);
                 store.Write(state);
