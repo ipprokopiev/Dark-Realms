@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.InputSystem;
+using UnityEngine.AI;
 using System.Text;
 
 namespace DarkRealms
@@ -33,6 +34,13 @@ namespace DarkRealms
         private InputAction journalToggle;
         private bool lastReward;
         private Rect bounds;
+        private VisualElement cemeteryMapFog;
+        private Vector2 cemeteryFogCenter;
+        private VisualElement missionGuide, missionArrow;
+        private Label missionWaypoint;
+        private NavMeshAgent missionAgent;
+        private NavMeshPath missionPath;
+        private float refreshMissionAt;
 
         public void Configure(WorldJourney journey, PlayerMotor actor, ClickNavigation input)
         {
@@ -52,6 +60,13 @@ namespace DarkRealms
             threats = root.Q<Label>("dungeon-threats");
             title = root.Q<Label>("world-quest");
             objective = root.Q<Label>("world-objective");
+            missionGuide = root.Q("mission-guide");
+            missionArrow = root.Q("mission-arrow");
+            missionWaypoint = root.Q<Label>("mission-waypoint");
+            missionAgent = player.GetComponent<NavMeshAgent>();
+            missionPath = new NavMeshPath();
+            refreshMissionAt = 0;
+            missionArrow.generateVisualContent += DrawMissionArrow;
             dialogue = root.Q("dialogue");
             journal = root.Q(className: "journal");
             speaker = root.Q<Label>("dialogue-speaker");
@@ -95,6 +110,7 @@ namespace DarkRealms
 
         private void OnDisable()
         {
+            missionArrow.generateVisualContent -= DrawMissionArrow;
             confirm.clicked -= world.ConfirmDialogue;
             preserve.clicked -= world.PreserveSouls;
             close.clicked -= world.CloseDialogue;
@@ -106,8 +122,60 @@ namespace DarkRealms
 
         private int dungeonMapRevision = -1;
 
+        private void UpdateMissionGuide()
+        {
+            if (Time.unscaledTime < refreshMissionAt)
+                return;
+            refreshMissionAt = Time.unscaledTime + .2f;
+            var (target, label) = world.MissionWaypoint();
+            var camera = Camera.main;
+            if (!target || !camera || world.Talking || !missionAgent.isOnNavMesh)
+            {
+                missionGuide.style.display = DisplayStyle.None;
+                return;
+            }
+
+            var origin = player.transform.position;
+            var destination = target.position;
+            bool near = CombatTargeting.InRange(origin, destination, 1.65f);
+            missionGuide.style.display = DisplayStyle.Flex;
+            missionWaypoint.text = label;
+            missionArrow.style.visibility = near ? Visibility.Hidden : Visibility.Visible;
+            if (near)
+                return;
+            var turn = destination;
+            var filter = new NavMeshQueryFilter { agentTypeID = missionAgent.agentTypeID, areaMask = missionAgent.areaMask };
+            if (NavMesh.SamplePosition(destination, out var end, 2f, filter) &&
+                missionAgent.CalculatePath(end.position, missionPath))
+            {
+                foreach (var corner in missionPath.corners)
+                {
+                    if (CombatTargeting.InRange(origin, corner, .6f))
+                        continue;
+                    turn = corner;
+                    break;
+                }
+            }
+            var direction = camera.WorldToScreenPoint(turn) - camera.WorldToScreenPoint(origin);
+            missionArrow.style.rotate = new Rotate(new Angle(Mathf.Atan2(direction.x, direction.y) * Mathf.Rad2Deg));
+        }
+
+        private static void DrawMissionArrow(MeshGenerationContext context)
+        {
+            var painter = context.painter2D;
+            painter.fillColor = new Color(.94f, .78f, .49f);
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(10.5f, 2));
+            painter.LineTo(new Vector2(18, 18));
+            painter.LineTo(new Vector2(10.5f, 14));
+            painter.LineTo(new Vector2(3, 18));
+            painter.ClosePath();
+            painter.Fill();
+        }
+
         private void Update()
         {
+            UpdateMissionGuide();
             if (journalToggle.WasPressedThisFrame())
                 missions.style.display = missions.style.display.value == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
             if (world.Area != lastArea)
@@ -187,6 +255,11 @@ namespace DarkRealms
             var marker = Project(player.transform.position.x, player.transform.position.z);
             heroDot.style.left = marker.x - 3.5f;
             heroDot.style.top = marker.y - 3.5f;
+            if (cemeteryMapFog != null && (marker - cemeteryFogCenter).sqrMagnitude > .16f)
+            {
+                cemeteryFogCenter = marker;
+                cemeteryMapFog.MarkDirtyRepaint();
+            }
             dialogue.style.display = world.Talking && !world.Merchant ? DisplayStyle.Flex : DisplayStyle.None;
             if (shownMerchant != world.Merchant)
                 RenderMerchant();
@@ -202,7 +275,7 @@ namespace DarkRealms
             }
             string interactHint = navigation.UsingGamepad
                 ? (navigation.NearbySite ? $"A  {navigation.NearbySite.Label}" : null)
-                : (navigation.HoveredSite ? $"LMB  {navigation.HoveredSite.Label}" : null);
+                : navigation.HoveredSite ? $"LMB  {navigation.HoveredSite.Label}" : null;
             string text = world.Notice ?? interactHint;
             if (hint.text != text)
                 hint.text = text;
@@ -411,7 +484,7 @@ namespace DarkRealms
                 Vector2 size = WorldAreaSize.Ground(lastArea);
                 bounds = new Rect(x - size.x * .5f - 2f, z - size.y * .5f - 2f, size.x + 4f, size.y + 4f);
                 Rectangle(x, z, size.x, size.y, world.InSareth ? new Color(.40f, .31f, .23f) : new Color(.18f, .25f, .23f));
-                if (!world.InSareth)
+                if (!world.InSareth && lastArea != WorldArea.Cemetery)
                 {
                     var (side, north, south) = WorldAreaSize.OuterPaths(lastArea);
                     const float width = WorldAreaSize.OuterPathWidth;
@@ -420,7 +493,28 @@ namespace DarkRealms
                     Rectangle(x, north, side * 2f + width, width, stone);
                     Rectangle(x, -south, side * 2f + width, width, stone);
                 }
-                if (lastArea == WorldArea.Throne)
+                if (lastArea == WorldArea.Cemetery)
+                {
+                    for (int lane = 0; lane < CemeteryLanes.Count; lane++)
+                    for (int step = 0; step < CemeteryLanes.Segments; step++)
+                    {
+                        var start = CemeteryLanes.Point(lane, (float)step / CemeteryLanes.Segments);
+                        var end = CemeteryLanes.Point(lane, (float)(step + 1) / CemeteryLanes.Segments);
+                        var center = (start + end) * .5f;
+                        var delta = Project(x + end.x, end.y) - Project(x + start.x, start.y);
+                        var segment = Rectangle(x + center.x, center.y, Vector2.Distance(start, end) + .4f,
+                            CemeteryLanes.Width(lane, (step + .5f) / CemeteryLanes.Segments), stone);
+                        segment.style.rotate = new Rotate(new Angle(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg));
+                    }
+                    Rectangle(x, 29, 8.5f, 6, new Color(.37f, .41f, .43f));
+                    Rectangle(x + 15, 40, 8.5f, 7, new Color(.37f, .41f, .43f));
+                    foreach (float hand in new[] { -1f, 1f })
+                    {
+                        Rectangle(x + hand * 23, -10, 12, 2.8f, stone);
+                        Rectangle(x + hand * 23, 16, 12, 2.8f, stone);
+                    }
+                }
+                else if (lastArea == WorldArea.Throne)
                 {
                     Rectangle(x, 0f, 23f, 27f, stone);
                     Rectangle(x, 3f, 11f, 11f, new Color(.39f, .34f, .45f));
@@ -447,13 +541,25 @@ namespace DarkRealms
                 }
             }
             foreach (var site in world.InteractableSites)
-                if (site.Action != SiteAction.SecretDoor && world.IsSiteVisible(site) && site.gameObject.activeSelf)
+                if (site.Action != SiteAction.SecretDoor && site.gameObject.activeSelf &&
+                    (lastArea == WorldArea.Cemetery ? site.Area == lastArea : world.IsSiteVisible(site)))
                     Rectangle(site.transform.position.x, site.transform.position.z, 1.4f, 1.4f, site.Action switch
                     {
                         SiteAction.Travel => new Color(.37f, .83f, .75f),
                         SiteAction.Trade => new Color(.7f, .9f, .45f),
                         _ => new Color(.91f, .71f, .37f)
                     });
+            cemeteryMapFog = null;
+            if (lastArea == WorldArea.Cemetery)
+            {
+                cemeteryFogCenter = Project(player.transform.position.x, player.transform.position.z);
+                cemeteryMapFog = new VisualElement { pickingMode = PickingMode.Ignore };
+                cemeteryMapFog.style.position = Position.Absolute;
+                cemeteryMapFog.style.width = MapWidth;
+                cemeteryMapFog.style.height = MapHeight;
+                cemeteryMapFog.generateVisualContent += DrawCemeteryMapFog;
+                map.Add(cemeteryMapFog);
+            }
             heroDot = Rectangle(0, 0, 1f, 1f, new Color(.98f, .94f, .84f));
             heroDot.style.width = 7f;
             heroDot.style.height = 7f;
@@ -472,6 +578,30 @@ namespace DarkRealms
                 max = Vector2.Max(max, center + padding);
             }
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private void DrawCemeteryMapFog(MeshGenerationContext context)
+        {
+            var painter = context.painter2D;
+            painter.fillColor = new Color(.035f, .055f, .068f);
+            painter.BeginPath();
+            painter.MoveTo(Vector2.zero);
+            painter.LineTo(new Vector2(MapWidth, 0));
+            painter.LineTo(new Vector2(MapWidth, MapHeight));
+            painter.LineTo(new Vector2(0, MapHeight));
+            painter.ClosePath();
+            for (int i = 0; i < 40; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 40;
+                var vertex = cemeteryFogCenter + WorldJourney.CemeterySight * new Vector2(
+                    Mathf.Cos(angle) * MapWidth / bounds.width, Mathf.Sin(angle) * MapHeight / bounds.height);
+                if (i == 0)
+                    painter.MoveTo(vertex);
+                else
+                    painter.LineTo(vertex);
+            }
+            painter.ClosePath();
+            painter.Fill(FillRule.OddEven);
         }
 
         private VisualElement Rectangle(float x, float z, float w, float h, Color color)

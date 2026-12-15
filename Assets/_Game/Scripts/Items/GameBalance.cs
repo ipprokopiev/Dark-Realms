@@ -58,6 +58,7 @@ namespace DarkRealms
             profile.pickupRange = Bounded(profile.pickupRange, .5f, 15f, 2.2f);
             profile.respawnSeconds = Bounded(profile.respawnSeconds, 0, 3600, 60);
             profile.respawnDistance = Bounded(profile.respawnDistance, 0, 100, 12);
+            profile.attackClickRadius = Bounded(profile.attackClickRadius, 0, 4, 1.15f);
             Settings = profile;
             foreach (var item in profile.items ?? Array.Empty<BalanceItem>())
             {

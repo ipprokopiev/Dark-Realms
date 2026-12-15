@@ -12,6 +12,7 @@ namespace DarkRealms
         public int lifeRecovery = 35, manaRecovery = 40, xpPercent = 100, goldPerKill;
         public float potionCooldown = 1.2f, pickupRange = 2.2f;
         public float respawnSeconds = 60f, respawnDistance = 12f;
+        public float attackClickRadius = 1.15f;
         public bool showActReset = true;
         public BalanceChest[] chests = Array.Empty<BalanceChest>();
         public BalanceHall[] halls = Array.Empty<BalanceHall>();

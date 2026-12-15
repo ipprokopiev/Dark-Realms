@@ -353,7 +353,10 @@ namespace DarkRealms
 
             DressChamber(center, size, cut, cell);
             if (Area is WorldArea.Crypt or WorldArea.Cellars or WorldArea.Ossuary)
+            {
                 AddActOneChamberDetails(center, size, cut, cell);
+                ActOneAtmosphere.AddDust(room, center, size);
+            }
             var light = new GameObject("Crypt lamp").AddComponent<Light>();
             light.transform.SetParent(room, false);
             light.transform.localPosition = center + new Vector3(-1.9f, 2f, -1.6f);

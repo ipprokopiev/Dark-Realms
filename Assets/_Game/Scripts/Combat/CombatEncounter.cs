@@ -54,6 +54,36 @@ namespace DarkRealms
             }
         }
 
+        internal RavenwatchEnemy FindNearbyThreat(Vector3 origin, float radius, LayerMask obstacles)
+        {
+            RavenwatchEnemy closest = null;
+            float distanceLimit = radius * radius;
+            Consider(enemies);
+            Consider(additional);
+            Consider(reinforcements);
+            return closest;
+
+            void Consider(IReadOnlyList<RavenwatchEnemy> group)
+            {
+                for (int i = 0; i < group.Count; i++)
+                {
+                    var enemy = group[i];
+                    if (!enemy || !enemy.IsEngagingHero)
+                        continue;
+                    var position = enemy.transform.position;
+                    var offset = position - origin;
+                    if (Mathf.Abs(offset.y) > 1f)
+                        continue;
+                    offset.y = 0;
+                    float distance = offset.sqrMagnitude;
+                    if (distance > distanceLimit || !CombatTargeting.CanReach(origin, position, radius, obstacles))
+                        continue;
+                    closest = enemy;
+                    distanceLimit = distance;
+                }
+            }
+        }
+
         public void ResetEnemies()
         {
             foreach (var enemy in enemies)

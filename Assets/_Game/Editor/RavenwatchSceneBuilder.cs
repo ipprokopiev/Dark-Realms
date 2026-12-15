@@ -65,6 +65,7 @@ namespace DarkRealms.Editor
             DressCamp(GameObject.Find("/Ravenwatch Camp").transform);
             DressActOneRegions();
             DetailActOneLandmarks();
+            DetailActOneEntrances();
 
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -200,6 +201,7 @@ namespace DarkRealms.Editor
                 route, encounter, loot, zones.Dungeon, LoadOrCreate<RavenwatchQuest>(Settings + "/Ravenwatch Quest.asset"),
                 catalog, zones.Sites.Concat(expedition.Sites).ToArray(), zones.Throne, zones.Queen, zones.Testimony, zones.Chest, royalReward);
             world.ConfigureExpeditions(expedition.Routes);
+            RegisterHuntingBow(world);
             BuildSareth(world, encounter, loot, player);
             BuildKingsTomb(world, encounter, loot, player);
             BuildSarethFinale(world, encounter, loot, player);

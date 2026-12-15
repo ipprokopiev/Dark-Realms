@@ -11,6 +11,10 @@
         <ui:Label name="dungeon-threats" class="dungeon-threats" picking-mode="Ignore" />
         <ui:Label name="world-quest" class="world-quest" picking-mode="Ignore" />
         <ui:Label name="world-objective" class="world-objective" picking-mode="Ignore" />
+        <ui:VisualElement name="mission-guide" class="mission-guide" picking-mode="Ignore">
+            <ui:VisualElement name="mission-arrow" class="mission-arrow" picking-mode="Ignore" />
+            <ui:Label name="mission-waypoint" class="mission-waypoint" picking-mode="Ignore" />
+        </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="journal" picking-mode="Ignore">
         <ui:Label name="journal-act" text="ACT I  /  VALENOR" class="eyebrow" picking-mode="Ignore" />
@@ -20,7 +24,10 @@
         <ui:Label name="distance" class="distance" picking-mode="Ignore" />
     </ui:VisualElement>
     <ui:VisualElement name="target" class="target" picking-mode="Ignore">
-        <ui:Label name="target-name" class="eyebrow" picking-mode="Ignore" />
+        <ui:VisualElement class="target-heading" picking-mode="Ignore">
+            <ui:Label name="target-name" class="target-name" picking-mode="Ignore" />
+            <ui:Label name="target-state" class="target-state" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement class="meter target-meter" picking-mode="Ignore">
             <ui:VisualElement name="target-health-fill" class="fill health-fill" picking-mode="Ignore" />
             <ui:Label name="target-health-value" class="meter-value" picking-mode="Ignore" />

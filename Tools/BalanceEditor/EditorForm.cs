@@ -29,6 +29,7 @@ internal sealed class EditorForm : Form
     private readonly TextBox chestSearch = new() { Width = 250, PlaceholderText = "Търси предмет или категория" };
     private readonly Label chestTotals = new() { AutoSize = true };
     private readonly NumericUpDown respawnSeconds = Number(0, 3600, 2), respawnDistance = Number(0, 100, 2);
+    private readonly NumericUpDown attackClickRadius = Number(0, 4, 2);
     private readonly DataGridView bossMoves = Grid();
     private readonly NumericUpDown enemyHealth = Number(1, 100000), enemyDamage = Number(0, 10000), enemySpeed = Number(0, 30, 2);
     private readonly DataGridView items = Grid();
@@ -156,6 +157,7 @@ internal sealed class EditorForm : Form
         panel.Controls.Add(Field("Опит от врагове (%)    100 = обичайният опит", experience));
         panel.Controls.Add(Field("Злато директно в кесията на победа", gold));
         panel.Controls.Add(Field("Обсег за вземане на предмет", reach));
+        panel.Controls.Add(Field("Радиус за атака около курсора (0 = само пряко попадение)", attackClickRadius));
         panel.Controls.Add(Label("Възраждане на обикновените врагове"));
         panel.Controls.Add(Field("Изчакване след смъртта (сек)", respawnSeconds));
         panel.Controls.Add(Field("Минимално разстояние от героя", respawnDistance));
@@ -255,6 +257,7 @@ internal sealed class EditorForm : Form
         UpdateChestTotals();
         Set(respawnSeconds, Round(profile.respawnSeconds));
         Set(respawnDistance, Round(profile.respawnDistance));
+        Set(attackClickRadius, Round(profile.attackClickRadius));
         showActReset.Checked = profile.showActReset;
         heroes.Rows.Clear();
         foreach (var hero in profile.heroes)
@@ -425,6 +428,7 @@ internal sealed class EditorForm : Form
             }
             profile.respawnSeconds = (float)respawnSeconds.Value;
             profile.respawnDistance = (float)respawnDistance.Value;
+            profile.attackClickRadius = (float)attackClickRadius.Value;
             profile.showActReset = showActReset.Checked;
             heroes.EndEdit();
             foreach (DataGridViewRow row in heroes.Rows)

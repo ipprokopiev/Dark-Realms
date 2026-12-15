@@ -14,7 +14,7 @@ namespace DarkRealms
         [SerializeField] private LootRewards loot;
         [SerializeField] private ClickNavigation navigation;
         private HeroProgression progression;
-        private Label objective, distance, foeName;
+        private Label objective, distance, foeName, foeState;
         private readonly Label[] skillLabels = new Label[ActiveSkills.SlotCount];
         private readonly Label[] skillTimers = new Label[ActiveSkills.SlotCount];
         private readonly List<DamageNumber> damageNumbers = new();
@@ -88,6 +88,7 @@ namespace DarkRealms
             level = root.Q<Label>("level");
             foePanel = root.Q("target");
             foeName = root.Q<Label>("target-name");
+            foeState = root.Q<Label>("target-state");
             defeated = root.Q("defeated");
             health = new Meter(root, "health", vertical: true);
             mana = new Meter(root, "mana", vertical: true);
@@ -209,11 +210,19 @@ namespace DarkRealms
             }
             lootText.style.display = string.IsNullOrEmpty(lootText.text) ? DisplayStyle.None : DisplayStyle.Flex;
             defeated.style.display = vitals.IsAlive ? DisplayStyle.None : DisplayStyle.Flex;
-            var enemy = combat.Target;
-            foePanel.style.display = enemy ? DisplayStyle.Flex : DisplayStyle.None;
-            if (enemy)
+            var hoveredEnemy = navigation.HoveredEnemy;
+            var enemy = hoveredEnemy ? hoveredEnemy : combat.Target;
+            var boss = navigation.Journey.ActiveBoss;
+            bool showTarget = vitals.IsAlive && enemy && enemy.Vitals.IsAlive && !enemy.HiddenByFog &&
+                navigation.Journey.InSight(enemy.transform.position) &&
+                !(boss && boss.Engaged && boss.Vitals.IsAlive);
+            foePanel.style.display = showTarget ? DisplayStyle.Flex : DisplayStyle.None;
+            if (showTarget)
             {
+                bool selected = enemy == combat.Target;
                 foeName.text = enemy.name;
+                foeState.text = selected ? "ATTACKING" : "LMB  ATTACK";
+                foePanel.EnableInClassList("target-selected", selected);
                 foeHealth.Refresh(enemy.Vitals.Health, enemy.Vitals.MaxHealth);
             }
 

@@ -451,7 +451,8 @@ namespace DarkRealms.Tests
                 ("Ravenwatch | Outskirts", new Vector3(0, 0, -12), new Vector3(25, 0, 27)),
                 ("Ravenwatch Camp", new Vector3(0, 0, -5), new Vector3(-15, 0, 14)),
                 ("Royal Catacombs", new Vector3(0, 0, -9), new Vector3(15, 0, 9.5f)),
-                ("Forsaken Cemetery", new Vector3(0, 0, -11), new Vector3(17, 0, 21)),
+                ("Forsaken Cemetery", new Vector3(0, 0, -11), new Vector3(29, 0, 34)),
+                ("Forsaken Cemetery", new Vector3(-42, 0, -49), new Vector3(42, 0, 49)),
                 ("Hollowbrook Village", new Vector3(0, 0, -11), new Vector3(-17, 0, 21))
             })
             {
@@ -576,6 +577,109 @@ namespace DarkRealms.Tests
             yield return Until(() => !enemy.Vitals.IsAlive);
             Assert.That(enemy.GetComponent<Collider>().enabled, Is.False);
             Assert.That(Object.FindAnyObjectByType<CombatEncounter>().Remaining, Is.EqualTo(2));
+        }
+
+        [UnityTest]
+        public IEnumerator DefeatingSelectedEnemyContinuesAgainstNearbyAttacker()
+        {
+            var encounter = Object.FindAnyObjectByType<CombatEncounter>();
+            var first = WestGuardian();
+            var distant = encounter.Guardians.Single(enemy => enemy.name == "Fallen Watchman");
+            var nearby = encounter.Guardians.Single(enemy => enemy != first && enemy != distant);
+            yield return WarpToCourtyard();
+            var origin = player.transform.position;
+            Assert.That(first.GetComponent<NavMeshAgent>().Warp(origin + new Vector3(-.6f, 0, 1.15f)), Is.True);
+            Assert.That(nearby.GetComponent<NavMeshAgent>().Warp(origin + new Vector3(.7f, 0, 1.5f)), Is.True);
+            first.ReceiveHit(first.Vitals.Health - 1);
+            nearby.ReceiveHit(nearby.Vitals.Health - 1);
+            yield return Click(first.transform.position + Vector3.up, MouseButton.Left);
+            Assert.That(combat.Target, Is.SameAs(first));
+            yield return Until(() => combat.Target == nearby);
+            Assert.That(first.Vitals.IsAlive, Is.False);
+            yield return Until(() => !nearby.Vitals.IsAlive);
+            yield return null;
+            Assert.That(combat.Target, Is.Null);
+            Assert.That(distant.Vitals.IsAlive, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator HuntingBowAttacksSkeletonFromRange()
+        {
+            var definition = Resources.FindObjectsOfTypeAll<ItemDefinition>()
+                .Single(item => item.Id == "ravenwatch_hunting_bow");
+            var inventory = player.GetComponent<HeroInventory>();
+            var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(entry => entry.name == "Crypt Weapons");
+            var saved = new SavedItem(table.Generate(new System.Random(5)), Vector2Int.zero, true)
+                { id = definition.Id, rarity = ItemRarity.Common, affix = default, prefix = null };
+            inventory.Restore(new[] { saved }, new[] { definition });
+            Assert.That(inventory.Equipped(EquipmentSlot.Weapon)?.Definition, Is.SameAs(definition));
+            var enemy = WestGuardian();
+            yield return WarpToCourtyard();
+            var origin = player.transform.position;
+            Assert.That(Vector3.Distance(origin, enemy.transform.position), Is.GreaterThan(combat.Vitals.Profile.Primary.Range));
+            int health = enemy.Vitals.Health;
+            yield return Click(enemy.transform.position + Vector3.up, MouseButton.Left);
+            yield return Until(() => enemy.Vitals.Health < health);
+            Assert.That(Vector3.Distance(origin, player.transform.position), Is.LessThan(.25f));
+        }
+
+        [UnityTest]
+        public IEnumerator ClickingTheTombArchersBowSelectsTheSkeleton()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var kael = world.MapSites.Single(site => site.Action == SiteAction.Talk);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var agent = player.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(kael.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(kael), Is.True);
+            world.ConfirmDialogue();
+            Assert.That(world.Travel(WorldArea.Cemetery), Is.True);
+            var entrance = world.MapSites.Single(site => site.Area == WorldArea.Cemetery && site.Destination == WorldArea.Cellars);
+            Assert.That(world.IsSiteVisible(entrance), Is.False);
+            Assert.That(agent.Warp(entrance.transform.position + Vector3.back * 2f), Is.True);
+            Assert.That(world.IsSiteVisible(entrance), Is.True);
+            var archer = world.Expedition.Patrol.Single(enemy => enemy.name == "Tomb Archer");
+            var bow = archer.GetComponentsInChildren<BoxCollider>().Single(box => box.name == "Tomb archer bow");
+            var body = archer.GetComponent<CapsuleCollider>();
+            Assert.That(agent.Warp(archer.transform.position + Vector3.back * 5), Is.True);
+            yield return Until(() => Vector3.Distance(Camera.main.transform.position - new Vector3(-13f, 19.3f, -13f), player.transform.position) < 1f);
+            var camera = Camera.main;
+            var tip = new[] { -.57f, .57f, -.4f, .4f }.Select(height =>
+                bow.transform.TransformPoint(new Vector3(0, height, .09f))).First(point =>
+                !body.Raycast(camera.ScreenPointToRay(camera.WorldToScreenPoint(point)), out _, 100));
+            Vector2 screen = camera.WorldToScreenPoint(tip);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+            var navigation = Object.FindAnyObjectByType<ClickNavigation>();
+            yield return Until(() => navigation.HoveredEnemy == archer);
+            yield return Click(tip, MouseButton.Left);
+            Assert.That(combat.Target, Is.SameAs(archer));
+            archer.ReceiveHit(archer.Vitals.Health);
+            Assert.That(bow.enabled, Is.False);
+            archer.ResetEnemy();
+            Assert.That(bow.enabled, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator LeftClickBesideAnEnemySelectsIt()
+        {
+            var enemy = WestGuardian();
+            yield return WarpToCourtyard();
+            Vector3 point = enemy.transform.position + Camera.main.transform.right * .95f;
+            Vector3 screen = Camera.main.WorldToScreenPoint(point);
+            Assert.That(enemy.GetComponent<Collider>().Raycast(Camera.main.ScreenPointToRay(screen), out _, 100f), Is.False);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var status = hud.Q<Label>("target-state");
+            yield return Until(() => status.text == "LMB  ATTACK");
+            Assert.That(hud.Q<Label>("target-name").text, Is.EqualTo(enemy.name));
+            Assert.That(hud.Q<Label>("target-health-value").text, Does.Contain(enemy.Vitals.Health.ToString()));
+            yield return Until(() => enemy.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == "Outline surface"));
+            yield return Click(point, MouseButton.Left);
+            Assert.That(combat.Target, Is.SameAs(enemy));
+            yield return Until(() => status.text == "ATTACKING");
+            var marker = GameObject.Find("Attack target marker").GetComponent<LineRenderer>();
+            Assert.That(marker.enabled, Is.True);
+            Assert.That(Vector3.Distance(marker.transform.position, enemy.transform.position), Is.LessThan(.15f));
         }
 
         [UnityTest]
@@ -1200,13 +1304,13 @@ namespace DarkRealms.Tests
             var plate = Enumerable.Range(0, 20).Select(_ => elite.Generate(random))
                 .First(item => item.Definition.Id == "crypt_ward_plate");
             var inventory = player.GetComponent<HeroInventory>();
-            var starter = player.GetComponentsInChildren<MeshRenderer>().Single(renderer => renderer.name == "Travel vest");
+            var starter = player.GetComponentsInChildren<MeshRenderer>().Single(renderer => renderer.name == "Fitted indigo gambeson");
 
             Assert.That(inventory.Store(coat) && inventory.Store(plate), Is.True);
             float baseRecovery = combat.Vitals.LifeRegeneration;
             Assert.That(inventory.Equip(coat), Is.True);
             Assert.That(combat.Vitals.LifeRegeneration, Is.EqualTo(baseRecovery + .6f).Within(.001f));
-            Assert.That(starter.enabled, Is.False);
+            Assert.That(starter.gameObject.activeInHierarchy, Is.False);
             var coatModel = player.GetComponentInChildren<EquipmentModel>();
             var coatMesh = coatModel.GetComponentInChildren<MeshFilter>().sharedMesh;
             Assert.That(coatModel.name, Is.EqualTo("Scale Coat"));
@@ -1219,7 +1323,7 @@ namespace DarkRealms.Tests
             Assert.That(plateModel.GetComponentInChildren<MeshFilter>().sharedMesh, Is.Not.SameAs(coatMesh));
             Assert.That(inventory.Unequip(EquipmentSlot.Armor), Is.True);
             Assert.That(combat.Vitals.LifeRegeneration, Is.EqualTo(baseRecovery).Within(.001f));
-            Assert.That(starter.enabled, Is.True);
+            Assert.That(starter.gameObject.activeInHierarchy, Is.True);
             Assert.That(player.GetComponentInChildren<EquipmentModel>(), Is.Null);
             yield return null;
         }
@@ -1230,7 +1334,7 @@ namespace DarkRealms.Tests
             var items = Resources.FindObjectsOfTypeAll<ItemDefinition>()
                 .Where(item => !string.IsNullOrEmpty(item.Id))
                 .GroupBy(item => item.Id).Select(group => group.First()).ToArray();
-            Assert.That(items, Has.Length.EqualTo(112));
+            Assert.That(items, Has.Length.EqualTo(113));
             var image = new Image();
             foreach (var item in items)
             {
@@ -1348,6 +1452,161 @@ namespace DarkRealms.Tests
             bool ActivePart(string part) => pose.GetComponentsInChildren<MeshRenderer>().Any(renderer => renderer.name == part);
             ItemRoll Find(LootTable table, string id) => Enumerable.Range(0, 512).Select(_ => table.Generate(random))
                 .First(item => item.Definition.Id == id);
+        }
+
+        [UnityTest]
+        public IEnumerator WarriorArtAndThreeLoadoutsMatchTheInventoryPreview()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var definitions = Resources.FindObjectsOfTypeAll<ItemDefinition>().ToDictionary(item => item.Id);
+            var prototype = Resources.FindObjectsOfTypeAll<LootTable>().Single(table => table.name == "Crypt Weapons")
+                .Generate(new System.Random(5));
+            var loadouts = new[]
+            {
+                new[] { "ravenwatch_hunting_bow", "ravenwatch_trail_boots" },
+                new[] { "ravenwatch_war_axe", "valenor_scale_coat", "ravenwatch_watch_shield" },
+                new[] { "ravenwatch_arming_sword", "crypt_ward_plate", "ravenwatch_guard_helmet", "ravenwatch_iron_pauldrons", "ravenwatch_road_cloak" }
+            };
+            string captures = System.Environment.GetEnvironmentVariable("DARK_REALMS_WARRIOR_CAPTURES");
+            for (int i = 0; i < loadouts.Length; i++)
+            {
+                var gear = loadouts[i].Select(id => definitions[id]).ToArray();
+                inventory.Restore(gear.Select(item => new SavedItem(prototype, Vector2Int.zero, true)
+                    { id = item.Id, equippedSlot = item.Slot, affix = default, prefix = null }).ToArray(), gear);
+                yield return null;
+                var worldMeshes = player.transform.Find("Pose").GetComponentsInChildren<MeshRenderer>()
+                    .Where(mesh => mesh.enabled).Select(mesh => mesh.name).ToArray();
+                var worldModels = player.GetComponentsInChildren<EquipmentModel>();
+                foreach (var item in gear)
+                    Assert.That(worldModels.Any(model => model.name == item.DisplayName), Is.True, item.Id);
+                Assert.That(worldMeshes.Contains("Squared beard"), Is.EqualTo(i < 2));
+                Assert.That(worldMeshes.Contains("Fitted indigo gambeson"), Is.EqualTo(i == 0));
+                Assert.That(worldMeshes.Contains("Overlapping iron scale"), Is.EqualTo(i == 1));
+                Assert.That(worldMeshes.Contains("Forged breastplate"), Is.EqualTo(i == 2));
+                Assert.That(worldMeshes.Count(name => name == "Tapered riding trousers"), Is.EqualTo(2));
+                Capture(Camera.main, i, "world");
+
+                var sheet = Object.FindAnyObjectByType<CharacterSheet>();
+                sheet.Toggle();
+                Assert.That(sheet.IsOpen, Is.True);
+                yield return null;
+                var camera = Resources.FindObjectsOfTypeAll<Camera>().Single(entry =>
+                    entry.name == "Character Preview Camera" && entry.gameObject.activeInHierarchy);
+                var model = camera.transform.parent.Cast<Transform>().Single(node =>
+                    node.name == "Character Preview Model" && node.gameObject.activeSelf);
+                Assert.That(model.GetComponentsInChildren<MeshRenderer>().Select(mesh => mesh.name),
+                    Is.EquivalentTo(worldMeshes));
+                Capture(camera, i, "inventory");
+                sheet.Close();
+                yield return null;
+            }
+
+            void Capture(Camera camera, int index, string view)
+            {
+                if (string.IsNullOrEmpty(captures) || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    return;
+                Directory.CreateDirectory(captures);
+                CaptureCamera(camera, Path.Combine(captures, $"warrior-{index + 1}-{view}.bmp"), view == "world" ? 1280 : 640);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ChapelForecourtIsReachableAndCanBeCaptured()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var kael = world.MapSites.Single(site => site.Action == SiteAction.Talk);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var agent = player.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(kael.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(kael), Is.True);
+            world.ConfirmDialogue();
+            Assert.That(world.Travel(WorldArea.Cemetery), Is.True);
+            var cemetery = GameObject.Find("/Forsaken Cemetery").transform;
+            var forecourt = cemetery.TransformPoint(new Vector3(14, .02f, 35));
+            var path = new NavMeshPath();
+            Assert.That(agent.CalculatePath(forecourt, path) && path.status == NavMeshPathStatus.PathComplete, Is.True);
+            Assert.That(agent.Warp(forecourt), Is.True);
+            var camera = Camera.main;
+            var expected = player.transform.position + new Vector3(-13f, 19.3f, -13f);
+            yield return Until(() => Vector3.Distance(camera.transform.position, expected) < .1f);
+            string capture = System.Environment.GetEnvironmentVariable("DARK_REALMS_CHAPEL_CAPTURE");
+            if (!string.IsNullOrEmpty(capture) && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                CaptureCamera(camera, capture, 1280);
+        }
+
+        [UnityTest]
+        public IEnumerator CemeteryMausoleumAndGraveLaneCanBeReachedAndCaptured()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var kael = world.MapSites.Single(site => site.Action == SiteAction.Talk);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var agent = player.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(kael.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(kael), Is.True);
+            world.ConfirmDialogue();
+            Assert.That(world.Travel(WorldArea.Cemetery), Is.True);
+            var cemetery = GameObject.Find("/Forsaken Cemetery").transform;
+            string captures = System.Environment.GetEnvironmentVariable("DARK_REALMS_CEMETERY_CAPTURES");
+            foreach (var (name, local) in new[]
+            {
+                ("mausoleum", new Vector3(0, .02f, 24.7f)),
+                ("graves", new Vector3(-23f, .02f, -10f))
+            })
+            {
+                var destination = cemetery.TransformPoint(local);
+                var path = new NavMeshPath();
+                Assert.That(agent.CalculatePath(destination, path) && path.status == NavMeshPathStatus.PathComplete, Is.True);
+                Assert.That(agent.Warp(destination), Is.True);
+                var camera = Camera.main;
+                var expected = player.transform.position + new Vector3(-13f, 19.3f, -13f);
+                yield return Until(() => Vector3.Distance(camera.transform.position, expected) < .1f);
+                if (!string.IsNullOrEmpty(captures) && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                {
+                    Directory.CreateDirectory(captures);
+                    CaptureCamera(camera, Path.Combine(captures, name + ".bmp"), 1280);
+                }
+            }
+        }
+
+        private static void CaptureCamera(Camera camera, string destination, int width)
+        {
+                var previous = camera.targetTexture;
+                var previousActive = RenderTexture.active;
+                var frame = RenderTexture.GetTemporary(width, 720, 24);
+                var pixels = new Texture2D(frame.width, frame.height, TextureFormat.RGB24, false);
+                try
+                {
+                    camera.targetTexture = frame;
+                    camera.Render();
+                    RenderTexture.active = frame;
+                    pixels.ReadPixels(new Rect(0, 0, frame.width, frame.height), 0, 0);
+                    using var file = new BinaryWriter(File.Create(destination));
+                    var colors = pixels.GetPixels32();
+                    file.Write((ushort)0x4D42);
+                    file.Write(54 + colors.Length * 3);
+                    file.Write(0);
+                    file.Write(54);
+                    file.Write(40);
+                    file.Write(frame.width);
+                    file.Write(frame.height);
+                    file.Write((ushort)1);
+                    file.Write((ushort)24);
+                    for (int field = 0; field < 6; field++)
+                        file.Write(0);
+                    foreach (var color in colors)
+                    {
+                        file.Write(color.b);
+                        file.Write(color.g);
+                        file.Write(color.r);
+                    }
+                }
+                finally
+                {
+                    camera.targetTexture = previous;
+                    RenderTexture.active = previousActive;
+                    RenderTexture.ReleaseTemporary(frame);
+                    Object.Destroy(pixels);
+                }
         }
 
         [UnityTest]
@@ -1699,16 +1958,19 @@ namespace DarkRealms.Tests
             var kael = world.MapSites.Single(site => site.Action == SiteAction.Talk);
             Assert.That(world.Travel(WorldArea.Crypt), Is.False);
             Assert.That(world.Travel(WorldArea.Camp), Is.True);
-            yield return null;
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            var waypoint = hud.Q<Label>("mission-waypoint");
+            yield return Until(() => waypoint.text == kael.Label);
+            Assert.That(hud.Q("mission-guide").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
             yield return Click(kael.transform.position + Vector3.up, MouseButton.Left);
             yield return Until(() => world.Talking);
             Assert.That(Time.timeScale, Is.Zero);
-            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             Submit(hud.Q<Button>("dialogue-confirm"));
             Assert.That(world.Stage, Is.EqualTo(QuestStage.ClearWatchstone));
             Assert.That(Time.timeScale, Is.EqualTo(1f));
 
             var road = world.MapSites.Single(site => site.Area == WorldArea.Camp && site.Destination == WorldArea.Outskirts);
+            yield return Until(() => waypoint.text == road.Label);
             Assert.That(agent.Warp(road.transform.position + Vector3.back), Is.True);
             Assert.That(world.Interact(road), Is.True);
             var encounter = Object.FindAnyObjectByType<CombatEncounter>();
@@ -1718,6 +1980,7 @@ namespace DarkRealms.Tests
             yield return Until(() => world.Stage == QuestStage.ExploreCrypt);
 
             var portal = world.MapSites.Single(site => site.Destination == WorldArea.Crypt && site.Action == SiteAction.Travel);
+            yield return Until(() => waypoint.text == portal.Label);
             Assert.That(agent.Warp(portal.transform.position + Vector3.back), Is.True);
             Assert.That(world.Interact(portal), Is.True);
             yield return null;
@@ -1733,6 +1996,7 @@ namespace DarkRealms.Tests
             Assert.That(world.Interact(seal), Is.False);
             var castellan = world.ActiveBoss;
             Assert.That(castellan.Title, Is.EqualTo("The Crypt Castellan"));
+            yield return Until(() => waypoint.text == castellan.Title);
             var sentry = Object.FindObjectsByType<RavenwatchEnemy>().Single(enemy => enemy.name == "Crypt Sentry");
             sentry.ReceiveHit(sentry.Vitals.Health);
             var progression = player.GetComponent<HeroProgression>();

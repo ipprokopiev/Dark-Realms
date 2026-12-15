@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22093d11a0c65904b8a0267da542204b, type: 3}
+  m_Name: Ravenwatch Hunting Bow
+  m_EditorClassIdentifier: DarkRealms.Runtime::DarkRealms.ItemDefinition
+  <Id>k__BackingField: ravenwatch_hunting_bow
+  <DisplayName>k__BackingField: Ravenwatch Hunting Bow
+  <Slot>k__BackingField: 0
+  <Size>k__BackingField: {x: 1, y: 3}
+  <BaseBonuses>k__BackingField:
+    Damage: 8
+    Health: 0
+    Armor: 0
+    LifeRegeneration: 0
+  <Material>k__BackingField: {fileID: 2100000, guid: 17c63822ac86ee04780b549e94d85165, type: 2}
+  <VisualScale>k__BackingField: {x: 1, y: 1, z: 1}
+  <Model>k__BackingField: {fileID: 740233682882469158, guid: 947f05662a4a0e74f86445c8f6d2d35d, type: 3}
+  <ModelTier>k__BackingField: 0
+  <BowRange>k__BackingField: 9
+  <Portrait>k__BackingField: {fileID: 2800000, guid: 6447b8d5ce7fdb8478920acfc65dc45d, type: 3}

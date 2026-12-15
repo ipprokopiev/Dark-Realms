@@ -20,7 +20,8 @@ namespace DarkRealms
         public int SkillDamage { get; private set; }
         public float MeleeRecoveryFactor { get; private set; } = 1f;
         public int Armor => inventory.Bonuses.Armor;
-        public float PrimaryRange => progression.Class switch
+        public float BowRange => inventory.Equipped(EquipmentSlot.Weapon)?.Definition.BowRange ?? 0;
+        public float PrimaryRange => BowRange > 0 ? BowRange : progression.Class switch
         {
             HeroClass.Sorcerer => 8.3f,
             HeroClass.Necromancer => 6.7f,

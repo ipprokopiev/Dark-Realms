@@ -94,7 +94,10 @@ namespace DarkRealms
             if (strikeTarget)
             {
                 if (Time.time < hitAt)
+                {
+                    TurnTowardsStrike(strikeTarget.transform.position);
                     return;
+                }
 
                 ResolvePrimaryStrike();
                 strikeTarget = null;
@@ -105,19 +108,22 @@ namespace DarkRealms
 
             if (!Target)
             {
-                if (target)
+                if (!target)
+                    return;
+                motor.Stop();
+                var next = encounter.FindNearbyThreat(transform.position, 4f, obstacles);
+                if (!next || !SelectTarget(next))
                 {
-                    motor.Stop();
                     target = null;
+                    return;
                 }
-                return;
             }
 
             if (CanReach(target, stats.PrimaryRange))
             {
                 motor.Stop();
-                CombatTargeting.Face(transform, target.transform.position);
-                if (Time.time >= readyAt && bufferedSkill == ActiveSkill.Empty)
+                bool facing = TurnTowardsStrike(target.transform.position);
+                if (facing && Time.time >= readyAt && bufferedSkill == ActiveSkill.Empty)
                 {
                     comboHits = ComboHits;
                     finishingStrike = comboHits == 2;
@@ -131,7 +137,9 @@ namespace DarkRealms
                     readyAt = hitAt + primary.Recovery * stats.MeleeRecoveryFactor * tempo
                         + (finishingStrike ? (caster ? .06f : .12f) : 0f);
                     bool unarmed = !caster && inventory.Equipped(EquipmentSlot.Weapon) == null;
-                    if (finishingStrike)
+                    if (stats.BowRange > 0)
+                        pose.PlayEnemyAttack(LocomotionPose.EnemyMotion.Bow, windup);
+                    else if (finishingStrike)
                         pose.PlayFinisher(hero, windup, unarmed);
                     else
                         pose.PlayAttack(windup + .19f, caster, reverse: comboHits == 1, withBareHands: unarmed);
@@ -144,12 +152,29 @@ namespace DarkRealms
             }
         }
 
+        private bool TurnTowardsStrike(Vector3 position)
+        {
+            var direction = position - transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < .001f)
+                return true;
+            var desired = Quaternion.LookRotation(direction);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, desired, Time.deltaTime * 820f);
+            return Quaternion.Angle(transform.rotation, desired) < 22f;
+        }
+
         private void ResolvePrimaryStrike()
         {
             var hero = progression.Class;
             bool finisher = finishingStrike && strikeTarget == target && hero == comboClass;
             Vector3 impact = strikeTarget.transform.position;
-            if (hero == HeroClass.Warrior)
+            if (stats.BowRange > 0)
+            {
+                var direction = impact - transform.position;
+                direction.y = 0f;
+                feedback.Arrow(transform.position, direction.normalized, Mathf.Min(stats.BowRange, direction.magnitude), obstacles);
+            }
+            else if (hero == HeroClass.Warrior)
                 feedback.Swing(transform.position, transform.forward, stats.PrimaryRange, true, finisher);
             else
                 feedback.Channel(impact, .53f, .22f);

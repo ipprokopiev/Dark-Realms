@@ -121,6 +121,7 @@ namespace DarkRealms.Editor
 
             var knight = BuildBareHead(rig, HeroClass.Warrior, skin, MaterialAt("Veilmarked Dark Hair", "#392820"),
                 MaterialAt("Veilmarked Warm Hair", "#664738"), gold);
+            DetailWarrior(rig, knight);
             var mage = BuildBareHead(rig, HeroClass.Sorcerer, MaterialAt("Veilmarked Amber Skin", "#ce9273"),
                 MaterialAt("Veilmarked Auburn Hair", "#68372c"), suede, ice);
             var necromancer = BuildBareHead(rig, HeroClass.Necromancer, MaterialAt("Veilmarked Ash Skin", "#a99b97"),
@@ -161,6 +162,7 @@ namespace DarkRealms.Editor
             gear.ConfigureClassAppearance(knight.gameObject, mage.gameObject, necromancer.gameObject,
                 shield, staffShaft, sickleBlade);
             ConfigureStarterArmor(gear, rig);
+            BuildVeteranBody(rig, gear);
             mage.gameObject.SetActive(false);
             necromancer.gameObject.SetActive(false);
             staff.gameObject.SetActive(false);

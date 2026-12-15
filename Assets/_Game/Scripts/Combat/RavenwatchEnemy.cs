@@ -12,6 +12,7 @@ namespace DarkRealms
         [SerializeField] private CombatVitals hero;
         [SerializeField] private CombatFeedback feedback;
         [SerializeField] private Collider targetCollider;
+        private BoxCollider bowTarget;
         [SerializeField] private LayerMask obstacles;
         private NavMeshAgent agent;
         private LocomotionPose pose;
@@ -23,6 +24,8 @@ namespace DarkRealms
         private float respawnAt;
         public bool HasBeenDefeated { get; private set; }
         public bool HiddenByFog { get; private set; }
+        internal bool IsEngagingHero => isActiveAndEnabled && Vitals && Vitals.IsAlive && !HiddenByFog &&
+            (boss ? boss.Engaged : state is State.Pursue or State.Windup);
 
         internal void SetFogVisible(bool visible)
         {
@@ -79,6 +82,8 @@ namespace DarkRealms
                 "Cinder Hound" => Maul,
                 _ => Claw
             };
+            if (attackMotion == Bow)
+                ConfigureBowTarget();
             home = transform.position;
             homeRotation = transform.rotation;
             agent.speed = MoveSpeed;
@@ -90,6 +95,22 @@ namespace DarkRealms
             agent.enabled = true;
             if (!agent.isOnNavMesh)
                 Debug.LogError($"Ravenwatch: {name} spawned outside the loaded NavMesh.", this);
+        }
+
+        private void ConfigureBowTarget()
+        {
+            foreach (var part in GetComponentsInChildren<Transform>())
+            {
+                if (part.name != "Tomb archer bow")
+                    continue;
+                part.gameObject.layer = targetCollider.gameObject.layer;
+                if (!part.TryGetComponent(out bowTarget))
+                    bowTarget = part.gameObject.AddComponent<BoxCollider>();
+                bowTarget.center = new Vector3(0, 0, .065f);
+                bowTarget.size = new Vector3(.26f, 1.25f, .29f);
+                bowTarget.enabled = true;
+                return;
+            }
         }
         private void OnDestroy() => Vitals.Died -= Die;
 
@@ -226,6 +247,8 @@ namespace DarkRealms
             transform.SetPositionAndRotation(home, homeRotation);
             Vitals.Restore();
             targetCollider.enabled = true;
+            if (bowTarget)
+                bowTarget.enabled = true;
             pose.SetFallen(false);
             state = State.Idle;
             nextPath = nextStrike = 0f;
@@ -251,6 +274,8 @@ namespace DarkRealms
             feedback.CancelWarning(transform);
             agent.enabled = false;
             targetCollider.enabled = false;
+            if (bowTarget)
+                bowTarget.enabled = false;
             pose.SetFallen(true);
             feedback.Fall(transform.position);
         }

@@ -28,6 +28,9 @@ namespace DarkRealms
         public GroundLoot HoveredLoot { get; private set; }
         public GroundLoot NearbyLoot { get; private set; }
         public WorldSite HoveredSite { get; private set; }
+        public RavenwatchEnemy HoveredEnemy { get; private set; }
+        private EnemyFocus enemyFocus;
+        private Collider[] aimHits = new Collider[16];
         public WorldSite NearbySite { get; private set; }
         public bool UsingGamepad { get; private set; }
         internal static string GamepadSkillKey(SkillSlot slot) => slot switch
@@ -104,6 +107,8 @@ namespace DarkRealms
 
         private void OnDisable()
         {
+            enemyFocus?.Dispose();
+            enemyFocus = null;
             move.Disable();
             foreach (var slot in activeSlots)
                 slot.Disable();
@@ -162,6 +167,20 @@ namespace DarkRealms
             loot.TryPickup(nearest, player.transform.position);
         }
 
+        private void LateUpdate()
+        {
+            if (enemyFocus == null)
+            {
+                var shader = Resources.Load<Shader>("Enemy Focus");
+                if (!shader)
+                    return;
+                enemyFocus = new EnemyFocus(transform, shader);
+            }
+            bool show = combat.Vitals.IsAlive && !sheet.IsOpen && !world.Talking;
+            enemyFocus.Refresh(show && !UsingGamepad && CanTarget(HoveredEnemy) ? HoveredEnemy : null,
+                show && CanTarget(combat.Target) ? combat.Target : null);
+        }
+
         private void Update()
         {
             player.MoveWithStick(Vector3.zero);
@@ -193,6 +212,7 @@ namespace DarkRealms
                 HoveredLoot = null;
                 NearbyLoot = null;
                 HoveredSite = null;
+                HoveredEnemy = null;
                 NearbySite = null;
                 return;
             }
@@ -209,6 +229,8 @@ namespace DarkRealms
 
             HoveredLoot = !UsingGamepad && Mouse.current != null ? GroundLootAt(Mouse.current.position.ReadValue()) : null;
             HoveredSite = !UsingGamepad && Mouse.current != null ? SiteAt(Mouse.current.position.ReadValue()) : null;
+            HoveredEnemy = !UsingGamepad && Mouse.current != null && !HoveredSite && !HoveredLoot
+                ? PrimaryTargetAt(Mouse.current.position.ReadValue()) : null;
             NearbyLoot = combat.CanMove ? loot.NearestReachable(player.transform.position) : null;
             if (visit && combat.CanMove && world.InReach(visit))
             {
@@ -437,7 +459,7 @@ namespace DarkRealms
                 }
                 return;
             }
-            var target = EnemyAt(point);
+            var target = PrimaryTargetAt(point);
             if (target)
             {
                 if (combat.SelectTarget(target))
@@ -518,10 +540,56 @@ namespace DarkRealms
             if (Physics.Raycast(ray, out var hit, view.farClipPlane, targetSurfaces, QueryTriggerInteraction.Ignore))
             {
                 var enemy = hit.collider.GetComponentInParent<RavenwatchEnemy>();
-                return enemy && !enemy.HiddenByFog ? enemy : null;
+                return CanTarget(enemy) ? enemy : null;
             }
             return null;
         }
+
+        private RavenwatchEnemy PrimaryTargetAt(Vector2 point)
+        {
+            var direct = EnemyAt(point);
+            float radius = GameBalance.Settings.attackClickRadius;
+            if (direct || radius <= 0 ||
+                !Physics.Raycast(view.ScreenPointToRay(point), out var ground, view.farClipPlane, walkableSurfaces,
+                    QueryTriggerInteraction.Ignore) ||
+                !Physics.Raycast(view.ScreenPointToRay(point), out var first, view.farClipPlane, targetSurfaces,
+                    QueryTriggerInteraction.Ignore) || first.collider != ground.collider)
+                return direct;
+
+            int enemyLayers = targetSurfaces.value & ~walkableSurfaces.value;
+            int count;
+            while ((count = Physics.OverlapSphereNonAlloc(ground.point, radius + .6f, aimHits, enemyLayers,
+                QueryTriggerInteraction.Ignore)) == aimHits.Length)
+                System.Array.Resize(ref aimHits, aimHits.Length * 2);
+
+            RavenwatchEnemy nearest = null;
+            float closest = radius * radius;
+            for (int i = 0; i < count; i++)
+            {
+                var enemy = aimHits[i].GetComponentInParent<RavenwatchEnemy>();
+                if (!CanTarget(enemy))
+                    continue;
+                Vector3 position = enemy.transform.position;
+                Vector3 offset = position - ground.point;
+                if (Mathf.Abs(offset.y) > 1f)
+                    continue;
+                offset.y = 0;
+                float distance = offset.sqrMagnitude;
+                int obstacles = targetSurfaces.value & ~(1 << enemy.gameObject.layer);
+                if (distance > closest ||
+                    !CombatTargeting.CanReach(ground.point, position, radius, obstacles) ||
+                    Physics.Linecast(view.transform.position, position + Vector3.up * .74f,
+                        obstacles, QueryTriggerInteraction.Ignore))
+                    continue;
+                nearest = enemy;
+                closest = distance;
+            }
+            return nearest;
+        }
+
+        private bool CanTarget(RavenwatchEnemy enemy) =>
+            enemy && enemy.isActiveAndEnabled && enemy.Vitals && enemy.Vitals.IsAlive && !enemy.HiddenByFog &&
+            world.InSight(enemy.transform.position);
 
         private void HideMarker()
         {

@@ -24,6 +24,7 @@ namespace DarkRealms.Editor
                 "Camp Stone");
             Expand(WorldArea.Cemetery, "Forsaken Cemetery", "Territory floor", "Forsaken Cemetery Navigation",
                 "Forsaken Cemetery Paving");
+            ExpandCemeteryDistricts();
             Expand(WorldArea.Hollowbrook, "Hollowbrook Village", "Territory floor", "Hollowbrook Village Navigation",
                 "Hollowbrook Village Paving");
             Expand(WorldArea.Throne, "Royal Catacombs", "Hall foundation", "Royal Catacombs Navigation",
@@ -44,7 +45,8 @@ namespace DarkRealms.Editor
             var routes = Group("Outer routes", root, Vector3.zero);
             var paving = AssetDatabase.LoadAssetAtPath<Material>(Materials + "/" + pavingName + ".mat");
             float pathHeight = surface.localPosition.y + surface.localScale.y * .5f + .012f;
-            var (sidePath, northPath, southPath) = WorldAreaSize.OuterPaths(area);
+            var (sidePath, northPath, southPath) = area == WorldArea.Cemetery
+                ? (17f, 21f, 14.5f) : WorldAreaSize.OuterPaths(area);
             const float width = WorldAreaSize.OuterPathWidth;
             for (int side = -1; side <= 1; side += 2)
             {

@@ -9,14 +9,14 @@ using UnityEngine.SceneManagement;
 namespace DarkRealms
 {
     [DefaultExecutionOrder(100)]
-    public sealed class WorldJourney : MonoBehaviour
+    public sealed partial class WorldJourney : MonoBehaviour
     {
         private static readonly string[] MerchantItemIds =
         {
             "ravenwatch_arming_sword", "fallen_watchman_cleaver", "ravenwatch_war_axe", "valenor_scale_coat", "crypt_ward_plate",
             "ravenwatch_trail_boots", "ravenwatch_iron_pauldrons", "ravenwatch_road_cloak", "ravenwatch_guard_helmet",
             "ravenwatch_watch_shield", "ravenwatch_lamellar_gloves", "valenor_travel_belt", "watchstone_amulet",
-            "ember_signet", "frostglass_ring"
+            "ember_signet", "frostglass_ring", "ravenwatch_hunting_bow"
         };
         [SerializeField] private PlayerMotor player;
         [SerializeField] private CinemachineCamera cameraRig;
@@ -92,6 +92,11 @@ namespace DarkRealms
         private CampaignSaveStore store;
         private bool dirty;
         private bool resettingActs;
+        internal const float CemeterySight = 12f;
+        private GameObject cemeteryShroud;
+        private Material cemeteryShroudMaterial;
+        internal bool InSight(Vector3 point) => Area != WorldArea.Cemetery ||
+            CombatTargeting.InRange(player.transform.position, point, CemeterySight);
         public bool CanResetActProgress => GameBalance.Settings.showActReset && store != null && !resettingActs;
         private readonly Dictionary<WorldArea, DungeonDiscovery> discoveries = new();
         private float saveAfter, noticeUntil, previousTimeScale;
@@ -164,6 +169,7 @@ namespace DarkRealms
 
         private void Start()
         {
+            ActOneAtmosphere.AddOutdoors();
             inventory = player.GetComponent<HeroInventory>();
             progression = player.GetComponent<HeroProgression>();
             combat = player.GetComponent<PlayerCombat>();
@@ -210,6 +216,8 @@ namespace DarkRealms
 
         private void OnDestroy()
         {
+            if (cemeteryShroudMaterial)
+                Destroy(cemeteryShroudMaterial);
             CloseDialogue();
             if (progression)
                 progression.Changed -= MarkDirty;
@@ -231,6 +239,7 @@ namespace DarkRealms
         {
             if (resettingActs)
                 return;
+            UpdateCemeteryShroud();
             if (VisibleDungeon is { } dungeon && dungeon.Explore(player.transform.position))
                 SaveDiscovery(dungeon);
             for (int i = 0; i < expeditions.Length; i++)
@@ -248,7 +257,44 @@ namespace DarkRealms
         }
 
         public bool IsSiteVisible(WorldSite site) => site && site.Area == Area &&
+            InSight(site.transform.position) &&
             (!VisibleDungeon || VisibleDungeon.IsVisible(site.transform.position));
+
+        private void UpdateCemeteryShroud()
+        {
+            if (Area != WorldArea.Cemetery)
+            {
+                if (cemeteryShroud)
+                    cemeteryShroud.SetActive(false);
+                return;
+            }
+            var camera = Camera.main;
+            if (!camera)
+                return;
+            if (!cemeteryShroud)
+            {
+                var shader = Resources.Load<Shader>("Cemetery Shroud");
+                if (!shader)
+                    return;
+                cemeteryShroudMaterial = new Material(shader);
+                cemeteryShroud = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                cemeteryShroud.name = "Cemetery fog of war";
+                cemeteryShroud.transform.SetParent(transform, false);
+                cemeteryShroud.GetComponent<Collider>().enabled = false;
+                var renderer = cemeteryShroud.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = cemeteryShroudMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                cemeteryShroud.transform.rotation = Quaternion.Euler(90, 0, 0);
+                cemeteryShroud.transform.localScale = Vector3.one * 115f;
+            }
+            cemeteryShroud.SetActive(true);
+            var hero = player.transform.position;
+            cemeteryShroud.transform.position = hero + Vector3.up * 5.2f;
+            var direction = camera.transform.forward;
+            var slope = direction / Mathf.Max(.1f, -direction.y);
+            cemeteryShroudMaterial.SetVector("_Hero", new Vector4(hero.x, hero.y, hero.z, CemeterySight));
+            cemeteryShroudMaterial.SetVector("_Slope", slope);
+        }
 
         public bool InReach(WorldSite site) => IsSiteVisible(site) &&
             CombatTargeting.InRange(player.transform.position, site.transform.position, 2f);

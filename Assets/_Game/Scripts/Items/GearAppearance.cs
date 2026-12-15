@@ -10,13 +10,20 @@ namespace DarkRealms
         [SerializeField] private GameObject[] bareHeads = System.Array.Empty<GameObject>();
         [SerializeField] private Transform shieldMount;
         [SerializeField] private GameObject[] starterArmorDetails = System.Array.Empty<GameObject>();
+        [SerializeField] private GameObject[] veteranBody = System.Array.Empty<GameObject>();
+        [SerializeField] private GameObject[] commonBody = System.Array.Empty<GameObject>();
+        [SerializeField] private GameObject veteranCoat;
+        [SerializeField] private GameObject veteranMantle;
+        [SerializeField] private EquipmentModel veteranScale, veteranPlate;
         private HeroInventory inventory;
         private HeroProgression progression;
         private PaintTarget[] weapons;
         private PaintTarget plate;
         private EquipmentModel equippedWeaponModel, equippedArmorModel;
         private ItemDefinition shownWeapon, shownArmor;
+        private EquipmentModel shownArmorTemplate;
         private readonly List<AccessoryMount> accessories = new();
+        private readonly List<GameObject> warriorPadding = new();
 
         private sealed class AccessoryMount
         {
@@ -78,6 +85,17 @@ namespace DarkRealms
         }
 
         public void ConfigureArmorDetails(GameObject[] details) => starterArmorDetails = details;
+        public void ConfigureVeteranMantle(GameObject mantle) => veteranMantle = mantle;
+
+        public void ConfigureVeteran(GameObject[] body, GameObject[] originals, GameObject coat,
+            EquipmentModel scale, EquipmentModel plateModel)
+        {
+            veteranBody = body;
+            commonBody = originals;
+            veteranCoat = coat;
+            veteranScale = scale;
+            veteranPlate = plateModel;
+        }
 
         private void Awake()
         {
@@ -102,6 +120,9 @@ namespace DarkRealms
                         limb.Find("Leather boot")?.gameObject, limb.Find("Boot toe seam")?.gameObject));
                 if (limb.name == "Arm pivot")
                 {
+                    var padding = limb.Find("Warrior padded shoulder");
+                    if (padding)
+                        warriorPadding.Add(padding.gameObject);
                     accessories.Add(new AccessoryMount(EquipmentSlot.Shoulders, limb, Vector3.zero));
                     accessories.Add(new AccessoryMount(EquipmentSlot.Gloves, limb, new Vector3(0, -.39f, .09f)));
                     var ring = limb.localPosition.x < 0f ? EquipmentSlot.Ring : EquipmentSlot.SecondRing;
@@ -109,19 +130,38 @@ namespace DarkRealms
                 }
             }
             inventory.Changed += Refresh;
-            progression.Changed += RefreshClass;
+            progression.Changed += Refresh;
             Refresh();
         }
 
         private void OnDestroy()
         {
             inventory.Changed -= Refresh;
-            progression.Changed -= RefreshClass;
+            progression.Changed -= Refresh;
         }
 
         private void RefreshClass()
         {
             var helmet = inventory.Equipped(EquipmentSlot.Helmet)?.Definition;
+            bool veteran = progression.Class == HeroClass.Warrior && veteranCoat;
+            bool showPadding = !veteran && progression.Class == HeroClass.Warrior && inventory.Equipped(EquipmentSlot.Shoulders) == null &&
+                inventory.Equipped(EquipmentSlot.Armor) == null;
+            foreach (var padding in warriorPadding)
+                padding.SetActive(showPadding);
+            foreach (var part in veteranBody)
+                part.SetActive(veteran && (part.name != "Veteran boots" || inventory.Equipped(EquipmentSlot.Boots) == null));
+            foreach (var part in commonBody)
+                part.SetActive(!veteran);
+            if (veteranMantle)
+                veteranMantle.SetActive(veteran && inventory.Equipped(EquipmentSlot.Cloak) == null &&
+                    inventory.Equipped(EquipmentSlot.Shoulders) == null);
+            if (veteranCoat)
+            {
+                veteranCoat.SetActive(veteran && !equippedArmorModel);
+                armor.enabled = !veteran && !equippedArmorModel;
+                foreach (var detail in starterArmorDetails)
+                    detail.SetActive(!veteran && !equippedArmorModel);
+            }
             for (int i = 0; i < bareHeads.Length; i++)
                 bareHeads[i].SetActive((!helmet || !helmet.Model) && i == (int)progression.Class);
             for (int i = 0; i < weapons.Length; i++)
@@ -133,6 +173,14 @@ namespace DarkRealms
         {
             var weaponItem = inventory.Equipped(EquipmentSlot.Weapon)?.Definition;
             var armorItem = inventory.Equipped(EquipmentSlot.Armor)?.Definition;
+            var armorTemplate = armorItem ? armorItem.Model : null;
+            if (armorItem && progression.Class == HeroClass.Warrior)
+                armorTemplate = armorItem.Id switch
+                {
+                    "valenor_scale_coat" when veteranScale => veteranScale,
+                    "crypt_ward_plate" when veteranPlate => veteranPlate,
+                    _ => armorTemplate
+                };
             var hand = weapon.transform.parent;
             if (weaponItem != shownWeapon)
             {
@@ -143,11 +191,12 @@ namespace DarkRealms
                     foreach (var target in weapons)
                         Apply(target, weaponItem);
             }
-            if (armorItem != shownArmor)
+            if (armorItem != shownArmor || armorTemplate != shownArmorTemplate)
             {
                 equippedArmorModel = ReplaceModel(equippedArmorModel, armorItem, armor.transform.parent,
-                    Vector3.zero, Quaternion.identity);
+                    Vector3.zero, Quaternion.identity, armorTemplate);
                 shownArmor = armorItem;
+                shownArmorTemplate = armorTemplate;
                 armor.enabled = !equippedArmorModel;
                 foreach (var detail in starterArmorDetails)
                     detail.SetActive(!equippedArmorModel);
@@ -160,7 +209,7 @@ namespace DarkRealms
         }
 
         private static EquipmentModel ReplaceModel(EquipmentModel current, ItemDefinition item,
-            Transform mount, Vector3 position, Quaternion rotation)
+            Transform mount, Vector3 position, Quaternion rotation, EquipmentModel template = null)
         {
             if (current)
             {
@@ -169,7 +218,7 @@ namespace DarkRealms
             }
             if (!item || !item.Model)
                 return null;
-            var model = Instantiate(item.Model, mount, false);
+            var model = Instantiate(template ? template : item.Model, mount, false);
             model.name = item.DisplayName;
             model.transform.SetLocalPositionAndRotation(position, rotation);
             model.Apply(item);

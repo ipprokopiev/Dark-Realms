@@ -201,6 +201,12 @@ namespace DarkRealms
                 casting ? -strike * 14f : direction * strike * Mathf.Lerp(62f, -69f, progress));
             float lift = 0f;
             float forward = 0f;
+            if (playerMotor && !casting && !unarmed && progress < 1f)
+            {
+                torso.x += strike * Mathf.Lerp(-9f, 16f, progress);
+                lift = -.045f * strike;
+                forward = strike * Mathf.Lerp(-.045f, .14f, progress);
+            }
             if (unarmed && progress < 1f)
             {
                 float punch = strike * Mathf.SmoothStep(0f, 1f, progress * 2.5f);

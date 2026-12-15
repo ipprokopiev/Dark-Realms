@@ -13,10 +13,50 @@ namespace DarkRealms.Editor
         {
             var scene = EditorSceneManager.OpenScene(ScenePath);
             DetailActOneLandmarks();
+            DetailActOneEntrances();
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("The Act I detail pass could not be saved.");
+        }
+
+        private static void DetailActOneEntrances()
+        {
+            var camp = GameObject.Find("/Ravenwatch Camp");
+            foreach (var light in camp.GetComponentsInChildren<Light>())
+                if (light.type == LightType.Point && !light.GetComponent<LanternFlicker>())
+                    light.gameObject.AddComponent<LanternFlicker>();
+
+            var slate = MaterialAt("Valenor Weathered Stone", "#474e53");
+            var bronze = MaterialAt("Royal Aged Gold", "#946e49");
+            foreach (var site in UnityEngine.Object.FindObjectsByType<WorldSite>())
+            {
+                if (site.Action != SiteAction.Travel || site.Destination is not
+                    (WorldArea.Crypt or WorldArea.Cellars or WorldArea.Ossuary or WorldArea.Throne))
+                    continue;
+                if (site.transform.Find("Entrance lanterns"))
+                    continue;
+                string tint = site.Destination switch
+                {
+                    WorldArea.Crypt => "#85e0c0",
+                    WorldArea.Cellars => "#a0c9ff",
+                    WorldArea.Ossuary => "#ff955b",
+                    _ => "#c2aaff"
+                };
+                var glow = MaterialAt(site.Destination + " Entrance Glass", tint, tint);
+                var entrance = Group("Entrance lanterns", site.transform, Vector3.zero);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var post = Group("Carved entrance post", entrance, new Vector3(side * 1.22f, 0, .18f));
+                    Part("Stone plinth", post, Vector3.up * .12f, new Vector3(.56f, .24f, .56f), slate);
+                    Part("Post shaft", post, Vector3.up * .66f, new Vector3(.32f, 1.03f, .35f), slate);
+                    Part("Bronze collar", post, Vector3.up * 1.18f, new Vector3(.42f, .10f, .42f), bronze);
+                    Part("Lantern glass", post, Vector3.up * 1.34f, new Vector3(.24f, .24f, .24f), glow);
+                    Part("Lantern cap", post, Vector3.up * 1.48f, new Vector3(.39f, .08f, .39f), bronze);
+                    AddDecorativePointLight(post, Vector3.up * 1.36f, tint);
+                    post.GetComponentInChildren<Light>().gameObject.AddComponent<LanternFlicker>();
+                }
+            }
         }
 
         private static void DetailActOneLandmarks()
