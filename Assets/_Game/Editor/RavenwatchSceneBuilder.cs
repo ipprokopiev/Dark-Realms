@@ -98,10 +98,12 @@ namespace DarkRealms.Editor
 
         public static void BuildWindows()
         {
+            string releaseDirectory = Environment.GetEnvironmentVariable("DARK_REALMS_WINDOWS_OUTPUT");
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = "Builds/Windows/Dark Realms.exe",
+                locationPathName = string.IsNullOrEmpty(releaseDirectory) ? "Builds/Windows/Dark Realms.exe" :
+                    Path.Combine(releaseDirectory, "Dark Realms.exe"),
                 target = BuildTarget.StandaloneWindows64
             };
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);

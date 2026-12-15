@@ -16,6 +16,16 @@
 - За редакция отвори тази папка с **Unity 6.7 LTS (6000.7.0f1)**. Зареди `Assets/_Game/Scenes/Act01/RavenwatchOutskirts.unity` и натисни **Play**.
 - За нов Windows билд използвай **File → Build Profiles** със сцената Ravenwatch Outskirts или извикай `DarkRealms.Editor.RavenwatchSceneBuilder.BuildWindows` с `-executeMethod`.
 
+### Публична Windows версия
+
+След като запишеш промените в Git, стартирай следната команда от папката на проекта на Windows с инсталиран Unity и вписан GitHub CLI.
+
+```powershell
+pwsh -File Tools/Publish-WindowsRelease.ps1 -Version v0.1.1-preview
+```
+
+Командата компилира изходния код от текущия commit в отделна папка, създава ZIP, качва commit-а и публикува проверения архив в GitHub Releases. Използвай нов номер за всяка версия. Задай `-PackageOnly` за локален ZIP без качване.
+
 ### Редактор на баланса
 
 - Стартирай **Dark Realms Balance Editor.exe** от папката с Windows версията. Избери враг, настрой шансовете и запази. Ако общият процент е под 100%, остатъкът е шансът да няма предмет. Магическите и редките проценти се прилагат след избора на предмет.
