@@ -528,6 +528,12 @@
 .inventory-cell { background-color: #11191f; border-color: #374349; }
 .inventory-item.rarity-magic, .gear-slot.rarity-magic { background-color: #17364b; border-color: #69b8ec; }
 .inventory-item.rarity-rare, .gear-slot.rarity-rare { background-color: #493319; border-color: #efb858; }
+.inventory-item.rarity-legendary, .gear-slot.rarity-legendary { background-color: #502615; border-color: #ff8439; }
+.inventory-item.rarity-set, .gear-slot.rarity-set { background-color: #12392e; border-color: #53e89d; }
+.forge-panel { background-color: #10191e; padding: 8px 12px; justify-content: space-around; flex-shrink: 0; }
+.forge-panel Label { font-size: 13px; color: #ebd5aa; }
+.forge-panel .forge-row { flex-direction: row; }
+.forge-row Button { flex-grow: 1; -unity-text-align: middle-center; font-size: 12px; }
 .inventory-item:hover, .gear-slot:hover { border-color: #fff1c8; }
 .inventory-item.selected, .inventory-item:focus, .gear-slot:focus, .sheet-button:focus {
     border-color: #fff2bd; background-color: #51432d;

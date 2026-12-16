@@ -1079,6 +1079,74 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator ForgeChargesOnceAndSocketsSurviveSave()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var merchant = world.MapSites.Single(site => site.Action == SiteAction.Trade);
+            var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(asset => asset.name == "Crypt Weapons");
+            var random = new System.Random(5);
+            var weapon = table.Generate(random);
+            var original = weapon.Bonuses;
+            Assert.That(inventory.Store(weapon) && inventory.Equip(weapon), Is.True);
+            Assert.That(inventory.Socket(weapon, Inlay.Fang), Is.False);
+            Assert.That(inventory.Forge(weapon, ItemRarity.Legendary), Is.False);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            yield return null;
+            yield return Click(merchant.transform.position + Vector3.up, MouseButton.Left);
+            yield return Until(() => world.Merchant == merchant);
+            for (int i = 0; i < 32 && inventory.Gold < 300; i++)
+            {
+                var stock = table.Generate(random);
+                Assert.That(inventory.Store(stock) && world.SellToMerchant(stock), Is.True);
+            }
+            int before = inventory.Gold;
+            Assert.That(inventory.Forge(weapon, ItemRarity.Set), Is.False);
+            Assert.That(inventory.Socket(weapon, Inlay.Fang), Is.True);
+            Assert.That(inventory.Socket(weapon, Inlay.Fang), Is.False);
+            Assert.That(inventory.Socket(weapon, Inlay.Ruby), Is.True);
+            Assert.That(inventory.Socket(weapon, Inlay.Sapphire), Is.True);
+            Assert.That(inventory.Forge(weapon, ItemRarity.Legendary), Is.True);
+            Assert.That(inventory.Forge(weapon, ItemRarity.Legendary), Is.False);
+            Assert.That(inventory.Gold, Is.EqualTo(before - HeroInventory.LegendaryCost -
+                HeroInventory.RuneCost - 2 * HeroInventory.GemCost));
+            string json = JsonUtility.ToJson(new CampaignSave { items = inventory.Record() });
+            inventory.Restore(JsonUtility.FromJson<CampaignSave>(json).items, table.Items);
+            var restored = inventory.Equipped(EquipmentSlot.Weapon);
+            Assert.That(restored.Rarity, Is.EqualTo(ItemRarity.Legendary));
+            Assert.That(restored.Rune, Is.EqualTo(Inlay.Fang));
+            Assert.That(restored.Gem, Is.EqualTo(Inlay.Sapphire));
+            Assert.That(restored.Bonuses.Damage, Is.EqualTo(original.Damage + 11));
+            Assert.That(restored.Bonuses.Health, Is.EqualTo(original.Health + 2));
+        }
+
+        [UnityTest]
+        public IEnumerator BothSetsStackAndLoseOnlyBrokenThresholds()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var catalog = Resources.FindObjectsOfTypeAll<ItemDefinition>()
+                .Where(item => ItemRoll.Family(item.Slot) != RelicSet.None)
+                .GroupBy(item => item.Slot).Select(group => group.First()).ToArray();
+            Assert.That(catalog.Length, Is.EqualTo(6));
+            var prototype = Resources.FindObjectsOfTypeAll<LootTable>().Single(asset => asset.name == "Crypt Armor")
+                .Generate(new System.Random(5));
+            inventory.Restore(catalog.Select(item => new SavedItem(prototype, default, true)
+                { id = item.Id, equippedSlot = item.Slot, rarity = ItemRarity.Set, affix = default }).ToArray(), catalog);
+            Assert.That(inventory.SetBonuses().Armor, Is.EqualTo(4));
+            Assert.That(inventory.SetBonuses().LifeRegeneration, Is.EqualTo(1f));
+            Assert.That(inventory.Unequip(EquipmentSlot.Shield), Is.True);
+            Assert.That(inventory.SetBonuses().Armor, Is.Zero);
+            Assert.That(inventory.SetBonuses().Health, Is.EqualTo(18));
+            Assert.That(inventory.Unequip(EquipmentSlot.Helmet), Is.True);
+            Assert.That(inventory.SetBonuses().Health, Is.Zero);
+            Assert.That(inventory.SetBonuses().Damage, Is.EqualTo(5));
+            Assert.That(inventory.Unequip(EquipmentSlot.Cloak), Is.True);
+            Assert.That(inventory.SetBonuses().LifeRegeneration, Is.Zero);
+            Assert.That(inventory.SetBonuses().Damage, Is.EqualTo(5));
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator HeavyAttackWarningExpandsAndCancelsWithItsOwner()
         {
             var feedback = Object.FindFirstObjectByType<CombatFeedback>();
@@ -1226,6 +1294,11 @@ namespace DarkRealms.Tests
             Assert.That(hud.Q("inventory-board").Query<VisualElement>(className: "inventory-cell").ToList(), Has.Count.EqualTo(128));
             Assert.That(hud.Q<Label>("inventory-capacity").text, Does.EndWith("/ 128 cells"));
             yield return ClickButton(hud.Q<Button>("item-0-0"));
+            yield return ClickButton(hud.Q<Button>("open-forge"));
+            Assert.That(hud.Q("forge-panel").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(hud.Q("inventory-board").style.display.value, Is.EqualTo(DisplayStyle.None));
+            yield return ClickButton(hud.Q<Button>("open-forge"));
+            Assert.That(hud.Q("inventory-board").style.display.value, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(hud.Q<Label>("item-detail").text, Does.Contain(item.DisplayName));
             Assert.That(hud.Q<Image>("detail-portrait").sprite, Is.Not.Null);
             yield return ClickButton(hud.Q<Button>("weapon-slot"));

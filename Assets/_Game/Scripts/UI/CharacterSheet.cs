@@ -37,7 +37,9 @@ namespace DarkRealms
         private CharacterPreview preview;
         private string actionNote;
         private float timeScaleBeforeOpen;
-        private bool gamepadMode;
+        private bool gamepadMode, forgeOpen;
+        private Button forgeButton;
+        private VisualElement forgePanel;
         private Label previewHint;
         public bool IsOpen { get; private set; }
 
@@ -91,6 +93,13 @@ namespace DarkRealms
             equipButton = root.Q<Button>("equip-item");
             dropButton = root.Q<Button>("drop-item");
             sortButton = root.Q<Button>("sort-inventory");
+            forgeButton = new Button(ToggleForge) { name = "open-forge", text = "Forge" };
+            forgeButton.AddToClassList("sheet-button");
+            sortButton.parent.Add(forgeButton);
+            forgePanel = new VisualElement { name = "forge-panel" };
+            forgePanel.AddToClassList("forge-panel");
+            forgePanel.style.display = DisplayStyle.None;
+            board.parent.Insert(board.parent.IndexOf(board) + 1, forgePanel);
             close = root.Q<Button>("close-sheet");
             train.clicked += Train;
             equipButton.clicked += EquipSelected;
@@ -139,6 +148,8 @@ namespace DarkRealms
         private void OnDisable()
         {
             Close();
+            forgeButton.RemoveFromHierarchy();
+            forgePanel.RemoveFromHierarchy();
             inventoryDrag.Dispose();
             preview.Dispose();
             progression.Changed -= RefreshIfOpen;
@@ -185,6 +196,7 @@ namespace DarkRealms
             if (!IsOpen)
                 return;
             inventoryDrag.Cancel();
+            forgeOpen = false;
             preview.Close();
             ShowHover(null);
             IsOpen = false;
@@ -317,6 +329,8 @@ namespace DarkRealms
             hoverName.text = ItemTitle(item);
             hoverName.style.color = RarityColor(item.Rarity);
             hoverStats.text = DescribeBonuses(item.Definition.Slot, item.Bonuses);
+            if (item.Rune != Inlay.Empty || item.Gem != Inlay.Empty)
+                hoverStats.text += $"\nRune: {item.Rune}   ·   Gem: {item.Gem}";
             hoverComparison.text = ComparisonFor(item);
         }
 
@@ -402,7 +416,7 @@ namespace DarkRealms
             }
             int total = size.x * size.y;
             int free = total - used;
-            capacity.text = free == 0 ? $"FULL  ·  {used} / {total}" : $"{used} / {total} cells  ·  {free} free";
+            capacity.text = free == 0 ? $"FULL  ·  {used} / {total}" : $"{free} free  ·  {used} / {total} cells";
             capacity.EnableInClassList("nearly-full", free > 0 && free <= total * .2f);
             capacity.EnableInClassList("full", free == 0);
             gold.text = $"{inventory.Gold} gold";
@@ -447,11 +461,90 @@ namespace DarkRealms
 
         private void RefreshSelection()
         {
+            if (selected != null && !inventory.Owns(selected))
+                selected = null;
             bool wearing = selected != null && inventory.Equipped(inventory.PreferredSlot(selected)) == selected;
             equipButton.text = wearing ? "Unequip" : "Equip";
             equipButton.SetEnabled(selected != null);
             dropButton.SetEnabled(selected != null && !wearing);
             RefreshInspection();
+            RefreshForge();
+        }
+
+        private void ToggleForge()
+        {
+            forgeOpen = !forgeOpen;
+            ShowHover(null);
+            actionNote = null;
+            RefreshSelection();
+        }
+
+        private void RefreshForge()
+        {
+            var item = selected;
+            bool available = inventory.Owns(item);
+            forgeOpen &= available;
+            forgeButton.SetEnabled(available);
+            forgeButton.text = forgeOpen ? "Back to bag" : "Forge";
+            board.style.display = forgeOpen ? DisplayStyle.None : DisplayStyle.Flex;
+            forgePanel.style.display = forgeOpen ? DisplayStyle.Flex : DisplayStyle.None;
+            forgePanel.Clear();
+            if (!forgeOpen)
+                return;
+
+            forgePanel.style.height = inventory.Grid.y * Cell;
+            int goldNow = inventory.Gold;
+            var family = ItemRoll.Family(item.Definition.Slot);
+            bool locked = item.Rarity is ItemRarity.Legendary or ItemRarity.Set;
+            var power = item.Definition.Slot switch
+            {
+                EquipmentSlot.Weapon => "+8 damage",
+                EquipmentSlot.Amulet or EquipmentSlot.Ring or EquipmentSlot.SecondRing => "+8 life, +0.6/s",
+                _ => "+3 armor, +9 life"
+            };
+            Line(locked ? $"FORGED   /   {item.Rarity}   ·   Permanent" : "ASCENSION   /   Choose once per item");
+            if (!locked)
+            {
+                var upgrades = Row();
+                Choice(upgrades, $"Legendary  {power}   ·   {HeroInventory.LegendaryCost}g",
+                    goldNow >= HeroInventory.LegendaryCost, () => inventory.Forge(item, ItemRarity.Legendary));
+                if (family != RelicSet.None)
+                    Choice(upgrades, $"{family}  +4 life   ·   {HeroInventory.SetCost}g",
+                        goldNow >= HeroInventory.SetCost, () => inventory.Forge(item, ItemRarity.Set));
+            }
+            else
+                Line(item.Rarity == ItemRarity.Legendary ? $"Legendary   ·   {power}" : $"{family}   ·   +4 life");
+            Line($"Ravenwatch   {inventory.Pieces(RelicSet.Ravenwatch)}/3   Helm, armor, shield    ·    2: +18 life    3: +4 armor");
+            Line($"Sareth   {inventory.Pieces(RelicSet.Sareth)}/3   Boots, shoulders, cloak    ·    2: +5 damage    3: +1 life/s");
+            Line($"RUNE   /   {item.Rune}     ·     {HeroInventory.RuneCost}g each");
+            var runes = Row();
+            Stone(runes, Inlay.Fang, "+2 damage", HeroInventory.RuneCost);
+            Stone(runes, Inlay.Aegis, "+1 armor", HeroInventory.RuneCost);
+            Line($"GEM   /   {item.Gem}     ·     {HeroInventory.GemCost}g each");
+            var gems = Row();
+            Stone(gems, Inlay.Ruby, "+6 life", HeroInventory.GemCost);
+            Stone(gems, Inlay.Emerald, "+0.25 life/s", HeroInventory.GemCost);
+            Stone(gems, Inlay.Sapphire, "+1 dmg, +2 life", HeroInventory.GemCost);
+            Line("Replacing a rune or gem destroys the previous one.");
+
+            void Line(string message) => forgePanel.Add(new Label(message));
+            VisualElement Row()
+            {
+                var row = new VisualElement();
+                row.AddToClassList("forge-row");
+                forgePanel.Add(row);
+                return row;
+            }
+            void Stone(VisualElement row, Inlay stone, string statsText, int cost) =>
+                Choice(row, $"{stone}  {statsText}", goldNow >= cost && item.Rune != stone && item.Gem != stone,
+                    () => inventory.Socket(item, stone));
+            void Choice(VisualElement row, string caption, bool enabled, System.Action action)
+            {
+                var button = new Button(action) { text = caption };
+                button.AddToClassList("sheet-button");
+                button.SetEnabled(enabled);
+                row.Add(button);
+            }
         }
 
         private void RefreshInspection()
@@ -615,8 +708,8 @@ namespace DarkRealms
             if (equipped == item)
                 return "Equipped";
 
-            var candidate = item.Bonuses;
-            var baseline = equipped?.Bonuses ?? default;
+            var candidate = item.Bonuses + inventory.SetBonuses(item);
+            var baseline = (equipped?.Bonuses ?? default(ItemBonuses)) + inventory.SetBonuses();
             string reference = equipped != null ? "equipped" : item.Definition.Slot == EquipmentSlot.Armor ? "starter gear" : "empty slot";
             var changes = new List<string>(4);
             if (candidate.Damage != baseline.Damage)
@@ -643,10 +736,14 @@ namespace DarkRealms
         {
             tile.EnableInClassList("rarity-magic", rarity == ItemRarity.Magic);
             tile.EnableInClassList("rarity-rare", rarity == ItemRarity.Rare);
+            tile.EnableInClassList("rarity-set", rarity == ItemRarity.Set);
+            tile.EnableInClassList("rarity-legendary", rarity == ItemRarity.Legendary);
         }
 
         public static Color RarityColor(ItemRarity rarity) => rarity switch
         {
+            ItemRarity.Set => new Color(.33f, .91f, .62f),
+            ItemRarity.Legendary => new Color(1f, .52f, .22f),
             ItemRarity.Magic => new Color(.49f, .73f, 1f),
             ItemRarity.Rare => new Color(.98f, .8f, .4f),
             _ => new Color(.92f, .88f, .79f)

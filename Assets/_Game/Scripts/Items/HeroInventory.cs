@@ -36,8 +36,67 @@ namespace DarkRealms
                 foreach (var item in gear)
                     if (item != null)
                         total += item.Bonuses;
-                return total;
+                return total + SetBonuses();
             }
+        }
+
+        public int Pieces(RelicSet family, ItemRoll replacement = null)
+        {
+            if (family == RelicSet.None)
+                return 0;
+            int count = 0;
+            for (int i = 0; i < gear.Length; i++)
+            {
+                var item = replacement != null && (int)replacement.Definition.Slot == i ? replacement : gear[i];
+                if (item != null && item.Set == family)
+                    count++;
+            }
+            return count;
+        }
+
+        public ItemBonuses SetBonuses(ItemRoll replacement = null)
+        {
+            int watch = Pieces(RelicSet.Ravenwatch, replacement);
+            int dust = Pieces(RelicSet.Sareth, replacement);
+            return new ItemBonuses
+            {
+                Health = watch >= 2 ? 18 : 0,
+                Armor = watch >= 3 ? 4 : 0,
+                Damage = dust >= 2 ? 5 : 0,
+                LifeRegeneration = dust >= 3 ? 1f : 0f
+            };
+        }
+
+        public const int RuneCost = 25, GemCost = 15, SetCost = 80, LegendaryCost = 140;
+        public bool Owns(ItemRoll item) => item != null &&
+            (Array.IndexOf(gear, item) >= 0 || entries.Any(entry => entry.Item == item));
+
+        public bool Socket(ItemRoll item, Inlay stone)
+        {
+            bool rune = stone is Inlay.Fang or Inlay.Aegis;
+            if (!rune && stone is not (Inlay.Ruby or Inlay.Emerald or Inlay.Sapphire))
+                return false;
+            int price = rune ? RuneCost : GemCost;
+            if (!Owns(item) || Gold < price || (rune ? item.Rune : item.Gem) == stone)
+                return false;
+            Gold -= price;
+            item.RestoreSockets(rune ? stone : item.Rune, rune ? item.Gem : stone);
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool Forge(ItemRoll item, ItemRarity quality)
+        {
+            if (!Owns(item) || item.Rarity is ItemRarity.Set or ItemRarity.Legendary)
+                return false;
+            int price = quality == ItemRarity.Set ? SetCost : LegendaryCost;
+            if (Gold < price || quality is not (ItemRarity.Legendary or ItemRarity.Set) ||
+                (quality == ItemRarity.Set && ItemRoll.Family(item.Definition.Slot) == RelicSet.None))
+                return false;
+            Gold -= price;
+            item.Promote(quality);
+            Changed?.Invoke();
+            return true;
         }
         public event Action Changed;
 
@@ -140,6 +199,7 @@ namespace DarkRealms
                 if (!definition)
                     continue;
                 var item = new ItemRoll(definition, record.rarity, record.prefix, record.affix);
+                item.RestoreSockets(record.rune, record.gem);
                 int slot = (int)(FitsSlot(item, record.equippedSlot) ? record.equippedSlot : PreferredSlot(item));
                 if (record.equipped && gear[slot] == null)
                 {

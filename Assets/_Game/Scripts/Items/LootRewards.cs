@@ -184,7 +184,20 @@ namespace DarkRealms
             inventory.GrantGold(settings.goldPerKill);
             var item = rule != null ? GameBalance.Roll(rule, random) : DefaultDrop();
             if (item != null)
+            {
+                if (rule == null)
+                {
+                    bool boss = reward.Enemy.TryGetComponent<BossCombat>(out _);
+                    bool elite = reward.Enemy.IsElite;
+                    int roll = random.Next(100);
+                    if (roll < (boss ? 40 : elite ? 15 : 3))
+                        item.Promote(ItemRarity.Legendary);
+                    else if (roll < (boss ? 80 : elite ? 40 : 10) &&
+                             ItemRoll.Family(item.Definition.Slot) != RelicSet.None)
+                        item.Promote(ItemRarity.Set);
+                }
                 Place(item, reward.Enemy.transform.position);
+            }
             defeats++;
             if (settings.potionDrop < 0 ? defeats <= 2 || defeats % 2 == 0 : random.Next(100) < settings.potionDrop)
                 PlacePotion(reward.Enemy.transform);
@@ -224,7 +237,7 @@ namespace DarkRealms
             if (NavMesh.SamplePosition(position, out var surface, 1.25f, NavMesh.AllAreas))
                 position = surface.position;
             var drop = Instantiate(template, position, Quaternion.identity, transform);
-            drop.Assign(item, highlights[(int)item.Rarity]);
+            drop.Assign(item, highlights[Mathf.Min((int)item.Rarity, highlights.Length - 1)]);
             drops.Add(drop);
         }
 

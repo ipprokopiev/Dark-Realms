@@ -36,6 +36,7 @@ namespace DarkRealms
     {
         public string id, prefix;
         public ItemRarity rarity;
+        public Inlay rune, gem;
         public ItemBonuses affix;
         public Vector2Int position;
         public bool equipped;
@@ -46,6 +47,8 @@ namespace DarkRealms
             id = item.Definition.Id;
             prefix = item.Prefix;
             rarity = item.Rarity;
+            rune = item.Rune;
+            gem = item.Gem;
             affix = item.Affix;
             position = cell;
             equipped = wearing;

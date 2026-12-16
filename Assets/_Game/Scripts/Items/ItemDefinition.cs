@@ -4,7 +4,9 @@ using UnityEngine;
 namespace DarkRealms
 {
     public enum EquipmentSlot { Weapon, Armor, Boots, Shoulders, Cloak, Helmet, Shield, Gloves, Belt, Amulet, Ring, SecondRing }
-    public enum ItemRarity { Common, Magic, Rare }
+    public enum ItemRarity { Common, Magic, Rare, Legendary, Set }
+    public enum RelicSet { None, Ravenwatch, Sareth }
+    public enum Inlay { Empty, Fang, Aegis, Ruby, Emerald, Sapphire }
 
     [Serializable]
     public struct ItemBonuses
@@ -40,14 +42,66 @@ namespace DarkRealms
     public sealed class ItemRoll
     {
         public ItemDefinition Definition { get; }
-        public ItemRarity Rarity { get; }
-        public ItemBonuses Bonuses { get; }
-        public string DisplayName { get; }
+        public ItemRarity Rarity { get; private set; }
+        public Inlay Rune { get; private set; }
+        public Inlay Gem { get; private set; }
+        public RelicSet Set => Rarity == ItemRarity.Set ? Family(Definition.Slot) : RelicSet.None;
+        public static RelicSet Family(EquipmentSlot slot) => slot switch
+        {
+            EquipmentSlot.Armor or EquipmentSlot.Helmet or EquipmentSlot.Shield => RelicSet.Ravenwatch,
+            EquipmentSlot.Boots or EquipmentSlot.Shoulders or EquipmentSlot.Cloak => RelicSet.Sareth,
+            _ => RelicSet.None
+        };
+
+        private readonly ItemBonuses original;
+        private readonly string originalName;
+        public string DisplayName => Rarity switch
+        {
+            ItemRarity.Legendary => LegendaryName + " · " + Definition.DisplayName,
+            ItemRarity.Set => Set + " · " + Definition.DisplayName,
+            _ => originalName
+        };
+        private string LegendaryName => Definition.Slot switch
+        {
+            EquipmentSlot.Weapon => "Emberfang",
+            EquipmentSlot.Amulet or EquipmentSlot.Ring or EquipmentSlot.SecondRing => "Veilheart",
+            _ => "Dawnkeeper"
+        };
+        public ItemBonuses Bonuses => original + QualityBonus + InlayBonus(Rune) + InlayBonus(Gem);
+        private ItemBonuses QualityBonus => Rarity switch
+        {
+            ItemRarity.Set => new ItemBonuses { Health = 4 },
+            ItemRarity.Legendary => Definition.Slot switch
+            {
+                EquipmentSlot.Weapon => new ItemBonuses { Damage = 8 },
+                EquipmentSlot.Amulet or EquipmentSlot.Ring or EquipmentSlot.SecondRing =>
+                    new ItemBonuses { Health = 8, LifeRegeneration = .6f },
+                _ => new ItemBonuses { Armor = 3, Health = 9 }
+            },
+            _ => default
+        };
+        public static ItemBonuses InlayBonus(Inlay stone) => stone switch
+        {
+            Inlay.Fang => new ItemBonuses { Damage = 2 },
+            Inlay.Aegis => new ItemBonuses { Armor = 1 },
+            Inlay.Ruby => new ItemBonuses { Health = 6 },
+            Inlay.Emerald => new ItemBonuses { LifeRegeneration = .25f },
+            Inlay.Sapphire => new ItemBonuses { Damage = 1, Health = 2 },
+            _ => default
+        };
+
+        internal void RestoreSockets(Inlay rune, Inlay gem)
+        {
+            Rune = rune is Inlay.Fang or Inlay.Aegis ? rune : Inlay.Empty;
+            Gem = gem is Inlay.Ruby or Inlay.Emerald or Inlay.Sapphire ? gem : Inlay.Empty;
+        }
+
+        internal void Promote(ItemRarity quality) => Rarity = quality;
         public string Prefix { get; }
         public ItemBonuses Affix { get; }
-        public int SalePrice => (1 + (int)Rarity) *
-            (8 + Mathf.Max(0, Bonuses.Damage) + 2 * Mathf.Max(0, Bonuses.Armor) +
-             Mathf.Max(0, Bonuses.Health) / 2 + Mathf.RoundToInt(10f * Mathf.Max(0f, Bonuses.LifeRegeneration)));
+        public int SalePrice => (1 + Mathf.Min(2, (int)Rarity)) *
+            (8 + Mathf.Max(0, original.Damage) + 2 * Mathf.Max(0, original.Armor) +
+             Mathf.Max(0, original.Health) / 2 + Mathf.RoundToInt(10f * Mathf.Max(0f, original.LifeRegeneration)));
         public int PurchasePrice => SalePrice + (SalePrice + 1) / 2;
 
         internal ItemRoll(ItemDefinition definition, ItemRarity rarity, string prefix, ItemBonuses bonus)
@@ -56,8 +110,8 @@ namespace DarkRealms
             Rarity = rarity;
             Prefix = prefix;
             Affix = bonus;
-            Bonuses = GameBalance.BonusesFor(definition) + bonus;
-            DisplayName = string.IsNullOrEmpty(prefix) ? definition.DisplayName : $"{prefix} {definition.DisplayName}";
+            original = GameBalance.BonusesFor(definition) + bonus;
+            originalName = string.IsNullOrEmpty(prefix) ? definition.DisplayName : $"{prefix} {definition.DisplayName}";
         }
     }
 }

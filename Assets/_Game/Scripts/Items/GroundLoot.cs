@@ -29,6 +29,17 @@ namespace DarkRealms
             Item = item;
             gem.sharedMaterial = highlight;
             ring.sharedMaterial = highlight;
+            MaterialPropertyBlock tint = null;
+            if (item.Rarity is ItemRarity.Legendary or ItemRarity.Set)
+            {
+                var color = CharacterSheet.RarityColor(item.Rarity);
+                tint = new MaterialPropertyBlock();
+                tint.SetColor("_BaseColor", color);
+                tint.SetColor("_Color", color);
+                tint.SetColor("_EmissionColor", color * 1.5f);
+            }
+            gem.SetPropertyBlock(tint);
+            ring.SetPropertyBlock(tint);
             gameObject.SetActive(true);
         }
 
