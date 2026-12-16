@@ -8,7 +8,7 @@ namespace DarkRealms
     [RequireComponent(typeof(AudioSource))]
     public sealed class CombatFeedback : MonoBehaviour
     {
-        public enum NumberKind { DamageToEnemy, DamageToHero, Healing }
+        public enum NumberKind { DamageToEnemy, DamageToHero, Healing, Critical }
 
         private sealed class Trace
         {
@@ -245,13 +245,14 @@ namespace DarkRealms
                 NumberShown?.Invoke(hero, healing, NumberKind.Healing);
         }
 
-        public void Hit(Vector3 position, int damage, bool hero = false)
+        public void Hit(Vector3 position, int damage, bool hero = false, bool critical = false)
         {
             Draw(position + Vector3.up * .91f, .48f, Vector3.forward, 360f, impact, .17f, .10f);
             if (damage > 0)
                 ImpactSparks(position + Vector3.up * .9f, hero);
             speaker.PlayOneShot(blow, .27f);
-            NumberShown?.Invoke(position, damage, hero ? NumberKind.DamageToHero : NumberKind.DamageToEnemy);
+            NumberShown?.Invoke(position, damage, hero ? NumberKind.DamageToHero :
+                critical ? NumberKind.Critical : NumberKind.DamageToEnemy);
         }
 
         private void ImpactSparks(Vector3 center, bool hero)

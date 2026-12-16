@@ -22,6 +22,15 @@ namespace DarkRealms
         private float nextPath, hitAt, nextStrike;
         private float slowedUntil;
         private float respawnAt;
+        private float disabledUntil, exposedUntil, poisonAt;
+        private int poisonTicks, poisonDamage;
+        private bool frozen;
+        public bool Stunned => !frozen && Time.time < disabledUntil;
+        public bool Frozen => frozen && Time.time < disabledUntil;
+        public bool Poisoned => poisonTicks > 0;
+        public bool Exposed => Time.time < exposedUntil;
+        public string Condition => Frozen ? "FROZEN" : Stunned ? "STUN" :
+            Poisoned ? "POISON" : Exposed ? "EXPOSED" : Time.time < slowedUntil ? "SLOW" : "";
         public bool HasBeenDefeated { get; private set; }
         public bool HiddenByFog { get; private set; }
         internal bool IsEngagingHero => isActiveAndEnabled && Vitals && Vitals.IsAlive && !HiddenByFog &&
@@ -132,6 +141,17 @@ namespace DarkRealms
                 }
                 return;
             }
+            if (Poisoned && (!hero.IsAlive || HiddenByFog ||
+                !CombatTargeting.InRange(home, hero.transform.position, Vitals.Profile.LeashRange)))
+                poisonTicks = 0;
+            while (Poisoned && Time.time >= poisonAt && Vitals.IsAlive)
+            {
+                poisonTicks--;
+                poisonAt += .75f;
+                ReceiveHit(poisonDamage);
+            }
+            if (!Vitals.IsAlive || Stunned || Frozen)
+                return;
             if (boss || HiddenByFog || !agent.isOnNavMesh)
                 return;
 
@@ -233,13 +253,90 @@ namespace DarkRealms
             agent.speed = MoveSpeed * (boss ? .82f : .52f);
         }
 
-        public int ReceiveHit(int damage)
+        internal void ApplyCondition(ActiveSkill source)
+        {
+            if (!Vitals.IsAlive || HiddenByFog)
+                return;
+            switch (source)
+            {
+                case ActiveSkill.ShieldBash:
+                case ActiveSkill.Earthsplitter:
+                    DisableMovement(false, source == ActiveSkill.ShieldBash ? 1.1f : .65f);
+                    break;
+                case ActiveSkill.FrostRing:
+                case ActiveSkill.ColdSnap:
+                    DisableMovement(true, source == ActiveSkill.FrostRing ? .65f : 1.25f);
+                    break;
+                case ActiveSkill.GraveMist:
+                case ActiveSkill.Wither:
+                case ActiveSkill.CorpseBloom:
+                    int power = source == ActiveSkill.GraveMist ? 4 : 7;
+                    if (boss || name is "Restless Dead" or "Fallen Watchman" or "Crypt Sentry" or "Grave Warden" or "Tomb Archer")
+                        power = Mathf.CeilToInt(power * .5f);
+                    // Refresh without postponing the next tick or stacking multiple timers.
+                    if (!Poisoned)
+                        poisonAt = Time.time + .75f;
+                    poisonDamage = Poisoned ? Mathf.Max(power, poisonDamage) : power;
+                    poisonTicks = 4;
+                    break;
+                default:
+                    return;
+            }
+            exposedUntil = Time.time + 2.5f;
+        }
+
+        private void DisableMovement(bool ice, float duration)
+        {
+            if (boss)
+            {
+                Slow(duration);
+                return;
+            }
+            if (ice ? name is "Cinder Acolyte" or "Ember Revenant" or "Cinder Hound" :
+                name is "Grave Warden" or "Penitent Monk" or "Bellkeeper")
+                duration *= .5f;
+            if (disabledUntil <= Time.time + duration)
+            {
+                frozen = ice;
+                disabledUntil = Time.time + duration;
+            }
+            if (state == State.Windup)
+            {
+                pose.CancelAttack();
+                feedback.CancelWarning(transform);
+            }
+            if (agent.isOnNavMesh)
+                agent.ResetPath();
+            state = State.Pursue;
+            nextPath = 0f;
+            nextStrike = Mathf.Max(nextStrike, disabledUntil + .12f);
+        }
+
+        private void ClearConditions()
+        {
+            disabledUntil = exposedUntil = poisonAt = 0f;
+            poisonTicks = poisonDamage = 0;
+            frozen = false;
+        }
+
+        public int ReceivePrimary(int damage)
+        {
+            bool critical = Exposed;
+            int dealt = ReceiveHit(critical ? Mathf.RoundToInt(damage * 1.5f) : damage, critical);
+            if (critical && dealt > 0)
+                exposedUntil = 0f;
+            return dealt;
+        }
+
+        public int ReceiveHit(int damage) => ReceiveHit(damage, false);
+
+        private int ReceiveHit(int damage, bool critical)
         {
             if (boss)
                 damage = boss.LimitDamage(damage);
             if (!Vitals.TakeDamage(damage, out int dealt))
                 return 0;
-            feedback.Hit(transform.position, dealt);
+            feedback.Hit(transform.position, dealt, critical: critical);
             if (Vitals.IsAlive && state != State.Windup
                 && CombatTargeting.InRange(home, hero.transform.position, Vitals.Profile.LeashRange))
                 state = State.Pursue;
@@ -248,6 +345,7 @@ namespace DarkRealms
 
         public void ResetEnemy()
         {
+            ClearConditions();
             HasBeenDefeated = false;
             feedback.CancelWarning(transform);
             agent.enabled = false;
@@ -276,6 +374,7 @@ namespace DarkRealms
 
         private void Die()
         {
+            ClearConditions();
             HasBeenDefeated = true;
             respawnAt = Time.time + GameBalance.Settings.respawnSeconds;
             feedback.CancelWarning(transform);

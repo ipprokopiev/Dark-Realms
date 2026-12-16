@@ -230,8 +230,9 @@ namespace DarkRealms
             if (showTarget)
             {
                 bool selected = enemy == combat.Target;
-                foeName.text = enemy.name;
-                foeState.text = selected ? "ATTACKING" : "LMB  ATTACK";
+                string condition = enemy.Condition;
+                foeState.text = condition.Length > 0 ? condition : selected ? "ATTACKING" : "LMB  ATTACK";
+                foeName.text = enemy.Exposed ? $"{enemy.name}  ·  CRIT" : enemy.name;
                 foePanel.EnableInClassList("target-selected", selected);
                 foeHealth.Refresh(enemy.Vitals.Health, enemy.Vitals.MaxHealth);
             }
@@ -373,8 +374,11 @@ namespace DarkRealms
             {
                 CombatFeedback.NumberKind.DamageToHero => $"-{amount}",
                 CombatFeedback.NumberKind.Healing => $"+{amount}",
+                CombatFeedback.NumberKind.Critical => $"{amount}!",
                 _ => amount.ToString()
             };
+            number.Label.style.color = kind == CombatFeedback.NumberKind.Critical
+                ? new StyleColor(new Color(1f, .79f, .26f)) : new StyleColor(StyleKeyword.Null);
             number.Label.EnableInClassList("hero-damage", kind == CombatFeedback.NumberKind.DamageToHero);
             number.Label.EnableInClassList("healing-number", kind == CombatFeedback.NumberKind.Healing);
         }

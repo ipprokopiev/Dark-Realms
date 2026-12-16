@@ -191,7 +191,7 @@ namespace DarkRealms
             bool counter = CounterRemaining > 0f;
             if (counter)
                 damage = Mathf.RoundToInt(damage * 1.35f);
-            int dealt = CanReach(strikeTarget, stats.PrimaryRange) ? strikeTarget.ReceiveHit(damage) : 0;
+            int dealt = CanReach(strikeTarget, stats.PrimaryRange) ? strikeTarget.ReceivePrimary(damage) : 0;
             if (counter && dealt > 0)
             {
                 counterUntil = 0f;
@@ -372,7 +372,7 @@ namespace DarkRealms
                     ? progression.Attribute(HeroAttribute.Strength)
                     : progression.Attribute(HeroAttribute.Intelligence);
                 int dealt = encounter.HitArea(castPoint, skill.Radius, skill.Power + bonus * 2, obstacles,
-                    skill.Effect == SkillEffect.Slow);
+                    skill.Effect == SkillEffect.Slow, source: charging);
                 if (skill.Effect == SkillEffect.Drain)
                     Vitals.Heal(dealt / 2);
             }

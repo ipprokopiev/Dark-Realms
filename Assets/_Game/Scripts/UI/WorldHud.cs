@@ -293,7 +293,9 @@ namespace DarkRealms
             bossPanel.style.display = showBoss ? DisplayStyle.Flex : DisplayStyle.None;
             if (showBoss)
             {
-                bossName.text = boss.Title;
+                var opponent = boss.GetComponent<RavenwatchEnemy>();
+                bossName.text = opponent.Exposed ? $"{boss.Title}  ·  CRIT" :
+                    opponent.Poisoned ? $"{boss.Title}  ·  POISON" : boss.Title;
                 bossPhase.text = wardCount > 0 ? $"Release the Soul Wards  ·  {wardCount} left" :
                     boss.TelegraphName ?? boss.PhaseName;
                 bossFill.style.width = Length.Percent(100f * boss.Vitals.Health / boss.Vitals.MaxHealth);

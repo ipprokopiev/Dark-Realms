@@ -855,6 +855,44 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator ShieldBashOpensExactlyOneCriticalPrimary()
+        {
+            yield return WarpToCourtyard();
+            var enemy = WestGuardian();
+            var encounter = Object.FindAnyObjectByType<CombatEncounter>();
+            encounter.HitArea(enemy.transform.position, .25f, 1, 0, source: ActiveSkill.ShieldBash);
+            Assert.That(enemy.Stunned && enemy.Exposed, Is.True);
+            Assert.That(enemy.ReceivePrimary(0), Is.Zero);
+            Assert.That(enemy.Exposed, Is.True);
+            Assert.That(enemy.ReceivePrimary(4), Is.EqualTo(6));
+            Assert.That(enemy.ReceivePrimary(4), Is.EqualTo(4));
+            Assert.That(enemy.Exposed, Is.False);
+            enemy.ResetEnemy();
+            Assert.That(enemy.Stunned, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator FrostExpiresBeforeExposureAndPoisonRefreshesWithoutStacking()
+        {
+            yield return WarpToCourtyard();
+            var enemy = WestGuardian();
+            var encounter = Object.FindAnyObjectByType<CombatEncounter>();
+            encounter.HitArea(enemy.transform.position, .25f, 1, 0, true, source: ActiveSkill.FrostRing);
+            Assert.That(enemy.Frozen, Is.True);
+            yield return new WaitForSeconds(.8f);
+            Assert.That(enemy.Frozen, Is.False);
+            Assert.That(enemy.Exposed, Is.True);
+            for (int i = 0; i < 2; i++)
+                encounter.HitArea(enemy.transform.position, .25f, 1, 0, source: ActiveSkill.GraveMist);
+            int before = enemy.Vitals.Health;
+            Assert.That(enemy.Poisoned, Is.True);
+            yield return Until(() => enemy.Vitals.Health < before);
+            Assert.That(before - enemy.Vitals.Health, Is.EqualTo(2));
+            enemy.ResetEnemy();
+            Assert.That(enemy.Poisoned || enemy.Exposed || enemy.Frozen, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator GuardCannotHitBehindItsTelegraph()
         {
             yield return WarpToCourtyard();
