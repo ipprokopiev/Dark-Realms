@@ -685,6 +685,37 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator TabSelectsNearestThenCyclesWithoutRepeating()
+        {
+            yield return WarpToCourtyard();
+            var first = WestGuardian();
+            var second = Object.FindAnyObjectByType<CombatEncounter>().Guardians.First(e => e != first);
+            var agent = second.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(player.transform.position + new Vector3(4f, 0, -2.5f)), Is.True);
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
+            yield return null;
+            Assert.That(combat.Target, Is.SameAs(first));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
+            yield return null;
+            Assert.That(combat.Target, Is.SameAs(second));
+        }
+
+        [UnityTest]
+        public IEnumerator ShiftClickOnEmptyGroundKeepsAttackTarget()
+        {
+            yield return WarpToCourtyard();
+            var enemy = WestGuardian();
+            Assert.That(combat.SelectTarget(enemy), Is.True);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftShift));
+            yield return null;
+            yield return Click(player.transform.position + Vector3.back * 2f, MouseButton.Left);
+            Assert.That(combat.Target, Is.SameAs(enemy));
+        }
+
+        [UnityTest]
         public IEnumerator LeftClickBesideAnEnemySelectsIt()
         {
             var enemy = WestGuardian();
