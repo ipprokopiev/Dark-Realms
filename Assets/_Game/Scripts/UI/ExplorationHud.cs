@@ -269,7 +269,8 @@ namespace DarkRealms
             RefreshPotionSlot(manaPotions, PotionKind.Mana, pad ? "D-pad Down  Mana" : "2  Mana");
             RefreshPotionStatus();
             int comboHits = combat.ComboHits;
-            combo.text = comboHits switch
+            float counter = combat.CounterRemaining;
+            combo.text = counter > 0f ? $"Counter +35%  {Mathf.Ceil(counter * 10f) * .1f:0.0}s" : comboHits switch
             {
                 2 => progression.Class switch
                 {
