@@ -400,7 +400,11 @@ namespace DarkRealms
                 Position(button, entry.Position, item.Definition.Size, 2f);
                 board.Add(button);
             }
-            capacity.text = $"{used} / {size.x * size.y} cells";
+            int total = size.x * size.y;
+            int free = total - used;
+            capacity.text = free == 0 ? $"FULL  ·  {used} / {total}" : $"{used} / {total} cells  ·  {free} free";
+            capacity.EnableInClassList("nearly-full", free > 0 && free <= total * .2f);
+            capacity.EnableInClassList("full", free == 0);
             gold.text = $"{inventory.Gold} gold";
             sortButton.SetEnabled(inventory.Entries.Count > 0);
         }
