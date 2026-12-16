@@ -16,6 +16,9 @@ namespace DarkRealms
         private HeroProgression progression;
         private Label objective, distance, foeName, foeState;
         private readonly Label[] skillLabels = new Label[ActiveSkills.SlotCount];
+        private readonly VisualElement[] recoveryBars = new VisualElement[ActiveSkills.SlotCount];
+        private readonly float[] recoveryPeaks = new float[ActiveSkills.SlotCount];
+        private readonly ActiveSkill[] tracked = new ActiveSkill[ActiveSkills.SlotCount];
         private readonly Label[] skillTimers = new Label[ActiveSkills.SlotCount];
         private readonly List<DamageNumber> damageNumbers = new();
         private Label level, lootText, dodge, combo, potionCooldown;
@@ -54,6 +57,11 @@ namespace DarkRealms
                 timer.AddToClassList("skill-cooldown");
                 var slot = new VisualElement { pickingMode = PickingMode.Ignore };
                 slot.AddToClassList("active-slot");
+                var strip = new VisualElement { pickingMode = PickingMode.Ignore };
+                strip.AddToClassList("recovery-strip");
+                recoveryBars[i] = strip;
+                recoveryPeaks[i] = 0f;
+                slot.Add(strip);
                 slot.Add(label);
                 slot.Add(timer);
                 bar.Add(slot);
@@ -242,6 +250,13 @@ namespace DarkRealms
                     timer.text = countdown;
                 bool ready = combat.IsReady(skill);
                 label.parent.EnableInClassList("unavailable", !ready);
+                label.parent.EnableInClassList("queued", combat.IsBuffered(skill));
+                if (tracked[i] != skill || cooldown <= 0f)
+                    recoveryPeaks[i] = 0f;
+                tracked[i] = skill;
+                recoveryPeaks[i] = Mathf.Max(recoveryPeaks[i], cooldown);
+                float progress = cooldown > 0f ? 1f - cooldown / recoveryPeaks[i] : (ready ? 1f : 0f);
+                recoveryBars[i].style.width = Length.Percent(Mathf.Round(progress * 100f));
             }
             float dodgeCooldown = combat.CooldownRemaining(ActiveSkill.VeilStep);
             string dodgeKey = pad ? "B" : "SPACE";
@@ -411,6 +426,7 @@ namespace DarkRealms
         {
             private readonly VisualElement fill;
             private readonly Label value;
+            private readonly Label lifeTitle;
             private readonly bool vertical;
             private int previous = -1, previousMax = -1;
 
@@ -419,6 +435,8 @@ namespace DarkRealms
                 fill = root.Q(name + "-fill");
                 value = root.Q<Label>(name + "-value");
                 this.vertical = vertical;
+                if (name == "health")
+                    lifeTitle = fill.parent.Q<Label>(className: "vital-label");
             }
 
             public void Refresh(int amount, int max)
@@ -430,6 +448,12 @@ namespace DarkRealms
                     fill.style.height = fraction;
                 else
                     fill.style.width = fraction;
+                if (lifeTitle != null)
+                {
+                    bool critical = amount > 0 && amount <= max * .3f;
+                    lifeTitle.text = critical ? "LOW LIFE" : "LIFE";
+                    fill.parent.parent.EnableInClassList("critical", critical);
+                }
                 value.text = $"{amount} / {max}";
                 previous = amount;
                 previousMax = max;
