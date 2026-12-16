@@ -348,6 +348,10 @@ namespace DarkRealms
             Caption(tree, $"MASTERY     /     {progression.SkillPoints} points available", "tree-heading");
             Caption(tree, "Base skills unlock by level. Follow a branch from left to right to reduce cooldowns. Changing class refunds mastery points.", "tree-help");
             var buttons = new Button[ClassSkills.PerClass];
+            var detailRow = new VisualElement { name = "mastery-detail" };
+            var description = Caption(detailRow, "", "mastery-description");
+            var learn = ActionButton(detailRow, "master-skill", "", () => progression.Master(node));
+            learn.AddToClassList("primary-action");
             for (int branch = 0; branch < 2; branch++)
             {
                 var row = new VisualElement();
@@ -382,11 +386,7 @@ namespace DarkRealms
                 }
             }
 
-            var detailRow = new VisualElement { name = "mastery-detail" };
             tree.Add(detailRow);
-            var description = Caption(detailRow, "", "mastery-description");
-            var learn = ActionButton(detailRow, "master-skill", "", () => progression.Master(node));
-            learn.AddToClassList("primary-action");
             Inspect();
 
             void Inspect()
