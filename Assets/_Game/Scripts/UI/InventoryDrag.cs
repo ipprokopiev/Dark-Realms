@@ -19,6 +19,7 @@ namespace DarkRealms
         private Button source, highlightedSlot;
         private ItemRoll item;
         private Vector2 pressPoint, grabOffset;
+        private float cardScale;
         private int pointer = -1;
         private bool dragging;
         public bool IsDragging => dragging;
@@ -61,8 +62,9 @@ namespace DarkRealms
             pressPoint = evt.position;
             Vector2 size = (Vector2)item.Definition.Size * cellSize;
             // Preserve the cell the player grabbed, including when dragging a multi-cell item.
-            grabOffset = equippedSlot.HasValue ? size * .5f :
-                pressPoint - button.worldBound.position + Vector2.one * 2f;
+            cardScale = button.layout.width > 0f ? button.worldBound.width / button.layout.width : 1f;
+            grabOffset = equippedSlot.HasValue ? size * (.5f * cardScale) :
+                pressPoint - button.worldBound.position + Vector2.one * (2f * cardScale);
             sheet.CapturePointer(pointer);
             evt.StopImmediatePropagation();
         }
@@ -85,8 +87,8 @@ namespace DarkRealms
             source.AddToClassList("inventory-drag-source");
             ghost = new Image { name = "inventory-drag-ghost", pickingMode = PickingMode.Ignore, scaleMode = ScaleMode.ScaleToFit };
             ghost.AddToClassList("inventory-drag-ghost");
-            ghost.style.width = item.Definition.Size.x * cellSize;
-            ghost.style.height = item.Definition.Size.y * cellSize;
+            ghost.style.width = item.Definition.Size.x * cellSize * cardScale;
+            ghost.style.height = item.Definition.Size.y * cellSize * cardScale;
             ItemPortraits.Show(ghost, item.Definition, item.Definition.Slot);
             sheet.Add(ghost);
             placement = new VisualElement { pickingMode = PickingMode.Ignore };

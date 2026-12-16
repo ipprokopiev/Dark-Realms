@@ -167,6 +167,8 @@ namespace DarkRealms
 
         private void Awake() => GameBalance.Reload(items);
 
+        internal event Action<bool> CampaignReady;
+
         private void Start()
         {
             ActOneAtmosphere.AddOutdoors();
@@ -211,6 +213,7 @@ namespace DarkRealms
                 sarethRecords.gameObject.SetActive(SarethStage >= 8);
             progression.Changed += MarkDirty;
             inventory.Changed += MarkDirty;
+            CampaignReady?.Invoke(save != null);
             Debug.Log($"Ravenwatch: world checkpoint ready ({Area}).", this);
         }
 
@@ -524,6 +527,7 @@ namespace DarkRealms
                 return false;
             }
             combat.CancelAttack();
+            combat.ResetCounter();
             cameraRig.OnTargetObjectWarped(player.transform, player.transform.position - previous);
             Area = area;
             return true;

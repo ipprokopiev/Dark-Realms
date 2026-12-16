@@ -33,7 +33,7 @@ namespace DarkRealms
         }
 
         public int HitArea(Vector3 center, float radius, int damage, LayerMask obstacles, bool slows = false,
-            RavenwatchEnemy except = null)
+            RavenwatchEnemy except = null, ActiveSkill source = ActiveSkill.Empty)
         {
             int dealt = 0;
             HitGroup(enemies);
@@ -47,7 +47,11 @@ namespace DarkRealms
                     if (enemy != except && enemy.isActiveAndEnabled && enemy.Vitals.IsAlive && !enemy.HiddenByFog &&
                         CombatTargeting.CanReach(center, enemy.transform.position, radius, obstacles))
                     {
-                        dealt += enemy.ReceiveHit(damage);
+                        int hit = enemy.ReceiveHit(damage);
+                        dealt += hit;
+                        if (hit <= 0 || !enemy.Vitals.IsAlive)
+                            continue;
+                        enemy.ApplyCondition(source);
                         if (slows)
                             enemy.Slow(2.4f);
                     }

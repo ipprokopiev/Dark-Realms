@@ -24,6 +24,59 @@ namespace DarkRealms.Tests
         private InputSettings.EditorInputBehaviorInPlayMode previousEditorInput;
         private InputSettings.BackgroundBehavior previousBackgroundInput;
 
+        private static IEnumerator LoadCampaign()
+        {
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            var screen = Object.FindAnyObjectByType<CharacterSheet>();
+            yield return Until(() => screen.MenuOpen);
+            Assert.That(Time.timeScale, Is.Zero);
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.That(hud.Q<Button>("campaign-start"), Is.Not.Null);
+            // Gameplay fixtures rely on the unmodified default shortcut layout.
+            screen.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator HeroRosterAndMasteryRespectCampAndSkillPoints()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var hero = player.GetComponent<HeroProgression>();
+            var sheet = Object.FindAnyObjectByType<CharacterSheet>();
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return Until(() => sheet.MenuOpen);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return ClickButton(hud.Q<Button>("campaign-class"));
+            yield return ClickButton(hud.Q<Button>("hero-Sorcerer"));
+            Assert.That(hero.Class, Is.EqualTo(HeroClass.Warrior));
+            yield return ClickButton(hud.Q<Button>("hero-confirm"));
+            Assert.That(hero.Class, Is.EqualTo(HeroClass.Sorcerer));
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(hero.Master(0), Is.False);
+            hero.GrantExperience(hero.ExperienceToLevel);
+            int points = hero.SkillPoints;
+            Assert.That(hero.Master(2), Is.False);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.K));
+            yield return Until(() => sheet.IsOpen);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return ClickButton(hud.Q<Button>("node-Ember"));
+            yield return ClickButton(hud.Q<Button>("master-skill"));
+            Assert.That(hero.Mastered(0), Is.True);
+            Assert.That(hero.Master(0), Is.False);
+            Assert.That(hero.SkillPoints, Is.EqualTo(points - 1));
+            Assert.That(hero.ClassCooldown(ActiveSkill.Ember),
+                Is.EqualTo(ClassSkills.Get(ActiveSkill.Ember).Cooldown * .85f).Within(.0001f));
+            sheet.Close();
+            var save = new CampaignSave();
+            hero.Record(save);
+            hero.Restore(JsonUtility.FromJson<CampaignSave>(JsonUtility.ToJson(save)));
+            Assert.That(hero.Mastered(0), Is.True);
+            Assert.That(hero.ChooseClass(HeroClass.Warrior), Is.True);
+            Assert.That(hero.SkillPoints, Is.EqualTo(points));
+            Assert.That(hero.Mastered(0), Is.False);
+        }
+
         [UnitySetUp]
         public IEnumerator OpenPrototype()
         {
@@ -35,7 +88,7 @@ namespace DarkRealms.Tests
             balanceFile = Path.Combine(saveFolder, BalanceProfile.FileName);
             File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile { normalDrop = 100, bossDrop = 100 }));
             System.Environment.SetEnvironmentVariable("DARK_REALMS_BALANCE_FILE", balanceFile);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             player = Object.FindAnyObjectByType<PlayerMotor>();
             combat = player.GetComponent<PlayerCombat>();
@@ -93,7 +146,7 @@ namespace DarkRealms.Tests
                 }
             };
             File.WriteAllText(balanceFile, JsonUtility.ToJson(profile));
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Travel(WorldArea.Outskirts), Is.True);
@@ -198,7 +251,7 @@ namespace DarkRealms.Tests
                 area = WorldArea.Camp, quest = QuestStage.Finale, seed = 42, level = 1,
                 attributes = new int[4], items = System.Array.Empty<SavedItem>()
             });
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             var agent = Object.FindAnyObjectByType<PlayerMotor>().GetComponent<NavMeshAgent>();
@@ -224,7 +277,7 @@ namespace DarkRealms.Tests
             Assert.That(agent.Warp(contact.transform.position), Is.True);
             Assert.That(world.Interact(contact), Is.True);
             yield return Until(() => store.Load()?.sarethStage == 3);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Area, Is.EqualTo(WorldArea.GoldenDust));
@@ -249,7 +302,7 @@ namespace DarkRealms.Tests
             yield return Until(() => store.Load()?.sarethStage == 4);
             Assert.That(store.Load().items.Any(entry => entry.id == "sareth_kingguard_axe"), Is.True);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Area, Is.EqualTo(WorldArea.EternalKings));
@@ -295,7 +348,7 @@ namespace DarkRealms.Tests
             devourer.ReceiveHit(devourer.Vitals.Health);
             yield return Until(() => store.Load()?.sarethStage == 8);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Area, Is.EqualTo(WorldArea.BuriedEmpire));
@@ -327,7 +380,7 @@ namespace DarkRealms.Tests
         public IEnumerator DisablingActResetHidesTheButtonAndBlocksReset()
         {
             File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile { showActReset = false }));
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var world = Object.FindAnyObjectByType<WorldJourney>();
             var sheet = Object.FindAnyObjectByType<CharacterSheet>();
@@ -346,7 +399,7 @@ namespace DarkRealms.Tests
             {
                 respawnSeconds = 2f, respawnDistance = 20f
             }));
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Travel(WorldArea.Outskirts), Is.True);
@@ -395,7 +448,7 @@ namespace DarkRealms.Tests
                 area = WorldArea.Crypt, quest = QuestStage.ExploreCrypt, seed = 42, level = 1,
                 attributes = new int[4], items = System.Array.Empty<SavedItem>()
             });
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var world = Object.FindAnyObjectByType<WorldJourney>();
             var dungeon = world.Crypt;
@@ -434,7 +487,7 @@ namespace DarkRealms.Tests
             Assert.That(actor.GetComponent<HeroInventory>().Entries[0].Item.Definition.Id, Is.EqualTo(itemId));
             yield return Until(() => store.Load()?.discoveries?.Any(state => state.chestOpened) == true);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             dungeon = world.Crypt;
@@ -484,6 +537,29 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator MapZoomKeepsMarkersTransparentToClicks()
+        {
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            yield return Until(() => hud.Q("map-hero") != null);
+            var map = hud.Q("world-map");
+            foreach (var name in new[] { "map-hero", "map-loot", "map-target", "map-route" })
+                Assert.That(map.Q(name).pickingMode, Is.EqualTo(PickingMode.Ignore), name);
+            float width = map.worldBound.width;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.M));
+            yield return Until(() => hud.Q<Label>("map-key").text.Contains("Shrink"));
+            yield return null;
+            Assert.That(map.worldBound.width, Is.GreaterThanOrEqualTo(width));
+            Assert.That(map.worldBound.width, Is.LessThanOrEqualTo(width * 2f + .1f));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.M));
+            yield return Until(() => hud.Q<Label>("map-key").text.Contains("Enlarge"));
+            yield return null;
+            Assert.That(map.worldBound.width, Is.EqualTo(width).Within(.1f));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        }
+
+        [UnityTest]
         public IEnumerator HudInventoryAndJournalResolveToBakedTextOnStartup()
         {
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
@@ -496,6 +572,13 @@ namespace DarkRealms.Tests
             VerifyText(root.Q<Label>("world-place"));
             VerifyText(root.Q<Label>("world-objective"));
             VerifyText(root.Q<Label>("active-RightMouse"));
+            var bar = root.Q("active-bar");
+            Assert.That(bar.Query<VisualElement>(className: "skill-mark").ToList(), Has.Count.EqualTo(ActiveSkills.SlotCount));
+            foreach (var binding in bar.Query<Label>(className: "skill-key").ToList())
+                VerifyText(binding);
+            Assert.That(root.Query<VisualElement>(className: "seal-glass").ToList(), Has.Count.EqualTo(2));
+            foreach (var glass in root.Query<VisualElement>(className: "seal-glass").ToList())
+                Assert.That(glass.pickingMode, Is.EqualTo(PickingMode.Ignore));
             VerifyText(root.Q<Button>("open-inventory"));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.J));
@@ -660,6 +743,62 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator VisibleMeshOutsideTheBodyCapsuleAcceptsHoverAndAttack()
+        {
+            var enemy = WestGuardian();
+            yield return WarpToCourtyard();
+            var camera = Camera.main;
+            var navigation = Object.FindAnyObjectByType<ClickNavigation>();
+            var part = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            part.GetComponent<Collider>().enabled = false;
+            part.transform.SetParent(enemy.transform, false);
+            part.transform.localScale = Vector3.one * .55f;
+            var point = enemy.transform.position + Vector3.up * 1.4f + camera.transform.right * 1.65f;
+            part.transform.position = point;
+            Vector2 screen = camera.WorldToScreenPoint(point);
+            var ray = camera.ScreenPointToRay(screen);
+            Assert.That(enemy.GetComponent<Collider>().Raycast(ray, out _, 100f), Is.False);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+            yield return null;
+            Assert.That(navigation.HoveredEnemy, Is.SameAs(enemy));
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }.WithButton(MouseButton.Left));
+            yield return null;
+            Assert.That(combat.Target, Is.SameAs(enemy));
+            Object.Destroy(part);
+        }
+
+        [UnityTest]
+        public IEnumerator TabSelectsNearestThenCyclesWithoutRepeating()
+        {
+            yield return WarpToCourtyard();
+            var first = WestGuardian();
+            var second = Object.FindAnyObjectByType<CombatEncounter>().Guardians.First(e => e != first);
+            var agent = second.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(player.transform.position + new Vector3(4f, 0, -2.5f)), Is.True);
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
+            yield return null;
+            Assert.That(combat.Target, Is.SameAs(first));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
+            yield return null;
+            Assert.That(combat.Target, Is.SameAs(second));
+        }
+
+        [UnityTest]
+        public IEnumerator ShiftClickOnEmptyGroundKeepsAttackTarget()
+        {
+            yield return WarpToCourtyard();
+            var enemy = WestGuardian();
+            Assert.That(combat.SelectTarget(enemy), Is.True);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftShift));
+            yield return null;
+            yield return Click(player.transform.position + Vector3.back * 2f, MouseButton.Left);
+            Assert.That(combat.Target, Is.SameAs(enemy));
+        }
+
+        [UnityTest]
         public IEnumerator LeftClickBesideAnEnemySelectsIt()
         {
             var enemy = WestGuardian();
@@ -765,6 +904,75 @@ namespace DarkRealms.Tests
             Assert.That(NavMesh.SamplePosition(start, out var surface, .5f, NavMesh.AllAreas), Is.True);
             Assert.That(player.GetComponent<NavMeshAgent>().Warp(surface.position), Is.True);
             return enemy;
+        }
+
+        [UnityTest]
+        public IEnumerator PerfectStepRewardsOnlyTheFirstSuccessfulHit()
+        {
+            yield return WarpToCourtyard();
+            var enemy = WestGuardian();
+            var effects = combat.Feedback;
+            yield return Until(() => effects.GetComponentsInChildren<LineRenderer>()
+                .Any(line => line.enabled && line.positionCount == 19 && line.widthMultiplier > .14f));
+            int health = combat.Vitals.Health;
+            Assert.That(combat.TryStep(player.transform.position + Vector3.back * 3f), Is.True);
+            yield return Until(() => combat.CounterRemaining > 0f);
+            Assert.That(combat.Vitals.Health, Is.EqualTo(health));
+            int before = enemy.Vitals.Health;
+            int normal = player.GetComponent<HeroStats>().MeleeDamage;
+            Assert.That(combat.SelectTarget(enemy), Is.True);
+            yield return Until(() => enemy.Vitals.Health < before);
+            int after = enemy.Vitals.Health;
+            Assert.That(before - after, Is.EqualTo(Mathf.RoundToInt(normal * 1.35f)));
+            Assert.That(combat.CounterRemaining, Is.Zero);
+            yield return Until(() => enemy.Vitals.Health < after);
+            Assert.That(after - enemy.Vitals.Health, Is.EqualTo(normal));
+        }
+
+        [UnityTest]
+        public IEnumerator SteppingWithoutIncomingDamageGivesNoCounter()
+        {
+            Assert.That(combat.TryStep(player.transform.position + Vector3.forward * 2f), Is.True);
+            yield return new WaitForSeconds(.3f);
+            Assert.That(combat.CounterRemaining, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator ShieldBashOpensExactlyOneCriticalPrimary()
+        {
+            yield return WarpToCourtyard();
+            var enemy = WestGuardian();
+            var encounter = Object.FindAnyObjectByType<CombatEncounter>();
+            encounter.HitArea(enemy.transform.position, .25f, 1, 0, source: ActiveSkill.ShieldBash);
+            Assert.That(enemy.Stunned && enemy.Exposed, Is.True);
+            Assert.That(enemy.ReceivePrimary(0), Is.Zero);
+            Assert.That(enemy.Exposed, Is.True);
+            Assert.That(enemy.ReceivePrimary(4), Is.EqualTo(6));
+            Assert.That(enemy.ReceivePrimary(4), Is.EqualTo(4));
+            Assert.That(enemy.Exposed, Is.False);
+            enemy.ResetEnemy();
+            Assert.That(enemy.Stunned, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator FrostExpiresBeforeExposureAndPoisonRefreshesWithoutStacking()
+        {
+            yield return WarpToCourtyard();
+            var enemy = WestGuardian();
+            var encounter = Object.FindAnyObjectByType<CombatEncounter>();
+            encounter.HitArea(enemy.transform.position, .25f, 1, 0, true, source: ActiveSkill.FrostRing);
+            Assert.That(enemy.Frozen, Is.True);
+            yield return new WaitForSeconds(.8f);
+            Assert.That(enemy.Frozen, Is.False);
+            Assert.That(enemy.Exposed, Is.True);
+            for (int i = 0; i < 2; i++)
+                encounter.HitArea(enemy.transform.position, .25f, 1, 0, source: ActiveSkill.GraveMist);
+            int before = enemy.Vitals.Health;
+            Assert.That(enemy.Poisoned, Is.True);
+            yield return Until(() => enemy.Vitals.Health < before);
+            Assert.That(before - enemy.Vitals.Health, Is.EqualTo(2));
+            enemy.ResetEnemy();
+            Assert.That(enemy.Poisoned || enemy.Exposed || enemy.Frozen, Is.False);
         }
 
         [UnityTest]
@@ -894,6 +1102,131 @@ namespace DarkRealms.Tests
             Assert.That(ash.Vitals.Profile.Primary.Range, Is.EqualTo(reach));
 
             RavenwatchEnemy Named(string name) => enemies.Single(enemy => enemy.name == name);
+        }
+
+        [UnityTest]
+        public IEnumerator NearbyAttackersStaggerTheirImpacts()
+        {
+            yield return WarpToCourtyard();
+            var guard = WestGuardian();
+            var origin = player.transform.position;
+            Assert.That(guard.GetComponent<NavMeshAgent>().Warp(origin + Vector3.forward * 1.2f), Is.True);
+            var partner = Object.Instantiate(guard, origin + Vector3.back * 1.2f, Quaternion.identity);
+            try
+            {
+                var hits = new System.Collections.Generic.List<float>();
+                void Record(Vector3 position, int amount, CombatFeedback.NumberKind kind)
+                {
+                    if (kind == CombatFeedback.NumberKind.DamageToHero)
+                        hits.Add(Time.time);
+                }
+                combat.Feedback.NumberShown += Record;
+                try
+                {
+                    yield return Until(() => hits.Count >= 2);
+                    Assert.That(hits[1] - hits[0], Is.GreaterThanOrEqualTo(.25f));
+                }
+                finally
+                {
+                    combat.Feedback.NumberShown -= Record;
+                }
+            }
+            finally
+            {
+                Object.Destroy(partner.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WardenSignalsSpecialAndResetsAfterInterruption()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var kael = world.MapSites.Single(site => site.Action == SiteAction.Talk);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var agent = player.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(kael.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(kael), Is.True);
+            world.ConfirmDialogue();
+            Assert.That(world.Travel(WorldArea.Cemetery), Is.True);
+            var warden = world.Expedition.Patrol.Single(enemy => enemy.name == "Grave Warden");
+            Assert.That(warden.IsElite, Is.True);
+            Assert.That(agent.Warp(warden.transform.position + Vector3.back * 1.2f), Is.True);
+            combat.Vitals.Protect(15f);
+            yield return Until(() => warden.Intent == "Grave shock");
+            Object.FindAnyObjectByType<CombatEncounter>().HitArea(warden.transform.position, .25f,
+                1, 0, source: ActiveSkill.ShieldBash);
+            Assert.That(warden.Stunned, Is.True);
+            Assert.That(warden.Intent, Is.Empty);
+            warden.ResetEnemy();
+            Assert.That(warden.Retreating || warden.Stunned, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator ForgeChargesOnceAndSocketsSurviveSave()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var merchant = world.MapSites.Single(site => site.Action == SiteAction.Trade);
+            var table = Resources.FindObjectsOfTypeAll<LootTable>().Single(asset => asset.name == "Crypt Weapons");
+            var random = new System.Random(5);
+            var weapon = table.Generate(random);
+            var original = weapon.Bonuses;
+            Assert.That(inventory.Store(weapon) && inventory.Equip(weapon), Is.True);
+            Assert.That(inventory.Socket(weapon, Inlay.Fang), Is.False);
+            Assert.That(inventory.Forge(weapon, ItemRarity.Legendary), Is.False);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            yield return null;
+            yield return Click(merchant.transform.position + Vector3.up, MouseButton.Left);
+            yield return Until(() => world.Merchant == merchant);
+            for (int i = 0; i < 32 && inventory.Gold < 300; i++)
+            {
+                var stock = table.Generate(random);
+                Assert.That(inventory.Store(stock) && world.SellToMerchant(stock), Is.True);
+            }
+            int before = inventory.Gold;
+            Assert.That(inventory.Forge(weapon, ItemRarity.Set), Is.False);
+            Assert.That(inventory.Socket(weapon, Inlay.Fang), Is.True);
+            Assert.That(inventory.Socket(weapon, Inlay.Fang), Is.False);
+            Assert.That(inventory.Socket(weapon, Inlay.Ruby), Is.True);
+            Assert.That(inventory.Socket(weapon, Inlay.Sapphire), Is.True);
+            Assert.That(inventory.Forge(weapon, ItemRarity.Legendary), Is.True);
+            Assert.That(inventory.Forge(weapon, ItemRarity.Legendary), Is.False);
+            Assert.That(inventory.Gold, Is.EqualTo(before - HeroInventory.LegendaryCost -
+                HeroInventory.RuneCost - 2 * HeroInventory.GemCost));
+            string json = JsonUtility.ToJson(new CampaignSave { items = inventory.Record() });
+            inventory.Restore(JsonUtility.FromJson<CampaignSave>(json).items, table.Items);
+            var restored = inventory.Equipped(EquipmentSlot.Weapon);
+            Assert.That(restored.Rarity, Is.EqualTo(ItemRarity.Legendary));
+            Assert.That(restored.Rune, Is.EqualTo(Inlay.Fang));
+            Assert.That(restored.Gem, Is.EqualTo(Inlay.Sapphire));
+            Assert.That(restored.Bonuses.Damage, Is.EqualTo(original.Damage + 11));
+            Assert.That(restored.Bonuses.Health, Is.EqualTo(original.Health + 2));
+        }
+
+        [UnityTest]
+        public IEnumerator BothSetsStackAndLoseOnlyBrokenThresholds()
+        {
+            var inventory = player.GetComponent<HeroInventory>();
+            var catalog = Resources.FindObjectsOfTypeAll<ItemDefinition>()
+                .Where(item => ItemRoll.Family(item.Slot) != RelicSet.None)
+                .GroupBy(item => item.Slot).Select(group => group.First()).ToArray();
+            Assert.That(catalog.Length, Is.EqualTo(6));
+            var prototype = Resources.FindObjectsOfTypeAll<LootTable>().Single(asset => asset.name == "Crypt Armor")
+                .Generate(new System.Random(5));
+            inventory.Restore(catalog.Select(item => new SavedItem(prototype, default, true)
+                { id = item.Id, equippedSlot = item.Slot, rarity = ItemRarity.Set, affix = default }).ToArray(), catalog);
+            Assert.That(inventory.SetBonuses().Armor, Is.EqualTo(4));
+            Assert.That(inventory.SetBonuses().LifeRegeneration, Is.EqualTo(1f));
+            Assert.That(inventory.Unequip(EquipmentSlot.Shield), Is.True);
+            Assert.That(inventory.SetBonuses().Armor, Is.Zero);
+            Assert.That(inventory.SetBonuses().Health, Is.EqualTo(18));
+            Assert.That(inventory.Unequip(EquipmentSlot.Helmet), Is.True);
+            Assert.That(inventory.SetBonuses().Health, Is.Zero);
+            Assert.That(inventory.SetBonuses().Damage, Is.EqualTo(5));
+            Assert.That(inventory.Unequip(EquipmentSlot.Cloak), Is.True);
+            Assert.That(inventory.SetBonuses().LifeRegeneration, Is.Zero);
+            Assert.That(inventory.SetBonuses().Damage, Is.EqualTo(5));
+            yield return null;
         }
 
         [UnityTest]
@@ -1043,7 +1376,20 @@ namespace DarkRealms.Tests
             Assert.That(inventory.Grid, Is.EqualTo(new Vector2Int(16, 8)));
             Assert.That(hud.Q("inventory-board").Query<VisualElement>(className: "inventory-cell").ToList(), Has.Count.EqualTo(128));
             Assert.That(hud.Q<Label>("inventory-capacity").text, Does.EndWith("/ 128 cells"));
+            var tile = hud.Q<Button>("item-0-0");
+            yield return ClickButton(hud.Q<Button>("highlight-Socketed"));
+            Assert.That(tile.ClassListContains("muted-item"), Is.True);
+            yield return ClickButton(hud.Q<Button>("highlight-All"));
+            Assert.That(tile.ClassListContains("muted-item"), Is.False);
+            Assert.That(hud.Q<Button>("item-0-0"), Is.SameAs(tile));
             yield return ClickButton(hud.Q<Button>("item-0-0"));
+            yield return ClickButton(hud.Q<Button>("open-forge"));
+            Assert.That(hud.Q("forge-panel").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(hud.Q("inventory-filters").style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(hud.Q("forge-panel").Query<Label>(className: "threshold").ToList(), Has.Count.EqualTo(4));
+            Assert.That(hud.Q("inventory-board").style.display.value, Is.EqualTo(DisplayStyle.None));
+            yield return ClickButton(hud.Q<Button>("open-forge"));
+            Assert.That(hud.Q("inventory-board").style.display.value, Is.EqualTo(DisplayStyle.Flex));
             Assert.That(hud.Q<Label>("item-detail").text, Does.Contain(item.DisplayName));
             Assert.That(hud.Q<Image>("detail-portrait").sprite, Is.Not.Null);
             yield return ClickButton(hud.Q<Button>("weapon-slot"));
@@ -1175,7 +1521,7 @@ namespace DarkRealms.Tests
             Assert.That(bag.StorePotion(PotionKind.Mana), Is.True);
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.manaPotions == 1);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var reloaded = Object.FindAnyObjectByType<HeroInventory>();
             Assert.That(reloaded.PotionCount(PotionKind.Mana), Is.EqualTo(1));
@@ -1393,7 +1739,7 @@ namespace DarkRealms.Tests
             var save = new CampaignSaveStore(saveFolder);
             yield return Until(() => save.Load()?.items.Any(item => item.equippedSlot == EquipmentSlot.SecondRing &&
                 item.id == rings[1].Id && item.equipped) == true);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroInventory>();
             Assert.That(restored.Equipped(EquipmentSlot.Ring)?.Definition.Id, Is.EqualTo(rings[0].Id));
@@ -1712,7 +2058,7 @@ namespace DarkRealms.Tests
             yield return Until(() => store.Load()?.items.Any(entry => entry.id == coat.Definition.Id &&
                 entry.position == coatTarget && !entry.equipped) == true);
             sheet.Close();
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             Assert.That(Object.FindAnyObjectByType<HeroInventory>().Entries.Any(entry =>
                 entry.Item.Definition.Id == coat.Definition.Id && entry.Position == coatTarget), Is.True);
@@ -1797,7 +2143,7 @@ namespace DarkRealms.Tests
             Assert.That(Time.timeScale, Is.EqualTo(1f));
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.gold == forSale.SalePrice);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroInventory>();
             Assert.That(restored.Gold, Is.EqualTo(forSale.SalePrice));
@@ -1883,7 +2229,7 @@ namespace DarkRealms.Tests
             int savedGold = inventory.Gold;
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.items.Count(item => item.equipped) == 5);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroInventory>();
             Assert.That(restored.Gold, Is.EqualTo(savedGold));
@@ -1918,7 +2264,7 @@ namespace DarkRealms.Tests
 
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.skillSlots is { Length: 4 } slots && slots[1] == ActiveSkill.VeilBurst);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroProgression>();
             Assert.That(restored.SkillAt(SkillSlot.Q), Is.EqualTo(ActiveSkill.VeilBurst));
@@ -2027,6 +2373,10 @@ namespace DarkRealms.Tests
             Assert.That(queen.Title, Does.Contain("Queen Elara"));
             yield return Until(() => queen.Engaged && queen.TelegraphName == "Soulbrand");
             var firstStrike = queen.TelegraphMove;
+            Assert.That(queen.TelegraphRemaining, Is.InRange(0f, firstStrike.Windup));
+            yield return Until(() => hud.Q("boss-cast").style.display.value == DisplayStyle.Flex);
+            Assert.That(hud.Q<Label>("boss-cast-name").text, Does.Contain("Soulbrand"));
+            Assert.That(hud.Q<Label>("boss-percent").text, Does.EndWith("%"));
             var marked = queen.TelegraphOrigin;
             var direction = queen.TelegraphDirection;
             var start = player.transform.position;
@@ -2039,6 +2389,7 @@ namespace DarkRealms.Tests
             yield return Until(() => Vector3.Distance(start, player.transform.position) > 2.5f);
             Assert.That(firstStrike.Contains(marked, direction, player.transform.position), Is.False);
             yield return Until(() => queen.TelegraphName == null);
+            Assert.That(queen.TelegraphRemaining, Is.Zero);
             Assert.That(combat.Vitals.Health, Is.EqualTo(life));
 
             // A second telegraph must actually damage a hero who remains in the marked space.
@@ -2066,7 +2417,7 @@ namespace DarkRealms.Tests
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.decision == SoulDecision.Preserve);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(restored.Area, Is.EqualTo(WorldArea.Throne));
@@ -2191,7 +2542,7 @@ namespace DarkRealms.Tests
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.level == 2);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<WorldJourney>();
             var actor = Object.FindAnyObjectByType<PlayerMotor>();
@@ -2255,7 +2606,7 @@ namespace DarkRealms.Tests
             Assert.That(combat.Vitals.Mana, Is.EqualTo(mana - ClassSkills.Get(ActiveSkill.GraveBolt).Mana));
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.heroClass == HeroClass.Necromancer);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroProgression>();
             Assert.That(restored.Class, Is.EqualTo(HeroClass.Necromancer));

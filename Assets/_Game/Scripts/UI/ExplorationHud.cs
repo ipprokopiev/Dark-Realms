@@ -15,7 +15,12 @@ namespace DarkRealms
         [SerializeField] private ClickNavigation navigation;
         private HeroProgression progression;
         private Label objective, distance, foeName, foeState;
+        private readonly SkillMark[] marks = new SkillMark[ActiveSkills.SlotCount];
+        private readonly Label[] keys = new Label[ActiveSkills.SlotCount];
         private readonly Label[] skillLabels = new Label[ActiveSkills.SlotCount];
+        private readonly VisualElement[] recoveryBars = new VisualElement[ActiveSkills.SlotCount];
+        private readonly float[] recoveryPeaks = new float[ActiveSkills.SlotCount];
+        private readonly ActiveSkill[] tracked = new ActiveSkill[ActiveSkills.SlotCount];
         private readonly Label[] skillTimers = new Label[ActiveSkills.SlotCount];
         private readonly List<DamageNumber> damageNumbers = new();
         private Label level, lootText, dodge, combo, potionCooldown;
@@ -24,7 +29,7 @@ namespace DarkRealms
         private Button inventoryButton, nearbyButton, lifePotions, manaPotions;
         private Meter health, mana, foeHealth;
         private Meter experience;
-        private VisualElement foePanel, defeated, damageLayer, potionHover;
+        private VisualElement windupFill, foePanel, defeated, damageLayer, potionHover;
         private int lastDistance, lastRemaining;
         private bool reached;
         private string potionNotice;
@@ -38,6 +43,113 @@ namespace DarkRealms
             encounter = battle;
             loot = rewards;
             navigation = input;
+        }
+
+        // Decorative layers never receive pointer events or participate in targeting.
+        internal sealed class SkillMark : VisualElement
+        {
+            private ActiveSkill current;
+            public SkillMark()
+            {
+                pickingMode = PickingMode.Ignore;
+                AddToClassList("skill-mark");
+                generateVisualContent += Paint;
+            }
+
+            public void SetSkill(ActiveSkill skill)
+            {
+                if (skill == current)
+                    return;
+                current = skill;
+                MarkDirtyRepaint();
+            }
+
+            private void Paint(MeshGenerationContext context)
+            {
+                var pen = context.painter2D;
+                pen.lineWidth = 1.8f;
+                pen.strokeColor = new Color(.97f, .76f, .44f);
+                void Path(params int[] xy)
+                {
+                    pen.BeginPath();
+                    pen.MoveTo(new Vector2(xy[0], xy[1]));
+                    for (int i = 2; i < xy.Length; i += 2)
+                        pen.LineTo(new Vector2(xy[i], xy[i + 1]));
+                    pen.Stroke();
+                }
+                switch (current)
+                {
+                    case ActiveSkill.Empty:
+                        pen.strokeColor = Color.gray;
+                        Path(6,14,22,14);
+                        break;
+                    case ActiveSkill.IronGuard: case ActiveSkill.ArcaneWard: case ActiveSkill.BoneWard:
+                    case ActiveSkill.ShieldBash: case ActiveSkill.LastStand:
+                        Path(14,3,24,7,22,18,14,25,6,18,4,7,14,3);
+                        Path(14,8,14,20);
+                        Path(9,12,19,12);
+                        break;
+                    case ActiveSkill.VeilStep: case ActiveSkill.Blink: case ActiveSkill.SoulStep:
+                    case ActiveSkill.BloodRush:
+                        pen.strokeColor = new Color(.44f,.92f,.89f);
+                        Path(4,5,13,14,4,23);
+                        Path(13,5,22,14,13,23);
+                        break;
+                    case ActiveSkill.Ember: case ActiveSkill.Firestorm: case ActiveSkill.Meteor:
+                        pen.strokeColor = new Color(1f,.52f,.29f);
+                        Path(14,2,23,14,21,21,14,25,7,21,5,13,10,16,14,2);
+                        Path(10,22,14,15,17,23);
+                        break;
+                    case ActiveSkill.StormBolt: case ActiveSkill.ChainSpark: case ActiveSkill.GraveBolt:
+                        pen.strokeColor = new Color(.59f,.78f,1f);
+                        Path(17,2,5,16,13,16,10,26,23,11,15,11,17,2);
+                        break;
+                    case ActiveSkill.VeilBurst: case ActiveSkill.FrostRing: case ActiveSkill.ColdSnap:
+                    case ActiveSkill.AetherNova:
+                        pen.strokeColor = new Color(.62f,.84f,1f);
+                        Path(14,2,17,11,26,14,17,17,14,26,11,17,2,14,11,11,14,2);
+                        Path(5,5,8,8); Path(20,20,23,23); Path(5,23,8,20); Path(20,8,23,5);
+                        break;
+                    case ActiveSkill.Siphon: case ActiveSkill.GraveMist: case ActiveSkill.Wither:
+                    case ActiveSkill.BoneSpear: case ActiveSkill.CorpseBloom: case ActiveSkill.BlackHarvest:
+                    case ActiveSkill.Requiem:
+                        pen.strokeColor = new Color(.61f,.9f,.62f);
+                        Path(3,14,9,7,19,7,25,14,19,21,9,21,3,14);
+                        Path(14,9,17,14,14,19,11,14,14,9);
+                        break;
+                    default:
+                        Path(4,19,11,5,14,13,21,4,24,9,14,24,12,16,4,19);
+                        break;
+                }
+            }
+        }
+
+        private static void DrawSeal(MeshGenerationContext context, Rect bounds)
+        {
+            var pen = context.painter2D;
+            float radius = bounds.width * .5f;
+            if (radius < 10f)
+                return;
+            Vector2 Point(float angle, float r) => bounds.center +
+                new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
+            void Arc(float r, float start, float end, float width, Color color)
+            {
+                pen.lineWidth = width;
+                pen.strokeColor = color;
+                pen.BeginPath();
+                pen.MoveTo(Point(start, r));
+                for (int j = 1; j <= 32; j++)
+                    pen.LineTo(Point(Mathf.Lerp(start, end, j / 32f), r));
+                pen.Stroke();
+            }
+            Arc(radius - 6, 0, Mathf.PI * 2, 9, new Color(.02f,.03f,.06f,.28f));
+            Arc(radius - 9, 3.65f, 4.93f, 4, new Color(1,1,1,.21f));
+            Arc(radius - 6, .48f, 1.98f, 2, new Color(1,1,1,.23f));
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI / 6f;
+                Arc(radius - 2, a + .04f, a + .48f, 1.5f, new Color(.99f,.8f,.49f,.65f));
+            }
         }
 
         private void OnEnable()
@@ -54,6 +166,17 @@ namespace DarkRealms
                 timer.AddToClassList("skill-cooldown");
                 var slot = new VisualElement { pickingMode = PickingMode.Ignore };
                 slot.AddToClassList("active-slot");
+                var strip = new VisualElement { pickingMode = PickingMode.Ignore };
+                strip.AddToClassList("recovery-strip");
+                recoveryBars[i] = strip;
+                recoveryPeaks[i] = 0f;
+                slot.Add(strip);
+                marks[i] = new SkillMark();
+                slot.Add(marks[i]);
+                keys[i] = new Label { pickingMode = PickingMode.Ignore };
+                keys[i].AddToClassList("skill-key");
+                slot.Add(keys[i]);
+                label.AddToClassList("skill-title");
                 slot.Add(label);
                 slot.Add(timer);
                 bar.Add(slot);
@@ -87,6 +210,7 @@ namespace DarkRealms
             navigation.SetHudHitTest(IsHudButton);
             level = root.Q<Label>("level");
             foePanel = root.Q("target");
+            windupFill = root.Q("windup-fill");
             foeName = root.Q<Label>("target-name");
             foeState = root.Q<Label>("target-state");
             defeated = root.Q("defeated");
@@ -173,7 +297,9 @@ namespace DarkRealms
         private void Update()
         {
             bool pad = navigation.UsingGamepad;
-            controls.text = pad ? "LS  Move  ·  RS  Aim  ·  X  Attack  ·  A  Interact" : "LMB  Move / Attack  ·  F  Loot";
+            controls.text = pad ? "LS  Move  ·  RS  Aim  ·  X  Attack  ·  A  Interact" : Keyboard.current?.shiftKey.isPressed == true
+                ? "Shift + LMB  Attack only  ·  Tab  Next target"
+                : "LMB  Move / Attack  ·  Tab  Target  ·  F  Loot";
             inventoryButton.text = pad ? "Inventory [View]" : "Inventory [I]";
             defeatedHelp.text = pad ? "Press A to return to Ravenwatch" : "Press R to return to Ravenwatch";
             var vitals = combat.Vitals;
@@ -220,9 +346,17 @@ namespace DarkRealms
             if (showTarget)
             {
                 bool selected = enemy == combat.Target;
-                foeName.text = enemy.name;
-                foeState.text = selected ? "ATTACKING" : "LMB  ATTACK";
+                string condition = enemy.Condition;
+                string intent = enemy.Intent;
+                foeState.text = intent.Length > 0 ? intent : condition.Length > 0 ? condition :
+                    selected ? "ATTACKING" : "LMB  ATTACK";
+                string title = enemy.IsElite ? $"Elite {enemy.name}" : enemy.name;
+                foeName.text = enemy.Exposed ? $"{title}  ·  CRIT" : title;
                 foePanel.EnableInClassList("target-selected", selected);
+                foePanel.EnableInClassList("elite", enemy.IsElite);
+                foePanel.EnableInClassList("telegraph", enemy.PreparingAttack);
+                if (enemy.PreparingAttack)
+                    windupFill.style.width = Length.Percent(100f * enemy.WindupProgress);
                 foeHealth.Refresh(enemy.Vitals.Health, enemy.Vitals.MaxHealth);
             }
 
@@ -232,7 +366,11 @@ namespace DarkRealms
                 ActiveSkill skill = progression.SkillAt(slot);
                 var label = skillLabels[i];
                 float cooldown = combat.CooldownRemaining(skill);
-                string text = $"{(pad ? ClickNavigation.GamepadSkillKey(slot) : ActiveSkills.Key(slot))}  {ActiveSkills.Name(skill)}";
+                marks[i].SetSkill(skill);
+                string key = pad ? ClickNavigation.GamepadSkillKey(slot) : ActiveSkills.Key(slot);
+                if (keys[i].text != key)
+                    keys[i].text = key;
+                string text = ActiveSkills.Name(skill);
                 if (label.text != text)
                     label.text = text;
                 var timer = skillTimers[i];
@@ -242,6 +380,13 @@ namespace DarkRealms
                     timer.text = countdown;
                 bool ready = combat.IsReady(skill);
                 label.parent.EnableInClassList("unavailable", !ready);
+                label.parent.EnableInClassList("queued", combat.IsBuffered(skill));
+                if (tracked[i] != skill || cooldown <= 0f)
+                    recoveryPeaks[i] = 0f;
+                tracked[i] = skill;
+                recoveryPeaks[i] = Mathf.Max(recoveryPeaks[i], cooldown);
+                float progress = cooldown > 0f ? 1f - cooldown / recoveryPeaks[i] : (ready ? 1f : 0f);
+                recoveryBars[i].style.width = Length.Percent(Mathf.Round(progress * 100f));
             }
             float dodgeCooldown = combat.CooldownRemaining(ActiveSkill.VeilStep);
             string dodgeKey = pad ? "B" : "SPACE";
@@ -252,7 +397,8 @@ namespace DarkRealms
             RefreshPotionSlot(manaPotions, PotionKind.Mana, pad ? "D-pad Down  Mana" : "2  Mana");
             RefreshPotionStatus();
             int comboHits = combat.ComboHits;
-            combo.text = comboHits switch
+            float counter = combat.CounterRemaining;
+            combo.text = counter > 0f ? $"Counter +35%  {Mathf.Ceil(counter * 10f) * .1f:0.0}s" : comboHits switch
             {
                 2 => progression.Class switch
                 {
@@ -355,8 +501,12 @@ namespace DarkRealms
             {
                 CombatFeedback.NumberKind.DamageToHero => $"-{amount}",
                 CombatFeedback.NumberKind.Healing => $"+{amount}",
+                CombatFeedback.NumberKind.Critical => $"{amount}!",
                 _ => amount.ToString()
             };
+            number.Label.style.color = kind == CombatFeedback.NumberKind.Critical
+                ? new StyleColor(new Color(1f, .79f, .26f)) : new StyleColor(StyleKeyword.Null);
+            number.Label.EnableInClassList("critical-hit", kind == CombatFeedback.NumberKind.Critical);
             number.Label.EnableInClassList("hero-damage", kind == CombatFeedback.NumberKind.DamageToHero);
             number.Label.EnableInClassList("healing-number", kind == CombatFeedback.NumberKind.Healing);
         }
@@ -411,6 +561,7 @@ namespace DarkRealms
         {
             private readonly VisualElement fill;
             private readonly Label value;
+            private readonly Label lifeTitle;
             private readonly bool vertical;
             private int previous = -1, previousMax = -1;
 
@@ -419,6 +570,15 @@ namespace DarkRealms
                 fill = root.Q(name + "-fill");
                 value = root.Q<Label>(name + "-value");
                 this.vertical = vertical;
+                if (vertical && fill.parent.Q("seal-glass") == null)
+                {
+                    var glass = new VisualElement { name = "seal-glass", pickingMode = PickingMode.Ignore };
+                    glass.AddToClassList("seal-glass");
+                    glass.generateVisualContent += ctx => DrawSeal(ctx, glass.contentRect);
+                    fill.parent.Insert(1, glass);
+                }
+                if (name == "health")
+                    lifeTitle = fill.parent.Q<Label>(className: "vital-label");
             }
 
             public void Refresh(int amount, int max)
@@ -430,6 +590,12 @@ namespace DarkRealms
                     fill.style.height = fraction;
                 else
                     fill.style.width = fraction;
+                if (lifeTitle != null)
+                {
+                    bool critical = amount > 0 && amount <= max * .3f;
+                    lifeTitle.text = critical ? "LOW LIFE" : "LIFE";
+                    fill.parent.parent.EnableInClassList("critical", critical);
+                }
                 value.text = $"{amount} / {max}";
                 previous = amount;
                 previousMax = max;

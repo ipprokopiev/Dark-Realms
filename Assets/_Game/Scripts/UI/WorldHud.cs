@@ -53,6 +53,19 @@ namespace DarkRealms
         {
             var root = GetComponent<UIDocument>().rootVisualElement;
             map = root.Q("world-map");
+            mapFrame = root.Q("map-frame");
+            mapKey = root.Q<Label>("map-key");
+            mapDistance = root.Q<Label>("map-distance");
+            combat = player.GetComponent<PlayerCombat>();
+            expanded = false;
+            trackedBoss = null;
+            bossStage = root.Q<Label>("boss-stage");
+            bossPercent = root.Q<Label>("boss-percent");
+            bossTrail = root.Q("boss-trail");
+            threshold = root.Q("boss-threshold");
+            cast = root.Q("boss-cast");
+            castFill = root.Q("boss-cast-fill");
+            castName = root.Q<Label>("boss-cast-name");
             place = root.Q<Label>("world-place");
             journalAct = root.Q<Label>("journal-act");
             journalLocation = root.Q<Label>("journal-location");
@@ -122,11 +135,113 @@ namespace DarkRealms
 
         private int dungeonMapRevision = -1;
 
+        private VisualElement mapFrame, routeLayer, targetPin, lootPin;
+        private Label mapKey, mapDistance;
+        private PlayerCombat combat;
+        private bool expanded;
+        private readonly System.Collections.Generic.List<Vector2> routePoints = new();
+        private VisualElement bossTrail, threshold, cast, castFill;
+        private Label bossPercent, bossStage, castName;
+        private BossCombat trackedBoss;
+        private float trailPercent;
+
+        private void UpdateMapSize()
+        {
+            if (map.panel == null)
+                return;
+            if (Keyboard.current?.mKey.wasPressedThisFrame == true && !world.Talking && Time.timeScale > 0f)
+                expanded = !expanded;
+            var size = map.panel.visualTree.contentRect.size;
+            float zoom = expanded ? Mathf.Clamp(Mathf.Min((size.x - 540f) / 356f, (size.y - 430f) / 152f), 1f, 2f) : 1f;
+            if (!Mathf.Approximately(mapFrame.style.width.value.value, 178f * zoom))
+            {
+                mapFrame.style.width = 178f * zoom;
+                mapFrame.style.height = 152f * zoom;
+                mapFrame.parent.style.width = 178f * zoom + 28f;
+                map.style.scale = new Scale(new Vector3(zoom, zoom, 1));
+            }
+            mapFrame.parent.EnableInClassList("map-expanded", expanded && zoom > 1.35f);
+            mapKey.text = expanded ? "M   Shrink" : "M   Enlarge";
+        }
+
+        private void UpdatePins()
+        {
+            var enemy = navigation.HoveredEnemy ? navigation.HoveredEnemy : combat.Target;
+            var drop = navigation.HoveredLoot ? navigation.HoveredLoot : navigation.NearbyLoot;
+            Show(targetPin, enemy && enemy.gameObject.activeInHierarchy && enemy.Vitals.IsAlive &&
+                !enemy.HiddenByFog ? enemy.transform : null, 5f);
+            Show(lootPin, drop && drop.gameObject.activeInHierarchy ? drop.transform : null, 3.5f);
+
+            void Show(VisualElement pin, Transform subject, float half)
+            {
+                if (!subject || !world.InSight(subject.position) ||
+                    !bounds.Contains(new Vector2(subject.position.x, subject.position.z)))
+                {
+                    pin.style.display = DisplayStyle.None;
+                    return;
+                }
+                var pos = Project(subject.position.x, subject.position.z);
+                pin.style.left = pos.x - half;
+                pin.style.top = pos.y - half;
+                pin.style.display = DisplayStyle.Flex;
+            }
+        }
+
+        private void DrawRoute(MeshGenerationContext context)
+        {
+            if (routePoints.Count < 2)
+                return;
+            var pen = context.painter2D;
+            pen.strokeColor = new Color(1f, .8f, .38f, .92f);
+            pen.lineWidth = 1.4f;
+            pen.BeginPath();
+            pen.MoveTo(routePoints[0]);
+            for (int i = 1; i < routePoints.Count; i++)
+                pen.LineTo(routePoints[i]);
+            pen.Stroke();
+            var end = routePoints[routePoints.Count - 1];
+            pen.BeginPath();
+            pen.MoveTo(end + Vector2.up * 5);
+            pen.LineTo(end + Vector2.right * 5);
+            pen.LineTo(end + Vector2.down * 5);
+            pen.LineTo(end + Vector2.left * 5);
+            pen.ClosePath();
+            pen.Stroke();
+        }
+
+        private void RefreshBoss(BossCombat boss, int wards)
+        {
+            float percent = Mathf.Clamp(100f * boss.Vitals.Health / Mathf.Max(1, boss.Vitals.MaxHealth), 0f, 100f);
+            if (trackedBoss != boss || trailPercent < percent)
+                trailPercent = percent;
+            trackedBoss = boss;
+            trailPercent = Mathf.MoveTowards(trailPercent, percent, Time.deltaTime * 22f);
+            bossTrail.style.width = Length.Percent(trailPercent);
+            bossFill.style.width = Length.Percent(percent);
+            bossPercent.text = $"{Mathf.CeilToInt(percent)}%";
+            bossStage.text = $"PHASE {boss.Phase}";
+            bossPanel.EnableInClassList("warded", wards > 0);
+            threshold.style.display = boss.Phase == 1 ? DisplayStyle.Flex : DisplayStyle.None;
+            threshold.style.left = Length.Percent(100f * Mathf.Clamp01(boss.Definition.Threshold));
+            bossPhase.text = wards > 0 ? $"Release the Soul Wards  ·  {wards} left" : boss.PhaseName;
+            bool warning = boss.TelegraphName != null;
+            cast.style.display = warning ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!warning)
+                return;
+            float remaining = boss.TelegraphRemaining;
+            float duration = Mathf.Max(.001f, boss.TelegraphMove.Windup);
+            castFill.style.width = Length.Percent(100f * Mathf.Clamp01(1f - remaining / duration));
+            castName.text = $"{boss.TelegraphName}   ·   {Mathf.Ceil(remaining * 10f) * .1f:0.0}s";
+        }
+
         private void UpdateMissionGuide()
         {
             if (Time.unscaledTime < refreshMissionAt)
                 return;
             refreshMissionAt = Time.unscaledTime + .2f;
+            routePoints.Clear();
+            routeLayer.MarkDirtyRepaint();
+            mapDistance.text = "";
             var (target, label) = world.MissionWaypoint();
             var camera = Camera.main;
             if (!target || !camera || world.Talking || !missionAgent.isOnNavMesh)
@@ -142,13 +257,39 @@ namespace DarkRealms
             missionWaypoint.text = label;
             missionArrow.style.visibility = near ? Visibility.Hidden : Visibility.Visible;
             if (near)
+            {
+                mapDistance.text = "Arrived";
                 return;
+            }
             var turn = destination;
             var filter = new NavMeshQueryFilter { agentTypeID = missionAgent.agentTypeID, areaMask = missionAgent.areaMask };
             if (NavMesh.SamplePosition(destination, out var end, 2f, filter) &&
                 missionAgent.CalculatePath(end.position, missionPath))
             {
-                foreach (var corner in missionPath.corners)
+                var corners = missionPath.corners;
+                if (missionPath.status == NavMeshPathStatus.PathComplete && corners.Length > 0 &&
+                    !world.VisibleDungeon && lastArea != WorldArea.Cemetery)
+                {
+                    float distance = 0f;
+                    Vector3 prior = origin;
+                    routePoints.Add(Project(origin.x, origin.z));
+                    foreach (var point in corners)
+                    {
+                        if (!bounds.Contains(new Vector2(point.x, point.z)))
+                        {
+                            routePoints.Clear();
+                            break;
+                        }
+                        float step = Vector3.Distance(prior, point);
+                        if (step > .01f)
+                            routePoints.Add(Project(point.x, point.z));
+                        distance += step;
+                        prior = point;
+                    }
+                    if (routePoints.Count > 1)
+                        mapDistance.text = $"{Mathf.CeilToInt(distance)} m";
+                }
+                foreach (var corner in corners)
                 {
                     if (CombatTargeting.InRange(origin, corner, .6f))
                         continue;
@@ -175,8 +316,8 @@ namespace DarkRealms
 
         private void Update()
         {
-            UpdateMissionGuide();
-            if (journalToggle.WasPressedThisFrame())
+            UpdateMapSize();
+            if (Time.timeScale > 0f && journalToggle.WasPressedThisFrame())
                 missions.style.display = missions.style.display.value == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
             if (world.Area != lastArea)
             {
@@ -249,6 +390,7 @@ namespace DarkRealms
             int alive = dungeon ? dungeon.LivingEnemiesInHall(player.transform.position) : -1;
             discovery.style.display = dungeon ? DisplayStyle.Flex : DisplayStyle.None;
             threats.style.display = alive >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            threats.EnableInClassList("cleared", alive == 0);
             string hall = alive > 0 ? $"Battle hall  ·  {alive} enemies" : "Battle hall  ·  Clear";
             if (threats.text != hall)
                 threats.text = hall;
@@ -289,14 +431,18 @@ namespace DarkRealms
                 heroDot.style.left = marker.x - 3.5f;
                 heroDot.style.top = marker.y - 3.5f;
             }
+            UpdateMissionGuide();
+            UpdatePins();
             bool showBoss = boss && boss.Engaged && boss.Vitals.IsAlive;
+            if (!showBoss)
+                trackedBoss = null;
             bossPanel.style.display = showBoss ? DisplayStyle.Flex : DisplayStyle.None;
             if (showBoss)
             {
-                bossName.text = boss.Title;
-                bossPhase.text = wardCount > 0 ? $"Release the Soul Wards  ·  {wardCount} left" :
-                    boss.TelegraphName ?? boss.PhaseName;
-                bossFill.style.width = Length.Percent(100f * boss.Vitals.Health / boss.Vitals.MaxHealth);
+                var opponent = boss.GetComponent<RavenwatchEnemy>();
+                bossName.text = opponent.Exposed ? $"{boss.Title}  ·  CRIT" :
+                    opponent.Poisoned ? $"{boss.Title}  ·  POISON" : boss.Title;
+                RefreshBoss(boss, wardCount);
             }
         }
 
@@ -560,7 +706,19 @@ namespace DarkRealms
                 cemeteryMapFog.generateVisualContent += DrawCemeteryMapFog;
                 map.Add(cemeteryMapFog);
             }
+            refreshMissionAt = 0;
+            routeLayer = new VisualElement { name = "map-route", pickingMode = PickingMode.Ignore };
+            routeLayer.style.position = Position.Absolute;
+            routeLayer.style.width = MapWidth;
+            routeLayer.style.height = MapHeight;
+            routeLayer.generateVisualContent += DrawRoute;
+            map.Add(routeLayer);
+            targetPin = new VisualElement { name = "map-target", pickingMode = PickingMode.Ignore };
+            lootPin = new VisualElement { name = "map-loot", pickingMode = PickingMode.Ignore };
+            map.Add(targetPin);
+            map.Add(lootPin);
             heroDot = Rectangle(0, 0, 1f, 1f, new Color(.98f, .94f, .84f));
+            heroDot.name = "map-hero";
             heroDot.style.width = 7f;
             heroDot.style.height = 7f;
         }

@@ -27,6 +27,12 @@ namespace DarkRealms
         private float abilityReadyAt, primaryAbilityReadyAt, bufferedUntil;
         private ActiveSkill bufferedSkill;
         private Vector3 bufferedPoint;
+        internal const float PerfectWindow = .20f;
+        private const float CounterDuration = 2.5f;
+        private float dodgeAt = float.NegativeInfinity;
+        private Vector3 dodgeFrom, dodgeTo;
+        private float counterUntil;
+        public float CounterRemaining => Mathf.Max(0f, counterUntil - Time.time);
         private float nextStep;
         private float nextPotion;
         private float comboUntil;
@@ -182,7 +188,15 @@ namespace DarkRealms
             int damage = stats.MeleeDamage;
             if (finisher && hero != HeroClass.Sorcerer)
                 damage = Mathf.RoundToInt(damage * (hero == HeroClass.Warrior ? 1.5f : 1.25f));
-            int dealt = CanReach(strikeTarget, stats.PrimaryRange) ? strikeTarget.ReceiveHit(damage) : 0;
+            bool counter = CounterRemaining > 0f;
+            if (counter)
+                damage = Mathf.RoundToInt(damage * 1.35f);
+            int dealt = CanReach(strikeTarget, stats.PrimaryRange) ? strikeTarget.ReceivePrimary(damage) : 0;
+            if (counter && dealt > 0)
+            {
+                counterUntil = 0f;
+                feedback.Channel(impact, .92f, .22f);
+            }
             if (dealt > 0 && finisher)
                 ApplyFinisher(hero, impact, dealt);
 
@@ -339,7 +353,7 @@ namespace DarkRealms
                 pose.PlayAttack(.4f, true);
                 feedback.Channel(point, design.Radius, .21f);
             }
-            cooldowns[(int)skill] = Time.time + design.Cooldown;
+            cooldowns[(int)skill] = Time.time + progression.ClassCooldown(skill);
             return true;
         }
 
@@ -358,7 +372,7 @@ namespace DarkRealms
                     ? progression.Attribute(HeroAttribute.Strength)
                     : progression.Attribute(HeroAttribute.Intelligence);
                 int dealt = encounter.HitArea(castPoint, skill.Radius, skill.Power + bonus * 2, obstacles,
-                    skill.Effect == SkillEffect.Slow);
+                    skill.Effect == SkillEffect.Slow, source: charging);
                 if (skill.Effect == SkillEffect.Drain)
                     Vitals.Heal(dealt / 2);
             }
@@ -405,11 +419,39 @@ namespace DarkRealms
             if (StepMana > 0)
                 Vitals.TrySpendMana(StepMana);
             InterruptForAbility();
+            dodgeAt = Time.time;
+            dodgeFrom = before;
+            dodgeTo = transform.position;
             FinishStep(before, .49f);
             Vitals.Protect(stepProtection);
             nextStep = Time.time + GameBalance.Cooldown(ActiveSkill.VeilStep, stepCooldown);
             ApplyUtilityDamage(ActiveSkill.VeilStep, transform.position, .49f);
             return true;
+        }
+
+        // Use the scheduled impact, independent of Update order and frame length.
+        internal void CheckDodge(float impactTime, float windup, Vector3 attacker, float reach,
+            Vector3 origin, Vector3 facing, BossMove? area)
+        {
+            float lead = impactTime - dodgeAt;
+            if (!Vitals.IsAlive || lead < 0f || lead > Mathf.Min(PerfectWindow, windup) ||
+                !Threatened(dodgeFrom) || Threatened(dodgeTo))
+                return;
+
+            dodgeAt = float.NegativeInfinity;
+            counterUntil = Time.time + CounterDuration;
+            feedback.Channel(transform.position, .82f, .32f);
+
+            bool Threatened(Vector3 point) =>
+                (area.HasValue ? area.Value.Contains(origin, facing, point) :
+                    CombatTargeting.InMeleeArc(origin, facing, point)) &&
+                CombatTargeting.CanReach(attacker, point, reach, obstacles);
+        }
+
+        internal void ResetCounter()
+        {
+            dodgeAt = float.NegativeInfinity;
+            counterUntil = 0f;
         }
 
         private void FinishStep(Vector3 before, float radius)
@@ -423,6 +465,7 @@ namespace DarkRealms
 
         public void RecoverAtCheckpoint()
         {
+            ResetCounter();
             CancelAttack();
             casting = false;
             readyAt = abilityReadyAt = 0f;
@@ -472,6 +515,7 @@ namespace DarkRealms
 
         private void Die()
         {
+            ResetCounter();
             CancelAttack();
             casting = false;
             motor.Stop();

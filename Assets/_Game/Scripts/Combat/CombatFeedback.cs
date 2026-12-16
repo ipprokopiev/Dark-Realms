@@ -8,7 +8,7 @@ namespace DarkRealms
     [RequireComponent(typeof(AudioSource))]
     public sealed class CombatFeedback : MonoBehaviour
     {
-        public enum NumberKind { DamageToEnemy, DamageToHero, Healing }
+        public enum NumberKind { DamageToEnemy, DamageToHero, Healing, Critical }
 
         private sealed class Trace
         {
@@ -68,6 +68,12 @@ namespace DarkRealms
                     trace.Line.widthMultiplier = Mathf.Lerp(trace.Width * .45f, trace.Width, progress);
                     for (int i = 0; i < trace.ChargeOutline.Length; i++)
                         trace.Line.SetPosition(i, Vector3.Lerp(trace.ChargeOrigin, trace.ChargeOutline[i], .15f + .85f * progress));
+                }
+                else if (trace.Owner && trace.Line.sharedMaterial == danger)
+                {
+                    float remaining = trace.Ends - Time.time;
+                    trace.Line.widthMultiplier = trace.Width *
+                        (remaining <= PlayerCombat.PerfectWindow ? 1.65f : 1f);
                 }
                 else if (!trace.Steady)
                     trace.Line.widthMultiplier = Mathf.Lerp(.012f, trace.Width, fraction);
@@ -239,11 +245,28 @@ namespace DarkRealms
                 NumberShown?.Invoke(hero, healing, NumberKind.Healing);
         }
 
-        public void Hit(Vector3 position, int damage, bool hero = false)
+        public void Hit(Vector3 position, int damage, bool hero = false, bool critical = false)
         {
             Draw(position + Vector3.up * .91f, .48f, Vector3.forward, 360f, impact, .17f, .10f);
+            if (damage > 0)
+                ImpactSparks(position + Vector3.up * .9f, hero);
             speaker.PlayOneShot(blow, .27f);
-            NumberShown?.Invoke(position, damage, hero ? NumberKind.DamageToHero : NumberKind.DamageToEnemy);
+            NumberShown?.Invoke(position, damage, hero ? NumberKind.DamageToHero :
+                critical ? NumberKind.Critical : NumberKind.DamageToEnemy);
+        }
+
+        private void ImpactSparks(Vector3 center, bool hero)
+        {
+            // Short, pooled streaks; no changes to damage or attack timing.
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = i * 137.5f;
+                var direction = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+                var line = BeginTrace(hero ? danger : steel, .16f + .025f * (i % 3), .055f, 3);
+                line.SetPosition(0, center + direction * .08f);
+                line.SetPosition(1, center + direction * .34f + Vector3.up * .18f);
+                line.SetPosition(2, center + direction * (.55f + .1f * (i % 3)) + Vector3.up * .08f);
+            }
         }
 
         public void PotionSwell(Vector3 position, PotionKind kind, int healed)
