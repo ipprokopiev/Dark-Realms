@@ -2,6 +2,10 @@
 
 **[Изтегли последната Windows версия (ZIP)](https://github.com/ipprokopiev/Dark-Realms/releases/latest/download/Dark-Realms-Windows.zip)** — разархивирай цялата папка и стартирай `Dark Realms.exe`.
 
+При стартиране играта проверява GitHub за по-нова версия. Ако има такава, натисни **Update & restart** в главното меню или в менюто с **Esc**. Играта изтегля пакета, записва промените и копира записа в `UpdateBackups` в папката на прогреса. След това проверява SHA-256 и версията на архива, обновява файловете и се стартира отново. Без интернет можеш да играеш както обикновено.
+
+При преход от `v0.1.1-preview` или по-стара версия изтегли веднъж целия нов архив. Остави `DarkRealms.Update.exe` и `release-version.txt` до играта в папка, в която имаш право да записваш. По подразбиране прогресът е в `%USERPROFILE%\AppData\LocalLow\Dark Realms\Dark Realms - The Shattered Covenant`.
+
 Играем MVP на Act I, **The Forgotten Lands**. Говори с Kael Draven в Ravenwatch Camp, освободи Watchstone и победи Crypt Castellan. Върни печата на Kael, за да отвориш Royal Catacombs и да се изправиш срещу Queen Elara.
 
 В лагера отвори **I**, за да избереш Warrior, Sorcerer или Necromancer. Warrior се бие отблизо и може да се защитава и лекува. Sorcerer атакува отдалеч и забавя противниците. Necromancer извлича живот от нанесените щети. Всеки клас има по десет умения, които се отключват между нива 1 и 8. Максималното ниво е 20.

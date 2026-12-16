@@ -25,7 +25,7 @@ function Invoke-Checked {
 Push-Location $root
 try {
     $changes = Invoke-Checked git @('status', '--porcelain', '--untracked-files=all', '--',
-        'Assets', 'Packages', 'ProjectSettings', 'Tools', '.gitignore')
+        'Assets', 'Packages', 'ProjectSettings', 'Tools', '.gitignore', ':(exclude)ProjectSettings/UIToolkitProjectSettings.asset')
     if ($changes) {
         throw 'Commit the Unity project changes before packaging a release.'
     }
@@ -62,6 +62,7 @@ try {
             $env:DARK_REALMS_WINDOWS_OUTPUT = $previousOutput
         }
 
+        & "$PSScriptRoot/Build-WindowsUpdater.ps1" -Output $buildFolder -Version $Version
         $temporaryZip = Join-Path $releaseFolder ("package-" + [Guid]::NewGuid().ToString('N') + '.tmp')
         $zip = [IO.Compression.ZipFile]::Open($temporaryZip, [IO.Compression.ZipArchiveMode]::Create)
         try {
@@ -83,7 +84,7 @@ try {
 
     $zip = [IO.Compression.ZipFile]::OpenRead($archive)
     try {
-        foreach ($required in @('Dark Realms.exe', 'UnityPlayer.dll', 'Dark Realms_Data/level0')) {
+        foreach ($required in @('Dark Realms.exe', 'UnityPlayer.dll', 'Dark Realms_Data/level0', 'DarkRealms.Update.exe', 'release-version.txt')) {
             if (!$zip.GetEntry("Dark Realms/$required")) {
                 throw "The Windows package is incomplete. Missing $required."
             }

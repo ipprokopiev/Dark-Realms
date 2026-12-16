@@ -179,7 +179,14 @@ namespace DarkRealms
             menuCard.style.scale = new Scale(new Vector3(zoom, zoom, 1));
         }
 
-        private void Launch(bool hasSave) => ShowMenu(!hasSave, false);
+        private readonly WindowsUpdate updates = new();
+
+        private void Launch(bool hasSave)
+        {
+            ShowMenu(!hasSave, false);
+            if (updates.Enabled)
+                StartCoroutine(updates.Check());
+        }
         internal void OpenPauseMenu() => ShowMenu(false, true);
 
         private void ShowMenu(bool fresh, bool pause)
@@ -230,6 +237,14 @@ namespace DarkRealms
                 });
             }
             ActionButton(menuCard, "campaign-quit", "Exit game", () => Application.Quit());
+            if (updates.Enabled)
+            {
+                var status = Caption(menuCard, "", "campaign-help");
+                var install = ActionButton(menuCard, "campaign-update", "", () =>
+                    StartCoroutine(updates.Install(menuCard, world)));
+                install.AddToClassList("primary-action");
+                updates.Bind(status, install);
+            }
             Caption(menuCard, "I   Armory       K   Skill tree       M   Map       J   Journal       Esc   Menu", "campaign-help");
             primary.Focus();
         }
@@ -288,6 +303,7 @@ namespace DarkRealms
 
         internal void BackFromMenu()
         {
+            if (updates.Busy) return;
             if (choosing) Home();
             else if (paused) DismissMenu();
         }

@@ -732,6 +732,8 @@ namespace DarkRealms
 
         private void SaveNow() => WriteCheckpoint(resetActs: false);
 
+        internal bool PrepareForUpdate() => !resettingActs && (!dirty || WriteCheckpoint(false));
+
         private bool WriteCheckpoint(bool resetActs)
         {
             try
