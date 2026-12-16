@@ -185,10 +185,12 @@ namespace DarkRealms
                     if (Time.time >= hitAt)
                     {
                         bool inAttack;
+                        BossMove? area = null;
                         if (attackMotion == Bow)
                         {
                             feedback.Arrow(strikeOrigin, strikeForward, primary.Range, obstacles);
                             var lane = new BossMove(null, BossShape.Lane, primary.Range, ArrowHalfWidth, 0f, 0f, 0);
+                            area = lane;
                             inAttack = lane.Contains(strikeOrigin, strikeForward, playerPosition);
                         }
                         else
@@ -196,11 +198,16 @@ namespace DarkRealms
                             feedback.Swing(strikeOrigin, strikeForward, primary.Range, false);
                             inAttack = CombatTargeting.InMeleeArc(strikeOrigin, strikeForward, playerPosition);
                         }
-                        if (inAttack &&
-                            CombatTargeting.CanReach(strikeOrigin, playerPosition, primary.Range, obstacles) &&
-                            hero.TakeDamage(BalanceRule != null && BalanceRule.health > 0 && BalanceRule.damage >= 0
-                                ? Mathf.Clamp(BalanceRule.damage, 0, 10000) : primary.Damage, out int dealt))
-                            feedback.Hit(playerPosition, dealt, hero: true);
+                        int damage = BalanceRule != null && BalanceRule.health > 0 && BalanceRule.damage >= 0
+                            ? Mathf.Clamp(BalanceRule.damage, 0, 10000) : primary.Damage;
+                        if (inAttack && CombatTargeting.CanReach(strikeOrigin, playerPosition, primary.Range, obstacles))
+                        {
+                            if (hero.TakeDamage(damage, out int dealt))
+                                feedback.Hit(playerPosition, dealt, hero: true);
+                        }
+                        else if (damage > 0 && hero.TryGetComponent<PlayerCombat>(out var defender))
+                            defender.CheckDodge(hitAt, primary.Windup, strikeOrigin, primary.Range,
+                                strikeOrigin, strikeForward, area);
                         nextStrike = Time.time + primary.Recovery;
                         state = State.Pursue;
                     }
