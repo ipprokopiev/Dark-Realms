@@ -30,6 +30,11 @@ namespace DarkRealms
         public WorldSite HoveredSite { get; private set; }
         public RavenwatchEnemy HoveredEnemy { get; private set; }
         private EnemyFocus enemyFocus;
+        private readonly System.Collections.Generic.List<RavenwatchEnemy> cycleTargets = new(12);
+        private readonly System.Collections.Generic.HashSet<RavenwatchEnemy> visibleTargets = new();
+        private bool keyboardTarget;
+        private Vector2 keyboardCursor;
+        private static bool AttackOnly => Keyboard.current?.shiftKey.isPressed == true;
         private RaycastHit[] modelHits = new RaycastHit[16];
         private readonly System.Collections.Generic.List<MeshRenderer> parts = new(64);
         private Collider[] aimHits = new Collider[16];
@@ -229,9 +234,16 @@ namespace DarkRealms
             if (grab.WasPressedThisFrame())
                 PickUpNearby();
 
-            HoveredLoot = !UsingGamepad && Mouse.current != null ? GroundLootAt(Mouse.current.position.ReadValue()) : null;
-            HoveredSite = !UsingGamepad && Mouse.current != null ? SiteAt(Mouse.current.position.ReadValue()) : null;
-            HoveredEnemy = !UsingGamepad && Mouse.current != null && !HoveredSite && !HoveredLoot
+            if (Keyboard.current?.tabKey.wasPressedThisFrame == true && !Keyboard.current.altKey.isPressed &&
+                !UsingGamepad && Time.timeScale > 0f && combat.Vitals.IsAlive)
+                CycleTarget();
+
+            if (keyboardTarget && (UsingGamepad || !combat.Target ||
+                (Mouse.current != null && (Mouse.current.position.ReadValue() - keyboardCursor).sqrMagnitude > 9f)))
+                keyboardTarget = false;
+            HoveredLoot = !AttackOnly && !UsingGamepad && Mouse.current != null ? GroundLootAt(Mouse.current.position.ReadValue()) : null;
+            HoveredSite = !AttackOnly && !UsingGamepad && Mouse.current != null ? SiteAt(Mouse.current.position.ReadValue()) : null;
+            HoveredEnemy = !keyboardTarget && !UsingGamepad && Mouse.current != null && !HoveredSite && !HoveredLoot
                 ? PrimaryTargetAt(Mouse.current.position.ReadValue()) : null;
             NearbyLoot = combat.CanMove ? loot.NearestReachable(player.transform.position) : null;
             if (visit && combat.CanMove && world.InReach(visit))
@@ -429,6 +441,65 @@ namespace DarkRealms
                 CancelPickup();
         }
 
+        private void CycleTarget()
+        {
+            const float range = 8f;
+            Vector3 origin = player.transform.position;
+            int layers = targetSurfaces.value & ~walkableSurfaces.value;
+            int count;
+            while ((count = Physics.OverlapSphereNonAlloc(origin, range, aimHits, layers,
+                       QueryTriggerInteraction.Ignore)) == aimHits.Length)
+                System.Array.Resize(ref aimHits, aimHits.Length * 2);
+
+            // Keep the order of previous candidates as they move past one another.
+            var current = combat.Target;
+            if (!current || !cycleTargets.Contains(current))
+                cycleTargets.Clear();
+            visibleTargets.Clear();
+            RavenwatchEnemy nearest = null;
+            float best = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var enemy = aimHits[i].GetComponentInParent<RavenwatchEnemy>();
+                if (!CanTarget(enemy))
+                    continue;
+                var position = enemy.transform.position;
+                var center = position + Vector3.up * .74f;
+                var screen = view.WorldToViewportPoint(center);
+                if (screen.z < view.nearClipPlane || screen.z > view.farClipPlane ||
+                    screen.x < 0 || screen.x > 1 || screen.y < 0 || screen.y > 1 ||
+                    Mathf.Abs(position.y - origin.y) > 1f || !combat.CanAimAt(position, range) ||
+                    Occluded(center, targetSurfaces.value & ~(1 << enemy.gameObject.layer)))
+                    continue;
+
+                if (!visibleTargets.Add(enemy))
+                    continue;
+                if (!cycleTargets.Contains(enemy))
+                    cycleTargets.Add(enemy);
+                float distance = (position - origin).sqrMagnitude;
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = enemy;
+                }
+            }
+
+            for (int i = cycleTargets.Count - 1; i >= 0; i--)
+            {
+                var enemy = cycleTargets[i];
+                if (!visibleTargets.Contains(enemy))
+                    cycleTargets.RemoveAt(i);
+            }
+
+            int index = cycleTargets.IndexOf(current);
+            var next = index < 0 ? nearest : cycleTargets[(index + 1) % cycleTargets.Count];
+            if (!next || next == current || !combat.SelectTarget(next))
+                return;
+            CancelPickup();
+            keyboardTarget = true;
+            keyboardCursor = Mouse.current?.position.ReadValue() ?? Vector2.zero;
+        }
+
         private void OnClick(InputAction.CallbackContext context)
         {
             if (sheet.IsOpen || world.Talking || context.control.device is not Mouse mouse)
@@ -436,6 +507,14 @@ namespace DarkRealms
             Vector2 point = mouse.position.ReadValue();
             if (isHudButton?.Invoke(point) == true)
                 return;
+            keyboardTarget = false;
+            if (AttackOnly)
+            {
+                var forced = PrimaryTargetAt(point);
+                if (forced && combat.SelectTarget(forced))
+                    CancelPickup();
+                return;
+            }
             var site = SiteAt(point);
             if (site)
             {
