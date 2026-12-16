@@ -12,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $repo = 'ipprokopiev/Dark-Realms'
 $assetName = 'Dark-Realms-Windows.zip'
+$downloadUrl = "https://github.com/$repo/releases/latest/download/$assetName"
 
 function Invoke-Checked {
     param([string]$Program, [string[]]$Arguments)
@@ -114,7 +115,6 @@ try {
         $flags = @('release', 'create', $Version, $archive, '--repo', $repo, '--target', $commit, '--draft',
             '--title', "Dark Realms $Version", '--notes',
             'Download Dark-Realms-Windows.zip, extract the full archive and run Dark Realms.exe.')
-        if ($Version.Contains('-')) { $flags += '--prerelease' }
         Invoke-Checked gh $flags | Out-Null
     } else {
         if ($release.target -ne $commit) {
@@ -129,7 +129,13 @@ try {
     if (!($uploaded.assets | Where-Object { $_.name -eq $assetName -and $_.digest -eq "sha256:$hash" })) {
         throw "The uploaded package could not be verified. $Version is still a draft."
     }
-    Invoke-Checked gh @('release', 'edit', $Version, '--repo', $repo, '--draft=false')
+    # Keep preview labels in the tag. GitHub excludes prereleases from /latest.
+    Invoke-Checked gh @('release', 'edit', $Version, '--repo', $repo, '--draft=false', '--prerelease=false', '--latest')
+    $latest = Invoke-Checked gh @('api', "repos/$repo/releases/latest", '--jq', '.tag_name')
+    if ($latest -ne $Version) {
+        throw "Published $Version, but the download link points to $latest."
+    }
+    Write-Output $downloadUrl
 } finally {
     Pop-Location
 }

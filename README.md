@@ -1,5 +1,7 @@
 # Dark Realms · The Shattered Covenant
 
+**[Изтегли последната Windows версия (ZIP)](https://github.com/ipprokopiev/Dark-Realms/releases/latest/download/Dark-Realms-Windows.zip)** — разархивирай цялата папка и стартирай `Dark Realms.exe`.
+
 Играем MVP на Act I, **The Forgotten Lands**. Говори с Kael Draven в Ravenwatch Camp, освободи Watchstone и победи Crypt Castellan. Върни печата на Kael, за да отвориш Royal Catacombs и да се изправиш срещу Queen Elara.
 
 В лагера отвори **I**, за да избереш Warrior, Sorcerer или Necromancer. Warrior се бие отблизо и може да се защитава и лекува. Sorcerer атакува отдалеч и забавя противниците. Necromancer извлича живот от нанесените щети. Всеки клас има по десет умения, които се отключват между нива 1 и 8. Максималното ниво е 20.
@@ -22,10 +24,12 @@
 След като запишеш промените в Git, стартирай следната команда от папката на проекта на Windows с инсталиран Unity и вписан GitHub CLI.
 
 ```powershell
-pwsh -File Tools/Publish-WindowsRelease.ps1 -Version v0.1.1-preview
+pwsh -File Tools/Publish-WindowsRelease.ps1 -Version v0.1.2-preview
 ```
 
 Командата компилира изходния код от текущия commit в отделна папка, създава ZIP, качва commit-а и публикува проверения архив в GitHub Releases. Използвай нов номер за всяка версия. Задай `-PackageOnly` за локален ZIP без качване.
+
+Скриптът маркира всяка нова Windows версия като **Latest**, за да работи постоянният линк. За тестови версии запази `-preview` в името. При ръчно публикуване избери **Latest**, остави **Pre-release** изключено и качи архива с име `Dark-Realms-Windows.zip`.
 
 ### Редактор на баланса
 
