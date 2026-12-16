@@ -824,6 +824,37 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator PerfectStepRewardsOnlyTheFirstSuccessfulHit()
+        {
+            yield return WarpToCourtyard();
+            var enemy = WestGuardian();
+            var effects = combat.Feedback;
+            yield return Until(() => effects.GetComponentsInChildren<LineRenderer>()
+                .Any(line => line.enabled && line.positionCount == 19 && line.widthMultiplier > .14f));
+            int health = combat.Vitals.Health;
+            Assert.That(combat.TryStep(player.transform.position + Vector3.back * 3f), Is.True);
+            yield return Until(() => combat.CounterRemaining > 0f);
+            Assert.That(combat.Vitals.Health, Is.EqualTo(health));
+            int before = enemy.Vitals.Health;
+            int normal = player.GetComponent<HeroStats>().MeleeDamage;
+            Assert.That(combat.SelectTarget(enemy), Is.True);
+            yield return Until(() => enemy.Vitals.Health < before);
+            int after = enemy.Vitals.Health;
+            Assert.That(before - after, Is.EqualTo(Mathf.RoundToInt(normal * 1.35f)));
+            Assert.That(combat.CounterRemaining, Is.Zero);
+            yield return Until(() => enemy.Vitals.Health < after);
+            Assert.That(after - enemy.Vitals.Health, Is.EqualTo(normal));
+        }
+
+        [UnityTest]
+        public IEnumerator SteppingWithoutIncomingDamageGivesNoCounter()
+        {
+            Assert.That(combat.TryStep(player.transform.position + Vector3.forward * 2f), Is.True);
+            yield return new WaitForSeconds(.3f);
+            Assert.That(combat.CounterRemaining, Is.Zero);
+        }
+
+        [UnityTest]
         public IEnumerator GuardCannotHitBehindItsTelegraph()
         {
             yield return WarpToCourtyard();
