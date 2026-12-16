@@ -85,6 +85,8 @@ namespace DarkRealms
 
             damage = Mathf.Min(Health, amount - Mathf.Min(armor, amount / 2));
             Health -= damage;
+            if (IsAlive && TryGetComponent<LocomotionPose>(out var pose))
+                pose.Flinch();
             if (!IsAlive)
                 Died?.Invoke();
             return true;
