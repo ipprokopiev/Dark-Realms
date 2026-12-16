@@ -20,6 +20,13 @@ namespace DarkRealms
         private Vector3 home, strikeOrigin, strikeForward;
         private Quaternion homeRotation;
         private float nextPath, hitAt, nextStrike;
+        private readonly Collider[] neighbors = new Collider[24];
+        private float normalStop, retreatUntil, retreatReady, nextSpecial;
+        private bool eliteStrike, specialReady;
+        public bool IsElite => !boss && (attackMotion == GuardBash || attackMotion == Crosscut);
+        public bool Retreating => state == State.Pursue && Time.time < retreatUntil;
+        public string Intent => state == State.Windup && eliteStrike ? EliteMove().Name :
+            Retreating ? "RETREAT" : "";
         private float slowedUntil;
         private float respawnAt;
         private float disabledUntil, exposedUntil, poisonAt;
@@ -41,6 +48,13 @@ namespace DarkRealms
             if (HiddenByFog == !visible)
                 return;
             HiddenByFog = !visible;
+            if (!visible && !boss && agent && agent.enabled)
+            {
+                feedback.CancelWarning(transform);
+                pose.CancelAttack();
+                StopManeuver();
+                state = State.Idle;
+            }
             foreach (var renderer in GetComponentsInChildren<Renderer>(true))
                 renderer.forceRenderingOff = HiddenByFog;
         }
@@ -73,6 +87,7 @@ namespace DarkRealms
         {
             Vitals = GetComponent<CombatVitals>();
             agent = GetComponent<NavMeshAgent>();
+            normalStop = agent.stoppingDistance;
             pose = GetComponent<LocomotionPose>();
             boss = GetComponent<BossCombat>();
             attackMotion = name switch
@@ -164,8 +179,13 @@ namespace DarkRealms
                     pose.CancelAttack();
                     feedback.CancelWarning(transform);
                 }
-                if (state != State.Idle)
+                if (state != State.Idle && state != State.Return)
+                {
+                    StopManeuver();
+                    agent.stoppingDistance = .2f;
+                    specialReady = false;
                     state = State.Return;
+                }
             }
             if (state is State.Pursue or State.Windup)
                 hero.MarkCombatActivity();
@@ -181,32 +201,59 @@ namespace DarkRealms
                     }
                     break;
                 case State.Pursue:
-                    if (CombatTargeting.CanReach(transform.position, playerPosition, primary.Range, obstacles))
+                    if (Retreating)
+                        break;
+                    if (retreatUntil > 0f)
+                        StopManeuver();
+                    bool useSpecial = IsElite && specialReady && Time.time >= nextSpecial;
+                    var special = useSpecial ? EliteMove() : default;
+                    float reach = useSpecial ? Mathf.Max(special.Reach, special.Size) : primary.Range;
+                    if (CombatTargeting.CanReach(transform.position, playerPosition, reach, obstacles))
                     {
-                        agent.ResetPath();
+                        StopManeuver();
                         CombatTargeting.Face(transform, playerPosition);
-                        if (Time.time >= nextStrike)
+                        float windup = useSpecial ? special.Windup : primary.Windup;
+                        if (Time.time >= nextStrike && !WaitForOpening(windup))
                         {
-                            hitAt = Time.time + primary.Windup;
+                            eliteStrike = useSpecial;
+                            hitAt = Time.time + windup;
                             strikeOrigin = transform.position;
                             strikeForward = transform.forward;
-                            pose.PlayEnemyAttack(attackMotion, primary.Windup);
-                            if (attackMotion == Bow)
-                                feedback.ArrowWarning(transform, strikeOrigin, strikeForward, primary.Range, ArrowHalfWidth, primary.Windup);
+                            pose.PlayEnemyAttack(attackMotion, windup);
+                            if (eliteStrike)
+                            {
+                                nextSpecial = Time.time + 6f;
+                                feedback.BossMark(special, strikeOrigin, strikeForward, windup, false, transform);
+                            }
+                            else if (attackMotion == Bow)
+                                feedback.ArrowWarning(transform, strikeOrigin, strikeForward, primary.Range, ArrowHalfWidth, windup);
                             else
-                                feedback.MeleeWarning(strikeOrigin, strikeForward, primary.Range, primary.Windup, transform);
+                                feedback.MeleeWarning(strikeOrigin, strikeForward, primary.Range, windup, transform);
                             state = State.Windup;
                         }
                     }
                     else
-                        Navigate(playerPosition);
+                        Approach(playerPosition, reach);
                     break;
                 case State.Windup:
                     if (Time.time >= hitAt)
                     {
                         bool inAttack;
                         BossMove? area = null;
-                        if (attackMotion == Bow)
+                        float attackRange = primary.Range;
+                        float attackWindup = primary.Windup;
+                        float recovery = primary.Recovery;
+                        if (eliteStrike)
+                        {
+                            var move = EliteMove();
+                            area = move;
+                            attackRange = Mathf.Max(move.Reach, move.Size) + (move.Shape == BossShape.Lane ? move.Size : 0f);
+                            attackWindup = move.Windup;
+                            recovery = Mathf.Max(recovery, move.Recovery);
+                            feedback.BossMark(move, strikeOrigin, strikeForward, .26f, true);
+                            inAttack = move.Contains(strikeOrigin, strikeForward, playerPosition);
+                        }
+                        else if (attackMotion == Bow)
                         {
                             feedback.Arrow(strikeOrigin, strikeForward, primary.Range, obstacles);
                             var lane = new BossMove(null, BossShape.Lane, primary.Range, ArrowHalfWidth, 0f, 0f, 0);
@@ -220,22 +267,27 @@ namespace DarkRealms
                         }
                         int damage = BalanceRule != null && BalanceRule.health > 0 && BalanceRule.damage >= 0
                             ? Mathf.Clamp(BalanceRule.damage, 0, 10000) : primary.Damage;
-                        if (inAttack && CombatTargeting.CanReach(strikeOrigin, playerPosition, primary.Range, obstacles))
+                        if (eliteStrike)
+                            damage = Mathf.RoundToInt(damage * 1.25f);
+                        if (inAttack && CombatTargeting.CanReach(strikeOrigin, playerPosition, attackRange, obstacles))
                         {
                             if (hero.TakeDamage(damage, out int dealt))
                                 feedback.Hit(playerPosition, dealt, hero: true);
                         }
                         else if (damage > 0 && hero.TryGetComponent<PlayerCombat>(out var defender))
-                            defender.CheckDodge(hitAt, primary.Windup, strikeOrigin, primary.Range,
+                            defender.CheckDodge(hitAt, attackWindup, strikeOrigin, attackRange,
                                 strikeOrigin, strikeForward, area);
-                        nextStrike = Time.time + primary.Recovery;
+                        nextStrike = Time.time + recovery;
+                        specialReady = !eliteStrike;
                         state = State.Pursue;
+                        FallBack(playerPosition);
                     }
                     break;
                 case State.Return:
                     if (CombatTargeting.InRange(transform.position, home, .45f))
                     {
                         agent.ResetPath();
+                        agent.stoppingDistance = normalStop;
                         transform.rotation = homeRotation;
                         state = State.Idle;
                     }
@@ -244,6 +296,120 @@ namespace DarkRealms
                     break;
             }
         }
+
+        // Only nearby enemies already fighting this hero can influence a decision.
+        private int ScanAllies()
+        {
+            return Physics.OverlapSphereNonAlloc(transform.position, 6f, neighbors,
+                1 << targetCollider.gameObject.layer, QueryTriggerInteraction.Ignore);
+        }
+
+        private RavenwatchEnemy Ally(int index)
+        {
+            var other = neighbors[index].GetComponentInParent<RavenwatchEnemy>();
+            return other && other != this && other.hero == hero && !other.boss &&
+                other.IsEngagingHero && !other.Stunned && !other.Frozen &&
+                CombatTargeting.CanReach(transform.position, other.transform.position, 6f, obstacles)
+                ? other : null;
+        }
+
+        private bool WaitForOpening(float windup)
+        {
+            int count = ScanAllies();
+            float delay = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                var other = Ally(i);
+                if (!other || other.state != State.Windup)
+                    continue;
+                float gap = other.hitAt - (Time.time + windup);
+                if (Mathf.Abs(gap) < .32f)
+                    delay = Mathf.Max(delay, gap + .33f);
+            }
+            if (delay <= 0f)
+                return false;
+            nextStrike = Time.time + delay;
+            return true;
+        }
+
+        private bool SafePoint(Vector3 point, out Vector3 destination)
+        {
+            destination = default;
+            if (!NavMesh.SamplePosition(point, out var hit, .55f, agent.areaMask) ||
+                Mathf.Abs(hit.position.y - transform.position.y) > .65f ||
+                !CombatTargeting.InRange(home, hit.position, Vitals.Profile.LeashRange) ||
+                agent.Raycast(hit.position, out _) ||
+                !CombatTargeting.CanReach(transform.position, hit.position, 8f, obstacles))
+                return false;
+            destination = hit.position;
+            return true;
+        }
+
+        private void Approach(Vector3 player, float range)
+        {
+            if (Time.time < nextPath)
+                return;
+            Vector3 radial = Vector3.ProjectOnPlane(transform.position - player, Vector3.up);
+            if (attackMotion != Bow && radial.magnitude < 6f)
+            {
+                int count = ScanAllies();
+                for (int i = 0; i < count; i++)
+                {
+                    var ally = Ally(i);
+                    if (!ally || ally.attackMotion == Bow)
+                        continue;
+                    Vector3 offset = Vector3.ProjectOnPlane(ally.transform.position - player, Vector3.up);
+                    if (offset.sqrMagnitude < .01f || offset.sqrMagnitude >= radial.sqrMagnitude ||
+                        Vector3.Dot(radial.normalized, offset.normalized) < .55f)
+                        continue;
+                    float side = Vector3.Cross(offset, radial).y >= 0f ? 1f : -1f;
+                    Vector3 flank = player + Quaternion.Euler(0, 78f * side, 0) * offset.normalized * (.74f * range);
+                    if (SafePoint(flank, out var goal) && CombatTargeting.CanReach(goal, player, range, obstacles))
+                    {
+                        agent.stoppingDistance = .12f;
+                        Navigate(goal);
+                        return;
+                    }
+                }
+            }
+            agent.stoppingDistance = normalStop;
+            Navigate(player);
+        }
+
+        private void FallBack(Vector3 player)
+        {
+            if (Time.time < retreatReady || MoveSpeed <= 0f ||
+                (attackMotion != Bow && Vitals.Health > Vitals.MaxHealth * .3f))
+                return;
+            Vector3 away = Vector3.ProjectOnPlane(transform.position - player, Vector3.up);
+            if (away.magnitude > 2.6f || away.sqrMagnitude < .01f)
+                return;
+            retreatReady = Time.time + 5f;
+            for (int i = 0; i < 3; i++)
+            {
+                var dir = Quaternion.Euler(0, i == 0 ? 0f : i == 1 ? 50f : -50f, 0) * away.normalized;
+                if (!SafePoint(transform.position + dir * 2.4f, out var goal))
+                    continue;
+                if (!agent.SetDestination(goal))
+                    continue;
+                agent.stoppingDistance = .12f;
+                retreatUntil = Time.time + .85f;
+                return;
+            }
+        }
+
+        private void StopManeuver()
+        {
+            retreatUntil = 0f;
+            agent.stoppingDistance = normalStop;
+            if (agent.enabled && agent.isOnNavMesh && (agent.hasPath || agent.pathPending))
+                agent.ResetPath();
+            nextPath = 0f;
+        }
+
+        private BossMove EliteMove() => attackMotion == GuardBash
+            ? new BossMove("Grave shock", BossShape.AroundCaster, 0f, 2.75f, .95f, 1.5f, 0)
+            : new BossMove("Rending wave", BossShape.Lane, 4.5f, .85f, .85f, 1.4f, 0);
 
         public void Slow(float seconds)
         {
@@ -305,10 +471,8 @@ namespace DarkRealms
                 pose.CancelAttack();
                 feedback.CancelWarning(transform);
             }
-            if (agent.isOnNavMesh)
-                agent.ResetPath();
+            StopManeuver();
             state = State.Pursue;
-            nextPath = 0f;
             nextStrike = Mathf.Max(nextStrike, disabledUntil + .12f);
         }
 
@@ -356,7 +520,9 @@ namespace DarkRealms
                 bowTarget.enabled = true;
             pose.SetFallen(false);
             state = State.Idle;
-            nextPath = nextStrike = 0f;
+            nextPath = nextStrike = retreatUntil = retreatReady = nextSpecial = 0f;
+            eliteStrike = specialReady = false;
+            agent.stoppingDistance = normalStop;
             slowedUntil = 0f;
             agent.speed = MoveSpeed;
             if (boss)
@@ -375,6 +541,8 @@ namespace DarkRealms
         private void Die()
         {
             ClearConditions();
+            state = State.Idle;
+            retreatUntil = 0f;
             HasBeenDefeated = true;
             respawnAt = Time.time + GameBalance.Settings.respawnSeconds;
             feedback.CancelWarning(transform);

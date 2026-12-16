@@ -231,8 +231,11 @@ namespace DarkRealms
             {
                 bool selected = enemy == combat.Target;
                 string condition = enemy.Condition;
-                foeState.text = condition.Length > 0 ? condition : selected ? "ATTACKING" : "LMB  ATTACK";
-                foeName.text = enemy.Exposed ? $"{enemy.name}  ·  CRIT" : enemy.name;
+                string intent = enemy.Intent;
+                foeState.text = intent.Length > 0 ? intent : condition.Length > 0 ? condition :
+                    selected ? "ATTACKING" : "LMB  ATTACK";
+                string title = enemy.IsElite ? $"Elite {enemy.name}" : enemy.name;
+                foeName.text = enemy.Exposed ? $"{title}  ·  CRIT" : title;
                 foePanel.EnableInClassList("target-selected", selected);
                 foeHealth.Refresh(enemy.Vitals.Health, enemy.Vitals.MaxHealth);
             }

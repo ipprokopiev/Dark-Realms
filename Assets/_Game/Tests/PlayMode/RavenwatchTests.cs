@@ -1022,6 +1022,63 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator NearbyAttackersStaggerTheirImpacts()
+        {
+            yield return WarpToCourtyard();
+            var guard = WestGuardian();
+            var origin = player.transform.position;
+            Assert.That(guard.GetComponent<NavMeshAgent>().Warp(origin + Vector3.forward * 1.2f), Is.True);
+            var partner = Object.Instantiate(guard, origin + Vector3.back * 1.2f, Quaternion.identity);
+            try
+            {
+                var hits = new System.Collections.Generic.List<float>();
+                void Record(Vector3 position, int amount, CombatFeedback.NumberKind kind)
+                {
+                    if (kind == CombatFeedback.NumberKind.DamageToHero)
+                        hits.Add(Time.time);
+                }
+                combat.Feedback.NumberShown += Record;
+                try
+                {
+                    yield return Until(() => hits.Count >= 2);
+                    Assert.That(hits[1] - hits[0], Is.GreaterThanOrEqualTo(.25f));
+                }
+                finally
+                {
+                    combat.Feedback.NumberShown -= Record;
+                }
+            }
+            finally
+            {
+                Object.Destroy(partner.gameObject);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WardenSignalsSpecialAndResetsAfterInterruption()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            var kael = world.MapSites.Single(site => site.Action == SiteAction.Talk);
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var agent = player.GetComponent<NavMeshAgent>();
+            Assert.That(agent.Warp(kael.transform.position + Vector3.back), Is.True);
+            Assert.That(world.Interact(kael), Is.True);
+            world.ConfirmDialogue();
+            Assert.That(world.Travel(WorldArea.Cemetery), Is.True);
+            var warden = world.Expedition.Patrol.Single(enemy => enemy.name == "Grave Warden");
+            Assert.That(warden.IsElite, Is.True);
+            Assert.That(agent.Warp(warden.transform.position + Vector3.back * 1.2f), Is.True);
+            combat.Vitals.Protect(15f);
+            yield return Until(() => warden.Intent == "Grave shock");
+            Object.FindAnyObjectByType<CombatEncounter>().HitArea(warden.transform.position, .25f,
+                1, 0, source: ActiveSkill.ShieldBash);
+            Assert.That(warden.Stunned, Is.True);
+            Assert.That(warden.Intent, Is.Empty);
+            warden.ResetEnemy();
+            Assert.That(warden.Retreating || warden.Stunned, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator HeavyAttackWarningExpandsAndCancelsWithItsOwner()
         {
             var feedback = Object.FindFirstObjectByType<CombatFeedback>();
