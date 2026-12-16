@@ -30,6 +30,8 @@ namespace DarkRealms
         public WorldSite HoveredSite { get; private set; }
         public RavenwatchEnemy HoveredEnemy { get; private set; }
         private EnemyFocus enemyFocus;
+        private RaycastHit[] modelHits = new RaycastHit[16];
+        private readonly System.Collections.Generic.List<MeshRenderer> parts = new(64);
         private Collider[] aimHits = new Collider[16];
         public WorldSite NearbySite { get; private set; }
         public bool UsingGamepad { get; private set; }
@@ -537,12 +539,64 @@ namespace DarkRealms
         private RavenwatchEnemy EnemyAt(Vector2 point)
         {
             var ray = view.ScreenPointToRay(point);
-            if (Physics.Raycast(ray, out var hit, view.farClipPlane, targetSurfaces, QueryTriggerInteraction.Ignore))
+            float limit = view.farClipPlane;
+            if (Physics.Raycast(ray, out var hit, limit, targetSurfaces, QueryTriggerInteraction.Ignore))
             {
-                var enemy = hit.collider.GetComponentInParent<RavenwatchEnemy>();
-                return CanTarget(enemy) ? enemy : null;
+                var direct = hit.collider.GetComponentInParent<RavenwatchEnemy>();
+                if (CanTarget(direct))
+                    return direct;
+                if (!direct)
+                    limit = hit.distance;
+                else if (Physics.Raycast(ray, out var obstruction, limit,
+                             targetSurfaces.value & ~(1 << hit.collider.gameObject.layer), QueryTriggerInteraction.Ignore))
+                    limit = obstruction.distance;
             }
-            return null;
+
+            // The body capsule misses animated extremities, especially hound heads.
+            // Broad phase only: proximity to the ray does not count as a hit.
+            int layers = targetSurfaces.value & ~walkableSurfaces.value;
+            int count;
+            while ((count = Physics.SphereCastNonAlloc(ray, 3f, modelHits, limit, layers,
+                       QueryTriggerInteraction.Ignore)) == modelHits.Length)
+                System.Array.Resize(ref modelHits, modelHits.Length * 2);
+
+            RavenwatchEnemy result = null;
+            for (int i = 0; i < count; i++)
+            {
+                var enemy = modelHits[i].collider.GetComponentInParent<RavenwatchEnemy>();
+                if (!CanTarget(enemy) || enemy == result)
+                    continue;
+
+                enemy.GetComponentsInChildren<MeshRenderer>(false, parts);
+                foreach (var part in parts)
+                {
+                    if (!part.enabled || part.forceRenderingOff ||
+                        !part.bounds.IntersectRay(ray, out float entry) || entry >= limit ||
+                        part.name == "Outline surface")
+                        continue;
+
+                    // Intersect in mesh space, then compare distances in world space.
+                    var inverse = part.transform.worldToLocalMatrix;
+                    var direction = inverse.MultiplyVector(ray.direction);
+                    float scale = direction.magnitude;
+                    if (scale < .00001f)
+                        continue;
+                    var local = new Ray(inverse.MultiplyPoint3x4(ray.origin), direction / scale);
+                    if (!part.localBounds.IntersectRay(local, out float depth) || depth / scale >= limit)
+                        continue;
+                    result = enemy;
+                    limit = depth / scale;
+                }
+            }
+            return result;
+        }
+
+        private bool Occluded(Vector3 point, int obstacles)
+        {
+            // Orthographic rays are parallel and have different origins across the screen.
+            var ray = view.ScreenPointToRay(view.WorldToScreenPoint(point));
+            float depth = Vector3.Dot(point - ray.origin, ray.direction);
+            return depth <= 0f || Physics.Raycast(ray, depth, obstacles, QueryTriggerInteraction.Ignore);
         }
 
         private RavenwatchEnemy PrimaryTargetAt(Vector2 point)
@@ -578,8 +632,7 @@ namespace DarkRealms
                 int obstacles = targetSurfaces.value & ~(1 << enemy.gameObject.layer);
                 if (distance > closest ||
                     !CombatTargeting.CanReach(ground.point, position, radius, obstacles) ||
-                    Physics.Linecast(view.transform.position, position + Vector3.up * .74f,
-                        obstacles, QueryTriggerInteraction.Ignore))
+                    Occluded(position + Vector3.up * .74f, obstacles))
                     continue;
                 nearest = enemy;
                 closest = distance;
