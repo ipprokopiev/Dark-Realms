@@ -524,6 +524,7 @@ namespace DarkRealms
                 return false;
             }
             combat.CancelAttack();
+            combat.ResetCounter();
             cameraRig.OnTargetObjectWarped(player.transform, player.transform.position - previous);
             Area = area;
             return true;
