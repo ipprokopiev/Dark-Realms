@@ -8,6 +8,7 @@ namespace DarkRealms
     public sealed class OutdoorDetails : MonoBehaviour
     {
         private Mesh grass;
+        private readonly List<Mesh> forestMeshes = new();
         private Material blades, earth;
         private Texture2D soil;
 
@@ -35,13 +36,111 @@ namespace DarkRealms
                 glow.shadowNearPlane = .15f;
             }
 
+            TextureGround(surface, false);
+        }
+
+        internal static void DressForest(Transform root)
+        {
+            if (root.GetComponent<OutdoorDetails>())
+                return;
+            var forest = root.Find("Forest and shale");
+            if (!forest)
+                return;
+            var details = root.gameObject.AddComponent<OutdoorDetails>();
+            var ground = root.Find("Terrain/Walkable glade");
+            if (ground && ground.TryGetComponent<MeshRenderer>(out var surface) && surface.sharedMaterial)
+                details.TextureGround(surface, true);
+
+            for (int i = 0; i < 4; i++)
+                details.forestMeshes.Add(BuildCrown(137 + i));
+            details.forestMeshes.Add(BuildShale());
+            int tier = 0;
+            foreach (var filter in forest.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.name == "Needles" && filter.transform.parent.name == "Blackwood pine")
+                    filter.sharedMesh = details.forestMeshes[tier++ % 4];
+                else if (filter.name == "Ground cover")
+                    filter.sharedMesh = details.forestMeshes[4];
+            }
+        }
+
+        // Every face gets its own normal to match the angular masonry and terrain.
+        private static Mesh Facets(string label, List<Vector3> points)
+        {
+            var indices = new int[points.Count];
+            for (int i = 0; i < indices.Length; i++)
+                indices[i] = i;
+            var mesh = new Mesh { name = label };
+            mesh.SetVertices(points);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+
+        private static Mesh BuildCrown(int seed)
+        {
+            var random = new System.Random(seed);
+            float Roll() => (float)random.NextDouble();
+            var points = new List<Vector3>();
+            // Two overlapping skirts per original tier, with drooping branch tips.
+            for (int layer = 0; layer < 2; layer++)
+            {
+                int count = layer == 0 ? 20 : 14;
+                float phase = Roll() * Mathf.PI;
+                float baseY = layer * .32f;
+                var top = new Vector3(.045f * (Roll() - .5f), layer == 0 ? .75f : 1f, 0);
+                var hub = Vector3.up * (baseY + .08f);
+                var rim = new Vector3[count];
+                for (int i = 0; i < count; i++)
+                {
+                    bool tip = i % 2 == 0;
+                    float a = phase + 2f * Mathf.PI * (i + .23f * Roll()) / count;
+                    float radius = (tip ? .44f : .28f) * (1f - .29f * layer) * (.93f + .27f * Roll());
+                    rim[i] = new Vector3(radius * Mathf.Cos(a), baseY + (tip ? -.07f : .04f) +
+                        Roll() * .075f, radius * Mathf.Sin(a));
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    var a = rim[i];
+                    var b = rim[(i + 1) % count];
+                    points.Add(a); points.Add(top); points.Add(b);
+                    points.Add(a); points.Add(b); points.Add(hub);
+                }
+            }
+            return Facets("Blackwood boughs " + seed, points);
+        }
+
+        private static Mesh BuildShale()
+        {
+            var points = new List<Vector3>();
+            var peak = new Vector3(.12f, .52f, -.07f);
+            var bottom = Vector3.down * .47f;
+            Vector3 Edge(int i)
+            {
+                float a = i * Mathf.PI * .25f;
+                float radius = i % 2 == 0 ? .55f : .46f;
+                return new Vector3(radius * Mathf.Cos(a), .08f * (i % 3), radius * Mathf.Sin(a));
+            }
+            for (int i = 0; i < 8; i++)
+            {
+                var a = Edge(i);
+                var b = Edge((i + 1) % 8);
+                points.Add(a); points.Add(peak); points.Add(b);
+                points.Add(a); points.Add(b); points.Add(bottom);
+            }
+            return Facets("Fractured shale", points);
+        }
+
+        private void TextureGround(MeshRenderer surface, bool forest)
+        {
             var source = surface.sharedMaterial;
             if (!source.HasProperty("_BaseMap") || source.GetTexture("_BaseMap"))
                 return;
             const int size = 128;
             soil = new Texture2D(size, size, TextureFormat.RGB24, true)
             {
-                name = "Ravenwatch loam",
+                name = forest ? "Blackwood moss" : "Ravenwatch loam",
                 wrapMode = TextureWrapMode.Repeat,
                 filterMode = FilterMode.Trilinear,
                 anisoLevel = 4
@@ -55,6 +154,9 @@ namespace DarkRealms
                 float patch = Noise(u, v, 4) * .68f + Noise(u, v, 17) * .32f;
                 var color = Color.Lerp(new Color(.83f, .67f, .55f), new Color(.62f, .88f, .63f),
                     Mathf.SmoothStep(0f, 1f, (patch - .31f) / .38f));
+                if (forest)
+                    color = Color.Lerp(new Color(.65f, .61f, .53f), new Color(.78f, .96f, .63f),
+                        Mathf.SmoothStep(0f, 1f, (patch - .34f) / .32f));
                 pixels[y * size + x] = color * (.86f + .27f * (float)random.NextDouble());
             }
             soil.SetPixels32(pixels);
@@ -143,6 +245,8 @@ namespace DarkRealms
 
         private void OnDestroy()
         {
+            foreach (var mesh in forestMeshes)
+                if (mesh) Destroy(mesh);
             if (grass) Destroy(grass);
             if (blades) Destroy(blades);
             if (earth) Destroy(earth);
