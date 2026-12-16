@@ -15,6 +15,9 @@ namespace DarkRealms
                 Add("Low cemetery mist", cemetery.transform, new Vector3(0, .48f, 1),
                     new Vector3(62, .35f, 72), new Vector3(.26f, 0, .10f), new Color(.58f, .72f, .78f, .18f),
                     new ParticleSystem.MinMaxCurve(4.2f, 7.4f), 12f, 9f, 120, .24f);
+                Add("High cemetery wisps", cemetery.transform, new Vector3(0, 1.4f, 1),
+                    new Vector3(54, 1.2f, 64), new Vector3(.18f, .025f, .08f), new Color(.48f, .62f, .73f, .13f),
+                    new ParticleSystem.MinMaxCurve(2.2f, 4.1f), 10f, 3f, 36, .35f);
                 foreach (var brazier in cemetery.GetComponentsInChildren<Transform>())
                 {
                     if (brazier.name is not ("Chapel vigil brazier" or "Mausoleum vigil brazier"))
@@ -36,6 +39,10 @@ namespace DarkRealms
                 if (fixture.name is not ("Council hearth" or "Cast iron brazier"))
                     continue;
                 bool hearth = fixture.name == "Council hearth";
+                Add("Floating embers", fixture, Vector3.up * (hearth ? .45f : 1.02f),
+                    new Vector3(.28f, .12f, .28f), new Vector3(.12f, .78f, .06f),
+                    new Color(1f, .55f, .16f, .85f), new ParticleSystem.MinMaxCurve(.025f, .065f),
+                    1.8f, hearth ? 7f : 4f, 16, 1.3f);
                 Add("Rising smoke", fixture, Vector3.up * (hearth ? .32f : .91f), new Vector3(.44f, .16f, .44f),
                     new Vector3(.16f, .67f, .07f), new Color(.45f, .43f, .41f, .34f),
                     new ParticleSystem.MinMaxCurve(.44f, .84f), 4.2f, hearth ? 8f : 5f, 40, 1.8f);
