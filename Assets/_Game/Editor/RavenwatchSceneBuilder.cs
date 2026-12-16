@@ -73,7 +73,7 @@ namespace DarkRealms.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
-        private static void BakeSurface(GameObject root, string name)
+        internal static void BakeSurface(GameObject root, string name)
         {
             var nav = root.GetComponent<NavMeshSurface>();
             if (!nav)

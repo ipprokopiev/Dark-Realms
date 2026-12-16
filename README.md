@@ -14,6 +14,7 @@
 
 - Windows билдът се стартира от `Builds/Windows/Dark Realms.exe`. Остави придружаващите файлове в същата папка.
 - За редакция отвори тази папка с **Unity 6.7 LTS (6000.7.0f1)**. Зареди `Assets/_Game/Scenes/Act01/RavenwatchOutskirts.unity` и натисни **Play**.
+- За ръчна редакция на гробището отвори **Dark Realms → Cemetery Map Editor**. Натисни **Frame Forsaken Cemetery**, за да видиш зоната в Scene. В режим **Road** задръж левия бутон и нарисувай трасето с мишката. В режим **Wall** влачи от началото до края на стената. В **Tree** и **Grave** поставяш с клик. В **Move** влачиш съществуващ обект. Навигацията се преизчислява след промяна. **Save scene** записва сцената и изчаква предстоящо обновяване на навигацията.
 - За нов Windows билд използвай **File → Build Profiles** със сцената Ravenwatch Outskirts или извикай `DarkRealms.Editor.RavenwatchSceneBuilder.BuildWindows` с `-executeMethod`.
 
 ### Публична Windows версия
