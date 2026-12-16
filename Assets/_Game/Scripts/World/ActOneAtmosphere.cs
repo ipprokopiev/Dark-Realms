@@ -9,6 +9,13 @@ namespace DarkRealms
 
         internal static void AddOutdoors()
         {
+            var outskirts = GameObject.Find("/Ravenwatch | Outskirts");
+            if (outskirts)
+            {
+                OutdoorDetails.DressForest(outskirts.transform);
+                AddForestAir(outskirts.transform);
+            }
+
             var cemetery = GameObject.Find("/Forsaken Cemetery");
             if (cemetery)
             {
@@ -60,6 +67,35 @@ namespace DarkRealms
             }
         }
 
+        private static void AddForestAir(Transform root)
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var fringe = new Vector3(side * 13f, .34f, 0);
+                Add("Blackwood bank mist", root, fringe, new Vector3(8, .38f, 39),
+                    new Vector3(.10f, .012f, .31f), new Color(.52f, .70f, .76f, .16f),
+                    new ParticleSystem.MinMaxCurve(2.6f, 5f), 9f, 3f, 30, .22f);
+                Add("Windborne pollen", root, fringe + Vector3.up * 1.5f, new Vector3(10, 2, 39),
+                    new Vector3(.18f, -.07f, .36f), new Color(.98f, .80f, .43f, .74f),
+                    new ParticleSystem.MinMaxCurve(.044f, .095f), 7f, 5f, 36, 1f);
+            }
+
+            var ruins = root.Find("Ruined masonry");
+            if (!ruins)
+                return;
+            foreach (Transform fixture in ruins)
+            {
+                if (fixture.name == "The Watchstone")
+                    Add("Veil spiral", fixture, Vector3.up * .45f, new Vector3(2f, .18f, 2f),
+                        new Vector3(0, .68f, 0), new Color(.34f, 1f, .82f, .93f),
+                        new ParticleSystem.MinMaxCurve(.055f, .125f), 3.4f, 12f, 44, 1.7f, 1.35f);
+                else if (fixture.name == "Ravenwatch brazier")
+                    Add("Roadside sparks", fixture, Vector3.up * 1.35f, new Vector3(.25f, .12f, .25f),
+                        new Vector3(.15f, .81f, .08f), new Color(1f, .49f, .14f, .93f),
+                        new ParticleSystem.MinMaxCurve(.028f, .075f), 1.55f, 7f, 12, 1.6f);
+            }
+        }
+
         internal static void AddDust(Transform room, Vector3 center, Vector2 size)
         {
             Add("Drifting dungeon dust", room, center + Vector3.up * 1.16f,
@@ -68,7 +104,7 @@ namespace DarkRealms
         }
 
         private static void Add(string label, Transform parent, Vector3 origin, Vector3 volume, Vector3 drift, Color tint,
-            ParticleSystem.MinMaxCurve size, float lifetime, float rate, int limit, float stretch)
+            ParticleSystem.MinMaxCurve size, float lifetime, float rate, int limit, float stretch, float orbit = 0f)
         {
             if (!material)
             {
@@ -103,6 +139,8 @@ namespace DarkRealms
             velocity.x = drift.x;
             velocity.y = drift.y;
             velocity.z = drift.z;
+            if (orbit != 0f)
+                velocity.orbitalY = orbit;
 
             var colors = particles.colorOverLifetime;
             colors.enabled = true;
