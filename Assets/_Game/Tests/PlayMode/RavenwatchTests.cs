@@ -24,6 +24,59 @@ namespace DarkRealms.Tests
         private InputSettings.EditorInputBehaviorInPlayMode previousEditorInput;
         private InputSettings.BackgroundBehavior previousBackgroundInput;
 
+        private static IEnumerator LoadCampaign()
+        {
+            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            var screen = Object.FindAnyObjectByType<CharacterSheet>();
+            yield return Until(() => screen.MenuOpen);
+            Assert.That(Time.timeScale, Is.Zero);
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            Assert.That(hud.Q<Button>("campaign-start"), Is.Not.Null);
+            // Gameplay fixtures rely on the unmodified default shortcut layout.
+            screen.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator HeroRosterAndMasteryRespectCampAndSkillPoints()
+        {
+            var world = Object.FindAnyObjectByType<WorldJourney>();
+            Assert.That(world.Travel(WorldArea.Camp), Is.True);
+            var hero = player.GetComponent<HeroProgression>();
+            var sheet = Object.FindAnyObjectByType<CharacterSheet>();
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return Until(() => sheet.MenuOpen);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return ClickButton(hud.Q<Button>("campaign-class"));
+            yield return ClickButton(hud.Q<Button>("hero-Sorcerer"));
+            Assert.That(hero.Class, Is.EqualTo(HeroClass.Warrior));
+            yield return ClickButton(hud.Q<Button>("hero-confirm"));
+            Assert.That(hero.Class, Is.EqualTo(HeroClass.Sorcerer));
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(hero.Master(0), Is.False);
+            hero.GrantExperience(hero.ExperienceToLevel);
+            int points = hero.SkillPoints;
+            Assert.That(hero.Master(2), Is.False);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.K));
+            yield return Until(() => sheet.IsOpen);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return ClickButton(hud.Q<Button>("node-Ember"));
+            yield return ClickButton(hud.Q<Button>("master-skill"));
+            Assert.That(hero.Mastered(0), Is.True);
+            Assert.That(hero.Master(0), Is.False);
+            Assert.That(hero.SkillPoints, Is.EqualTo(points - 1));
+            Assert.That(hero.ClassCooldown(ActiveSkill.Ember),
+                Is.EqualTo(ClassSkills.Get(ActiveSkill.Ember).Cooldown * .85f).Within(.0001f));
+            sheet.Close();
+            var save = new CampaignSave();
+            hero.Record(save);
+            hero.Restore(JsonUtility.FromJson<CampaignSave>(JsonUtility.ToJson(save)));
+            Assert.That(hero.Mastered(0), Is.True);
+            Assert.That(hero.ChooseClass(HeroClass.Warrior), Is.True);
+            Assert.That(hero.SkillPoints, Is.EqualTo(points));
+            Assert.That(hero.Mastered(0), Is.False);
+        }
+
         [UnitySetUp]
         public IEnumerator OpenPrototype()
         {
@@ -35,7 +88,7 @@ namespace DarkRealms.Tests
             balanceFile = Path.Combine(saveFolder, BalanceProfile.FileName);
             File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile { normalDrop = 100, bossDrop = 100 }));
             System.Environment.SetEnvironmentVariable("DARK_REALMS_BALANCE_FILE", balanceFile);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             player = Object.FindAnyObjectByType<PlayerMotor>();
             combat = player.GetComponent<PlayerCombat>();
@@ -93,7 +146,7 @@ namespace DarkRealms.Tests
                 }
             };
             File.WriteAllText(balanceFile, JsonUtility.ToJson(profile));
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Travel(WorldArea.Outskirts), Is.True);
@@ -198,7 +251,7 @@ namespace DarkRealms.Tests
                 area = WorldArea.Camp, quest = QuestStage.Finale, seed = 42, level = 1,
                 attributes = new int[4], items = System.Array.Empty<SavedItem>()
             });
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             var agent = Object.FindAnyObjectByType<PlayerMotor>().GetComponent<NavMeshAgent>();
@@ -224,7 +277,7 @@ namespace DarkRealms.Tests
             Assert.That(agent.Warp(contact.transform.position), Is.True);
             Assert.That(world.Interact(contact), Is.True);
             yield return Until(() => store.Load()?.sarethStage == 3);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Area, Is.EqualTo(WorldArea.GoldenDust));
@@ -249,7 +302,7 @@ namespace DarkRealms.Tests
             yield return Until(() => store.Load()?.sarethStage == 4);
             Assert.That(store.Load().items.Any(entry => entry.id == "sareth_kingguard_axe"), Is.True);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Area, Is.EqualTo(WorldArea.EternalKings));
@@ -295,7 +348,7 @@ namespace DarkRealms.Tests
             devourer.ReceiveHit(devourer.Vitals.Health);
             yield return Until(() => store.Load()?.sarethStage == 8);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Area, Is.EqualTo(WorldArea.BuriedEmpire));
@@ -327,7 +380,7 @@ namespace DarkRealms.Tests
         public IEnumerator DisablingActResetHidesTheButtonAndBlocksReset()
         {
             File.WriteAllText(balanceFile, JsonUtility.ToJson(new BalanceProfile { showActReset = false }));
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var world = Object.FindAnyObjectByType<WorldJourney>();
             var sheet = Object.FindAnyObjectByType<CharacterSheet>();
@@ -346,7 +399,7 @@ namespace DarkRealms.Tests
             {
                 respawnSeconds = 2f, respawnDistance = 20f
             }));
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var world = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(world.Travel(WorldArea.Outskirts), Is.True);
@@ -395,7 +448,7 @@ namespace DarkRealms.Tests
                 area = WorldArea.Crypt, quest = QuestStage.ExploreCrypt, seed = 42, level = 1,
                 attributes = new int[4], items = System.Array.Empty<SavedItem>()
             });
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var world = Object.FindAnyObjectByType<WorldJourney>();
             var dungeon = world.Crypt;
@@ -434,7 +487,7 @@ namespace DarkRealms.Tests
             Assert.That(actor.GetComponent<HeroInventory>().Entries[0].Item.Definition.Id, Is.EqualTo(itemId));
             yield return Until(() => store.Load()?.discoveries?.Any(state => state.chestOpened) == true);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             world = Object.FindAnyObjectByType<WorldJourney>();
             dungeon = world.Crypt;
@@ -1468,7 +1521,7 @@ namespace DarkRealms.Tests
             Assert.That(bag.StorePotion(PotionKind.Mana), Is.True);
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.manaPotions == 1);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var reloaded = Object.FindAnyObjectByType<HeroInventory>();
             Assert.That(reloaded.PotionCount(PotionKind.Mana), Is.EqualTo(1));
@@ -1686,7 +1739,7 @@ namespace DarkRealms.Tests
             var save = new CampaignSaveStore(saveFolder);
             yield return Until(() => save.Load()?.items.Any(item => item.equippedSlot == EquipmentSlot.SecondRing &&
                 item.id == rings[1].Id && item.equipped) == true);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroInventory>();
             Assert.That(restored.Equipped(EquipmentSlot.Ring)?.Definition.Id, Is.EqualTo(rings[0].Id));
@@ -2005,7 +2058,7 @@ namespace DarkRealms.Tests
             yield return Until(() => store.Load()?.items.Any(entry => entry.id == coat.Definition.Id &&
                 entry.position == coatTarget && !entry.equipped) == true);
             sheet.Close();
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             Assert.That(Object.FindAnyObjectByType<HeroInventory>().Entries.Any(entry =>
                 entry.Item.Definition.Id == coat.Definition.Id && entry.Position == coatTarget), Is.True);
@@ -2090,7 +2143,7 @@ namespace DarkRealms.Tests
             Assert.That(Time.timeScale, Is.EqualTo(1f));
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.gold == forSale.SalePrice);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroInventory>();
             Assert.That(restored.Gold, Is.EqualTo(forSale.SalePrice));
@@ -2176,7 +2229,7 @@ namespace DarkRealms.Tests
             int savedGold = inventory.Gold;
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.items.Count(item => item.equipped) == 5);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroInventory>();
             Assert.That(restored.Gold, Is.EqualTo(savedGold));
@@ -2211,7 +2264,7 @@ namespace DarkRealms.Tests
 
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.skillSlots is { Length: 4 } slots && slots[1] == ActiveSkill.VeilBurst);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroProgression>();
             Assert.That(restored.SkillAt(SkillSlot.Q), Is.EqualTo(ActiveSkill.VeilBurst));
@@ -2364,7 +2417,7 @@ namespace DarkRealms.Tests
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.decision == SoulDecision.Preserve);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<WorldJourney>();
             Assert.That(restored.Area, Is.EqualTo(WorldArea.Throne));
@@ -2489,7 +2542,7 @@ namespace DarkRealms.Tests
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.level == 2);
 
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<WorldJourney>();
             var actor = Object.FindAnyObjectByType<PlayerMotor>();
@@ -2553,7 +2606,7 @@ namespace DarkRealms.Tests
             Assert.That(combat.Vitals.Mana, Is.EqualTo(mana - ClassSkills.Get(ActiveSkill.GraveBolt).Mana));
             var store = new CampaignSaveStore(saveFolder);
             yield return Until(() => store.Load()?.heroClass == HeroClass.Necromancer);
-            yield return SceneManager.LoadSceneAsync("RavenwatchOutskirts");
+            yield return LoadCampaign();
             yield return null;
             var restored = Object.FindAnyObjectByType<HeroProgression>();
             Assert.That(restored.Class, Is.EqualTo(HeroClass.Necromancer));

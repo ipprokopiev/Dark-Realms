@@ -16,6 +16,7 @@ namespace DarkRealms
         public int[] attributes;
         public ActiveSkill[] skillSlots;
         public HeroClass heroClass;
+        public int mastery;
         public int expeditionMissions;
         public int sarethStage;
         public int lifePotions, manaPotions, gold;

@@ -317,7 +317,7 @@ namespace DarkRealms
         private void Update()
         {
             UpdateMapSize();
-            if (journalToggle.WasPressedThisFrame())
+            if (Time.timeScale > 0f && journalToggle.WasPressedThisFrame())
                 missions.style.display = missions.style.display.value == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None;
             if (world.Area != lastArea)
             {

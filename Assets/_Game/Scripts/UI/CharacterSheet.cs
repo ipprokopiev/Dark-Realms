@@ -53,6 +53,363 @@ namespace DarkRealms
             world = journey;
         }
 
+        public bool MenuOpen { get; private set; }
+        private int menuClosedAt = -1;
+        internal bool MenuJustClosed => menuClosedAt == Time.frameCount;
+        internal bool BlocksGameplay => MenuOpen || IsOpen || MenuJustClosed;
+        private VisualElement menu, menuCard, columns, tree, movingPanel;
+        private Button treeTab;
+        private float transitionStart, menuTimeScale;
+        private bool firstJourney, paused, choosing, treeVisible;
+        private HeroClass candidate;
+        private int node;
+
+        private static Button ActionButton(VisualElement parent, string id, string caption, System.Action action)
+        {
+            var button = new Button(action) { name = id, text = caption };
+            button.AddToClassList("sheet-button");
+            parent.Add(button);
+            return button;
+        }
+
+        private static Label Caption(VisualElement parent, string text, string style)
+        {
+            var label = new Label(text) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList(style);
+            parent.Add(label);
+            return label;
+        }
+
+        private void Reveal(VisualElement panel)
+        {
+            if (movingPanel != null)
+            {
+                movingPanel.style.opacity = 1f;
+                movingPanel.style.translate = new Translate(0, 0, 0);
+            }
+            movingPanel = panel;
+            transitionStart = Time.unscaledTime;
+            AnimatePanel();
+        }
+
+        private void AnimatePanel()
+        {
+            if (movingPanel == null)
+                return;
+            float t = Mathf.Clamp01((Time.unscaledTime - transitionStart) / .23f);
+            float offset = (1 - t) * (1 - t) * (1 - t);
+            movingPanel.style.opacity = 1f - .85f * offset;
+            movingPanel.style.translate = new Translate(0, 14f * offset, 0);
+            if (t >= 1)
+                movingPanel = null;
+        }
+
+        private void PaintHorizon(MeshGenerationContext context)
+        {
+            var pen = context.painter2D;
+            float w = menu.contentRect.width, h = menu.contentRect.height;
+            if (!(w > 0 && h > 0))
+                return;
+            var random = new System.Random(147);
+            for (int i = 0; i < 95; i++)
+            {
+                float x = w * (float)random.NextDouble();
+                float y = h * .65f * (float)random.NextDouble();
+                float r = .5f + (float)random.NextDouble();
+                pen.fillColor = new Color(.93f, .83f, .62f, r * .43f);
+                pen.BeginPath();
+                pen.MoveTo(new Vector2(x, y - 1.5f * r));
+                pen.LineTo(new Vector2(x + r, y));
+                pen.LineTo(new Vector2(x, y + 1.5f * r));
+                pen.LineTo(new Vector2(x - r, y));
+                pen.ClosePath();
+                pen.Fill();
+            }
+            for (int layer = 0; layer < 3; layer++)
+            {
+                pen.fillColor = Color.Lerp(new Color(.1f,.18f,.23f), new Color(.025f,.045f,.075f), layer * .5f);
+                pen.BeginPath();
+                pen.MoveTo(new Vector2(0, h));
+                for (int i = 0; i <= 88; i++)
+                {
+                    float x = i / 88f;
+                    float y = .37f + layer * .17f + .21f * Mathf.Sin(Mathf.PI * x) +
+                        .05f * Mathf.Sin(x * 33 + layer) + (float)random.NextDouble() * .095f;
+                    pen.LineTo(new Vector2(x * w, y * h));
+                }
+                pen.LineTo(new Vector2(w, h));
+                pen.ClosePath();
+                pen.Fill();
+            }
+        }
+
+        private void SetupPanels(VisualElement root)
+        {
+            menu = root.Q("campaign-menu");
+            menu.generateVisualContent += PaintHorizon;
+            menuCard = root.Q("campaign-card");
+            menu.RegisterCallback<GeometryChangedEvent>(FitMenu);
+            menuCard.RegisterCallback<GeometryChangedEvent>(FitMenu);
+            columns = card.Q(className: "sheet-columns");
+            tree = card.Q("mastery-tree");
+            treeTab = card.Q<Button>("tree-tab");
+            treeTab.clicked += ToggleTree;
+            world.CampaignReady += Launch;
+        }
+
+        private void DisposePanels()
+        {
+            world.CampaignReady -= Launch;
+            menu.generateVisualContent -= PaintHorizon;
+            treeTab.clicked -= ToggleTree;
+            menu.UnregisterCallback<GeometryChangedEvent>(FitMenu);
+            menuCard.UnregisterCallback<GeometryChangedEvent>(FitMenu);
+            menuCard.Clear();
+            tree.Clear();
+            movingPanel = null;
+        }
+
+        private void FitMenu(GeometryChangedEvent evt)
+        {
+            var size = menuCard.layout.size;
+            var space = menu.contentRect.size;
+            if (!(size.x > 0 && size.y > 0 && space.x > 32 && space.y > 32))
+                return;
+            float zoom = Mathf.Min(1f, Mathf.Min((space.x - 32) / size.x, (space.y - 32) / size.y));
+            menuCard.style.scale = new Scale(new Vector3(zoom, zoom, 1));
+        }
+
+        private void Launch(bool hasSave) => ShowMenu(!hasSave, false);
+        internal void OpenPauseMenu() => ShowMenu(false, true);
+
+        private void ShowMenu(bool fresh, bool pause)
+        {
+            if (MenuOpen || IsOpen || world.Talking)
+                return;
+            firstJourney = fresh;
+            paused = pause;
+            candidate = progression.Class;
+            menuTimeScale = Time.timeScale;
+            Time.timeScale = 0f;
+            MenuOpen = true;
+            menu.style.display = DisplayStyle.Flex;
+            Home();
+        }
+
+        private void MenuHeading(string context)
+        {
+            menuCard.Clear();
+            Caption(menuCard, "T H E   S H A T T E R E D   C O V E N A N T", "campaign-kicker");
+            Caption(menuCard, "DARK REALMS", "campaign-logo");
+            Caption(menuCard, context, "campaign-context");
+            Reveal(menuCard);
+        }
+
+        private void Home()
+        {
+            choosing = false;
+            MenuHeading(firstJourney ? "A new journey begins in Ravenwatch" :
+                $"{ClassSkills.Name(progression.Class)}    ·    Level {progression.Level}    ·    {world.Area}");
+            var primary = ActionButton(menuCard, "campaign-start", firstJourney ? "Choose your hero" :
+                paused ? "Resume" : "Continue", () =>
+                {
+                    if (firstJourney) HeroRoster();
+                    else DismissMenu();
+                });
+            primary.AddToClassList("primary-action");
+            if (!firstJourney && vitals.IsAlive)
+            {
+                var change = ActionButton(menuCard, "campaign-class", "Change hero class", HeroRoster);
+                change.SetEnabled(world.Area == WorldArea.Camp);
+                if (world.Area != WorldArea.Camp)
+                    change.text = "Change class at Ravenwatch Camp";
+                ActionButton(menuCard, "campaign-skills", "Skill tree   [K]", () =>
+                {
+                    DismissMenu();
+                    ToggleTree();
+                });
+            }
+            ActionButton(menuCard, "campaign-quit", "Exit game", () => Application.Quit());
+            Caption(menuCard, "I   Armory       K   Skill tree       M   Map       J   Journal       Esc   Menu", "campaign-help");
+            primary.Focus();
+        }
+
+        private void HeroRoster()
+        {
+            choosing = true;
+            MenuHeading("Choose your hero");
+            var roster = new VisualElement { name = "hero-roster" };
+            menuCard.Add(roster);
+            var choices = new Button[3];
+            var descriptions = new[] { "Close combat and defense", "Elemental attacks and control", "Life drain and bone magic" };
+            for (int i = 0; i < choices.Length; i++)
+            {
+                var hero = (HeroClass)i;
+                var button = ActionButton(roster, $"hero-{hero}", "", () =>
+                {
+                    candidate = hero;
+                    MarkChoice();
+                });
+                choices[i] = button;
+                button.AddToClassList("hero-card");
+                button.AddToClassList(hero.ToString());
+                var sign = new ExplorationHud.SkillMark();
+                sign.SetSkill(ClassSkills.At(hero, hero == HeroClass.Warrior ? 1 : hero == HeroClass.Sorcerer ? 0 : 1));
+                button.Add(sign);
+                Caption(button, ClassSkills.Name(hero), "hero-name");
+                Caption(button, descriptions[i], "hero-role");
+                Caption(button, $"{ClassSkills.Get(ClassSkills.At(hero, 0)).Name}   ·   {ClassSkills.Get(ClassSkills.At(hero, 1)).Name}", "hero-pair");
+            }
+            Caption(menuCard, firstJourney ? "Your class can be changed later at camp." :
+                "Changing class refunds mastery points and resets active slots. Gear and level stay with you.", "campaign-help");
+            ActionButton(menuCard, "hero-confirm", firstJourney ? "Enter Ravenwatch" : "Confirm and resume", () =>
+            {
+                if (world.Area != WorldArea.Camp)
+                    return;
+                ChooseClass(candidate);
+                if (firstJourney && candidate == HeroClass.Warrior)
+                {
+                    progression.AssignSkill(SkillSlot.RightMouse, ActiveSkill.Cleave);
+                    progression.AssignSkill(SkillSlot.Q, ActiveSkill.IronGuard);
+                    progression.AssignSkill(SkillSlot.W, ActiveSkill.VeilStep);
+                }
+                DismissMenu();
+            }).AddToClassList("primary-action");
+            ActionButton(menuCard, "hero-back", "Back", Home);
+            MarkChoice();
+            choices[(int)candidate].Focus();
+
+            void MarkChoice()
+            {
+                for (int i = 0; i < choices.Length; i++)
+                    choices[i].EnableInClassList("chosen", i == (int)candidate);
+            }
+        }
+
+        internal void BackFromMenu()
+        {
+            if (choosing) Home();
+            else if (paused) DismissMenu();
+        }
+
+        private void DismissMenu()
+        {
+            if (!MenuOpen)
+                return;
+            menu.style.display = DisplayStyle.None;
+            MenuOpen = false;
+            menuClosedAt = Time.frameCount;
+            Time.timeScale = menuTimeScale;
+        }
+
+        internal void ToggleTree()
+        {
+            if (MenuOpen || world.Talking || !vitals.IsAlive)
+                return;
+            if (!IsOpen)
+                Toggle();
+            SetTree(!treeVisible);
+        }
+
+        private void SetTree(bool visible)
+        {
+            treeVisible = visible;
+            treeTab.text = visible ? "Armory   [K]" : "Skill tree   [K]";
+            tree.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            columns.style.display = skillChoiceRow.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
+            if (visible)
+            {
+                inventoryDrag.Cancel();
+                ShowHover(null);
+                node = 0;
+                BuildTree();
+                Reveal(tree);
+            }
+            else
+            {
+                tree.Clear();
+                if (!ClassSkills.Available(selectedSkill, progression.Class, progression.Level))
+                    selectedSkill = ActiveSkill.VeilBurst;
+                Reveal(columns);
+            }
+            RefreshSkillSlots();
+        }
+
+        private void BuildTree()
+        {
+            tree.Clear();
+            var hero = progression.Class;
+            string[] paths = hero switch
+            {
+                HeroClass.Warrior => new[] { "VANGUARD", "IRON WILL" },
+                HeroClass.Sorcerer => new[] { "STARFIRE", "TEMPEST" },
+                _ => new[] { "BONE", "SPIRIT" }
+            };
+            Caption(tree, $"MASTERY     /     {progression.SkillPoints} points available", "tree-heading");
+            Caption(tree, "Base skills unlock by level. Follow a branch from left to right to reduce cooldowns. Changing class refunds mastery points.", "tree-help");
+            var buttons = new Button[ClassSkills.PerClass];
+            for (int branch = 0; branch < 2; branch++)
+            {
+                var row = new VisualElement();
+                row.AddToClassList("mastery-row");
+                tree.Add(row);
+                Caption(row, paths[branch], "branch-title");
+                for (int i = branch; i < buttons.Length; i += 2)
+                {
+                    int index = i;
+                    ActiveSkill skill = ClassSkills.At(hero, index);
+                    var info = ClassSkills.Get(skill);
+                    bool learned = progression.Mastered(index);
+                    bool available = progression.Level >= info.Level;
+                    var link = new VisualElement { pickingMode = PickingMode.Ignore };
+                    link.AddToClassList("branch-link");
+                    link.EnableInClassList("lit", index < 2 || progression.Mastered(index - 2));
+                    row.Add(link);
+                    var button = ActionButton(row, $"node-{skill}", "", () =>
+                    {
+                        node = index;
+                        Inspect();
+                    });
+                    buttons[i] = button;
+                    button.AddToClassList("mastery-node");
+                    button.EnableInClassList("mastered", learned);
+                    button.EnableInClassList("locked", !available);
+                    var mark = new ExplorationHud.SkillMark();
+                    mark.SetSkill(skill);
+                    button.Add(mark);
+                    Caption(button, info.Name, "node-name");
+                    Caption(button, learned ? "✓  Mastered" : available ? "Available" : $"Level {info.Level}", "node-state");
+                }
+            }
+
+            var detailRow = new VisualElement { name = "mastery-detail" };
+            tree.Add(detailRow);
+            var description = Caption(detailRow, "", "mastery-description");
+            var learn = ActionButton(detailRow, "master-skill", "", () => progression.Master(node));
+            learn.AddToClassList("primary-action");
+            Inspect();
+
+            void Inspect()
+            {
+                var skill = ClassSkills.At(hero, node);
+                var info = ClassSkills.Get(skill);
+                bool unlocked = progression.Level >= info.Level;
+                bool mastered = progression.Mastered(node);
+                for (int i = 0; i < buttons.Length; i++)
+                    buttons[i].EnableInClassList("chosen", i == node);
+                string requirement = !unlocked ? $"Unlocks at level {info.Level}" :
+                    mastered ? "Mastered  ·  15% shorter cooldown" :
+                    node >= 2 && !progression.Mastered(node - 2) ?
+                        $"Master {ClassSkills.Get(ClassSkills.At(hero, node - 2)).Name} first" :
+                    $"Mastery reduces cooldown to {info.Cooldown * .85f:0.##}s";
+                description.text = $"{info.Name}    /    {info.Effect}    ·    {info.Mana} mana    ·    {progression.ClassCooldown(skill):0.##}s cooldown\n{requirement}";
+                learn.text = mastered ? "Mastered" : "Master   ·   1 point";
+                learn.SetEnabled(progression.CanMaster(node));
+                selectedSkill = skill;
+                RefreshSkillSlots();
+            }
+        }
+
         private void FitCard(GeometryChangedEvent evt)
         {
             var size = card.layout.size;
@@ -139,6 +496,7 @@ namespace DarkRealms
             cancelResetActs.clicked += CancelActReset;
             board = root.Q("inventory-board");
             card = sheet.Q(className: "character-card");
+            SetupPanels(root);
             card.RegisterCallback<GeometryChangedEvent>(FitCard);
             sheet.RegisterCallback<GeometryChangedEvent>(FitCard);
             BuildFilters();
@@ -224,6 +582,7 @@ namespace DarkRealms
         private void OnDisable()
         {
             Close();
+            DisposePanels();
             card.UnregisterCallback<GeometryChangedEvent>(FitCard);
             sheet.UnregisterCallback<GeometryChangedEvent>(FitCard);
             tabs.Clear();
@@ -256,6 +615,8 @@ namespace DarkRealms
 
         public void Toggle()
         {
+            if (MenuOpen)
+                return;
             if (IsOpen)
                 Close();
             else if (vitals.IsAlive)
@@ -268,14 +629,18 @@ namespace DarkRealms
                 CancelActReset();
                 preview.Open();
                 Refresh();
+                Reveal(card);
             }
         }
 
         public void Close()
         {
+            DismissMenu();
             if (!IsOpen)
                 return;
             inventoryDrag.Cancel();
+            if (treeVisible)
+                SetTree(false);
             forgeOpen = false;
             highlight = Highlight.All;
             preview.Close();
@@ -314,7 +679,7 @@ namespace DarkRealms
                 RefreshSkillSlots();
                 RefreshSelection();
             }
-            if (!enabled)
+            if (!enabled || treeVisible)
                 return;
             var focused = sheet.focusController?.focusedElement as VisualElement;
             if (focused == null || !sheet.Contains(focused))
@@ -323,6 +688,7 @@ namespace DarkRealms
 
         internal void EquipWithGamepad()
         {
+            if (treeVisible) return;
             if (sheet.focusController?.focusedElement is Button button)
             {
                 if (button.userData is ItemRoll item)
@@ -335,7 +701,7 @@ namespace DarkRealms
             EquipSelected();
         }
 
-        internal void SortWithGamepad() => SortInventory();
+        internal void SortWithGamepad() { if (!treeVisible) SortInventory(); }
         internal void AdjustPreview(Vector2 stick, float zoom) => preview.AdjustWithGamepad(stick, zoom);
 
         private void RefreshIfOpen()
@@ -346,7 +712,8 @@ namespace DarkRealms
 
         private void LateUpdate()
         {
-            if (!IsOpen)
+            AnimatePanel();
+            if (!IsOpen || treeVisible)
                 return;
 
             preview.Refresh();
@@ -445,6 +812,8 @@ namespace DarkRealms
                 classButtons[i].EnableInClassList("selected", i == (int)progression.Class);
             }
             RefreshSkillChoices();
+            if (treeVisible)
+                BuildTree();
             RefreshSkillSlots();
         }
 
@@ -560,6 +929,7 @@ namespace DarkRealms
         private void ToggleForge()
         {
             forgeOpen = !forgeOpen;
+            Reveal(forgeOpen ? forgePanel : board);
             ShowHover(null);
             actionNote = null;
             RefreshSelection();
@@ -751,6 +1121,7 @@ namespace DarkRealms
             {
                 var slot = (SkillSlot)i;
                 string key = gamepadMode ? ClickNavigation.GamepadSkillKey(slot) : ActiveSkills.Key(slot);
+                slotButtons[i].SetEnabled(ClassSkills.Available(selectedSkill, progression.Class, progression.Level));
                 slotButtons[i].text = $"{key}  ·  {ActiveSkills.Name(progression.SkillAt(slot))}";
             }
         }

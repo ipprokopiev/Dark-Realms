@@ -129,6 +129,7 @@
                     <ui:Label name="character-heading" class="sheet-title" />
                 </ui:VisualElement>
                 <ui:VisualElement class="act-reset-actions">
+                    <ui:Button name="tree-tab" text="Skill tree   [K]" class="sheet-button primary-action" />
                     <ui:Button name="reset-acts" text="Reset act progress" class="sheet-button" />
                     <ui:Button name="close-sheet" text="Close  [I]" class="sheet-button close-sheet" />
                 </ui:VisualElement>
@@ -266,6 +267,7 @@
                     <ui:Label text="Drag to move or equip. Right-click to quick equip." class="equipment-hint" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement name="mastery-tree" />
             <ui:VisualElement class="skill-preparation">
                 <ui:Label text="Active skills" class="sheet-label" />
                 <ui:Label text="Select a skill, then choose its key." class="equipment-hint" />
@@ -306,5 +308,8 @@
             <ui:ScrollView name="merchant-items" class="merchant-items" horizontal-scroller-visibility="Hidden" />
             <ui:Label name="merchant-status" class="merchant-status" />
         </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="campaign-menu" class="sheet-overlay">
+        <ui:VisualElement name="campaign-card" />
     </ui:VisualElement>
 </ui:UXML>

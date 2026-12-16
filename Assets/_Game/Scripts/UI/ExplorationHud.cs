@@ -46,7 +46,7 @@ namespace DarkRealms
         }
 
         // Decorative layers never receive pointer events or participate in targeting.
-        private sealed class SkillMark : VisualElement
+        internal sealed class SkillMark : VisualElement
         {
             private ActiveSkill current;
             public SkillMark()

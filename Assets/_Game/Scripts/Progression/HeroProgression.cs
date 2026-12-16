@@ -24,6 +24,30 @@ namespace DarkRealms
         public int Attribute(HeroAttribute attribute) => attributes[(int)attribute];
         public ActiveSkill SkillAt(SkillSlot slot) => skillSlots[(int)slot];
 
+        // Two paths, each with five tiers. A node improves cooldown without gating base abilities.
+        private int mastery;
+        public bool Mastered(int index) => index >= 0 && index < ClassSkills.PerClass &&
+            (mastery & (1 << index)) != 0;
+        public bool CanMaster(int index) => index >= 0 && index < ClassSkills.PerClass &&
+            !Mastered(index) && SkillPoints > 0 && (index < 2 || Mastered(index - 2)) &&
+            ClassSkills.Available(ClassSkills.At(Class, index), Class, Level);
+
+        public bool Master(int index)
+        {
+            if (!CanMaster(index))
+                return false;
+            mastery |= 1 << index;
+            SkillPoints--;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public float ClassCooldown(ActiveSkill skill)
+        {
+            int index = (int)skill - (int)ClassSkills.At(Class, 0);
+            return ClassSkills.Get(skill).Cooldown * (Mastered(index) ? .85f : 1f);
+        }
+
         public void AssignSkill(SkillSlot slot, ActiveSkill skill)
         {
             if (!ClassSkills.Available(skill, Class, Level))
@@ -42,6 +66,10 @@ namespace DarkRealms
         {
             if ((int)hero < 0 || (int)hero > 2 || Class == hero)
                 return false;
+            for (int i = 0; i < ClassSkills.PerClass; i++)
+                if (Mastered(i))
+                    SkillPoints++;
+            mastery = 0;
             Class = hero;
             Array.Clear(skillSlots, 0, skillSlots.Length);
             skillSlots[0] = ClassSkills.At(hero, 0);
@@ -61,6 +89,7 @@ namespace DarkRealms
             save.attributes = (int[])attributes.Clone();
             save.skillSlots = (ActiveSkill[])skillSlots.Clone();
             save.heroClass = Class;
+            save.mastery = mastery;
         }
 
         public void Restore(CampaignSave save)
@@ -71,6 +100,16 @@ namespace DarkRealms
             AttributePoints = Mathf.Clamp(save.attributePoints, 0, (Level - 1) * rules.AttributesPerLevel);
             SkillPoints = Mathf.Clamp(save.skillPoints, 0, (Level - 1) * rules.SkillPointsPerLevel);
             VeilBurstRank = Mathf.Clamp(save.veilBurstRank, 1, rules.MaxVeilBurstRank);
+            mastery = 0;
+            int budget = Mathf.Max(0, (Level - 1) * rules.SkillPointsPerLevel - (VeilBurstRank - 1));
+            for (int i = 0; i < ClassSkills.PerClass && budget > 0; i++)
+                if ((save.mastery & (1 << i)) != 0 && (i < 2 || Mastered(i - 2)) &&
+                    ClassSkills.Available(ClassSkills.At(Class, i), Class, Level))
+                {
+                    mastery |= 1 << i;
+                    budget--;
+                }
+            SkillPoints = Mathf.Min(budget, SkillPoints);
             for (int i = 0; i < attributes.Length; i++)
                 attributes[i] = Mathf.Clamp(save.attributes[i], 0, (Level - 1) * rules.AttributesPerLevel);
             Array.Clear(skillSlots, 0, skillSlots.Length);

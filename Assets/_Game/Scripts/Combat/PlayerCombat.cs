@@ -353,7 +353,7 @@ namespace DarkRealms
                 pose.PlayAttack(.4f, true);
                 feedback.Channel(point, design.Radius, .21f);
             }
-            cooldowns[(int)skill] = Time.time + design.Cooldown;
+            cooldowns[(int)skill] = Time.time + progression.ClassCooldown(skill);
             return true;
         }
 

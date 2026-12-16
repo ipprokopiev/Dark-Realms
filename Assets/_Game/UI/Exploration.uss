@@ -694,3 +694,74 @@
 #boss-cast { display: none; position: relative; background-color: #3a2024; height: 23px; margin-top: 5px; }
 #boss-cast-fill { background-color: #9e4025; border-right-width: 2px; border-right-color: #ffd181; }
 #boss-cast-name { margin: 0; flex-grow: 1; color: #fff1d2; font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; }
+
+/* Campaign and hero selection */
+#campaign-menu { background-color: rgba(3, 8, 15, .95); }
+#campaign-card {
+    width: 900px; flex-shrink: 0; align-items: center; padding: 38px 36px;
+    background-color: #0e1923; border-width: 1px; border-color: #605039;
+    border-top-width: 3px; border-top-color: #d7b16e; border-bottom-color: #967347;
+    border-radius: 6px; color: #efdebc;
+}
+.campaign-kicker { color: #c99e61; font-size: 13px; letter-spacing: 2px; }
+.campaign-logo {
+    margin: 5px 0 0; font-size: 60px; -unity-font-style: bold; color: #ffe3a7;
+    letter-spacing: 7px; -unity-text-outline-width: 1px; -unity-text-outline-color: #96603b;
+}
+.campaign-context { font-size: 18px; color: #a4caca; margin: 0 0 26px; }
+.campaign-help { font-size: 13px; color: #b7c8ce; margin: 16px 0 12px; }
+#campaign-card Button {
+    width: 370px; min-height: 43px; margin: 4px; -unity-text-align: middle-center;
+    font-size: 16px; border-radius: 4px; border-color: #4a575d;
+}
+#campaign-card Button:hover, #campaign-card Button:focus, #campaign-card Button.chosen {
+    background-color: #2b3d48; border-color: #ffda92;
+}
+.sheet-button.primary-action, #campaign-card Button.primary-action {
+    background-color: #563b22; color: #ffdda0; border-color: #c59c5b; -unity-font-style: bold;
+}
+.sheet-button.primary-action:hover, #campaign-card Button.primary-action:hover,
+#campaign-card Button.primary-action:focus { background-color: #78522e; border-color: #ffe6b0; }
+#hero-roster { flex-direction: row; justify-content: center; }
+#hero-roster Button.hero-card {
+    width: 258px; height: 181px; margin: 6px; padding: 18px 4px; align-items: center;
+    justify-content: flex-end; background-color: #111f2a; border-top-width: 3px;
+}
+#hero-roster Button.Warrior { border-top-color: #efac61; }
+#hero-roster Button.Sorcerer { border-top-color: #74cdff; }
+#hero-roster Button.Necromancer { border-top-color: #91d69d; }
+#hero-roster Button.chosen { background-color: #343429; border-color: #ffd48a; }
+.hero-card .skill-mark { left: 110px; top: 31px; scale: 1.65 1.65; }
+.hero-name { font-size: 21px; -unity-font-style: bold; color: #ffdf9e; }
+.hero-role { font-size: 13px; color: #d1dce4; margin: 4px 0 10px; }
+.hero-pair { font-size: 12px; color: #8edbc7; }
+
+/* Class mastery paths */
+#mastery-tree { display: none; padding: 16px; background-color: #0b111b; margin: 9px 0; }
+.tree-heading { color: #ffda96; font-size: 18px; -unity-font-style: bold; }
+.tree-help { font-size: 14px; margin: 4px 0 16px; color: #bbccd7; }
+.mastery-row { flex-direction: row; align-items: center; margin: 7px 0; }
+.branch-title { width: 122px; color: #c1a06c; font-size: 14px; -unity-font-style: bold; }
+.branch-link { width: 34px; height: 3px; background-color: #354352; }
+.branch-link.lit { background-color: #7bcdb5; }
+.mastery-row .mastery-node {
+    width: 176px; height: 110px; margin: 0; padding: 6px; background-color: #182b36;
+    border-color: #506977; align-items: center; justify-content: flex-end;
+}
+.mastery-node .skill-mark { left: 72px; top: 11px; scale: 1.15 1.15; }
+.mastery-node.locked { background-color: #171d28; border-color: #36404b; }
+.mastery-node.locked .skill-mark { opacity: .48; }
+.mastery-node.mastered { background-color: #15362f; border-color: #6bb9a6; }
+.mastery-node .node-name { font-size: 16px; color: #f0dfc0; -unity-font-style: bold; }
+.mastery-node .node-state { font-size: 12px; color: #95ddd2; margin-top: 5px; }
+.mastery-node.locked .node-state { color: #b3b8c2; }
+.mastery-row .mastery-node.chosen, .mastery-row .mastery-node:hover, .mastery-row .mastery-node:focus {
+    border-width: 2px; border-color: #ffd589; background-color: #3a3225;
+}
+#mastery-detail {
+    margin-top: 18px; padding: 12px 18px; flex-direction: row; justify-content: space-between;
+    align-items: center; background-color: #172530; border-left-width: 3px; border-left-color: #d4ae69;
+}
+.mastery-description { color: #d8e6e5; font-size: 16px; }
+#master-skill { min-height: 40px; width: 200px; -unity-text-align: middle-center; }
+#master-skill:disabled { background-color: #242d35; color: #afb6b9; border-color: #47545e; }

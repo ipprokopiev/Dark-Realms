@@ -47,7 +47,7 @@ namespace DarkRealms
             SkillSlot.W => "RB",
             _ => "Y"
         };
-        internal bool CanUsePotionControls => !sheet.IsOpen && !world.Talking;
+        internal bool CanUsePotionControls => !sheet.BlocksGameplay && !world.Talking;
         internal event System.Action<PotionKind, PotionUseBlock> PotionRejected;
         private int moveFrame = -1;
         private float zoomTarget;
@@ -163,7 +163,7 @@ namespace DarkRealms
 
         public void PickUpNearby()
         {
-            if (sheet.IsOpen || world.Talking || !combat.CanMove)
+            if (sheet.BlocksGameplay || world.Talking || !combat.CanMove)
                 return;
             var nearest = loot.NearestReachable(player.transform.position);
             if (!nearest)
@@ -183,7 +183,7 @@ namespace DarkRealms
                     return;
                 enemyFocus = new EnemyFocus(transform, shader);
             }
-            bool show = combat.Vitals.IsAlive && !sheet.IsOpen && !world.Talking;
+            bool show = combat.Vitals.IsAlive && !sheet.BlocksGameplay && !world.Talking;
             enemyFocus.Refresh(show && !UsingGamepad && CanTarget(HoveredEnemy) ? HoveredEnemy : null,
                 show && CanTarget(combat.Target) ? combat.Target : null);
         }
@@ -192,6 +192,18 @@ namespace DarkRealms
         {
             player.MoveWithStick(Vector3.zero);
             var pad = Gamepad.current;
+            if (sheet.MenuOpen)
+            {
+                modalWasOpen = true;
+                HoveredEnemy = null;
+                HoveredLoot = NearbyLoot = null;
+                HoveredSite = NearbySite = null;
+                if (exit.WasPressedThisFrame() || pad?.buttonEast.wasPressedThisFrame == true)
+                    sheet.BackFromMenu();
+                return;
+            }
+            if (sheet.MenuJustClosed)
+                return;
             if (pad == null || Mouse.current?.delta.ReadValue().sqrMagnitude > 1f ||
                 Mouse.current?.leftButton.wasPressedThisFrame == true || Keyboard.current?.anyKey.wasPressedThisFrame == true)
                 UsingGamepad = false;
@@ -200,6 +212,12 @@ namespace DarkRealms
             if (!UsingGamepad)
                 NearbySite = null;
 
+            if (Keyboard.current?.kKey.wasPressedThisFrame == true && !world.Talking && combat.Vitals.IsAlive)
+            {
+                combat.ClearBufferedSkill();
+                sheet.ToggleTree();
+                return;
+            }
             if (inventory.WasPressedThisFrame())
                 ToggleInventory();
             if (exit.WasPressedThisFrame())
@@ -209,7 +227,11 @@ namespace DarkRealms
                 else if (sheet.IsOpen)
                     sheet.Close();
                 else
-                    Application.Quit();
+                {
+                    combat.ClearBufferedSkill();
+                    sheet.OpenPauseMenu();
+                    return;
+                }
             }
             modalWasOpen = sheet.IsOpen || world.Talking;
             if (sheet.IsOpen)
@@ -502,7 +524,7 @@ namespace DarkRealms
 
         private void OnClick(InputAction.CallbackContext context)
         {
-            if (sheet.IsOpen || world.Talking || context.control.device is not Mouse mouse)
+            if (sheet.BlocksGameplay || world.Talking || context.control.device is not Mouse mouse)
                 return;
             Vector2 point = mouse.position.ReadValue();
             if (isHudButton?.Invoke(point) == true)
@@ -563,7 +585,7 @@ namespace DarkRealms
 
         private void OnSkill(SkillSlot slot, Mouse mouse)
         {
-            if (sheet.IsOpen || world.Talking || mouse == null)
+            if (sheet.BlocksGameplay || world.Talking || mouse == null)
                 return;
             UseAimedSkill(progression.SkillAt(slot), mouse.position.ReadValue());
         }
@@ -738,14 +760,14 @@ namespace DarkRealms
 
         private void OnScroll(InputAction.CallbackContext context)
         {
-            if (!sheet.IsOpen && !world.Talking)
+            if (!sheet.BlocksGameplay && !world.Talking)
                 zoomTarget = Mathf.Clamp(zoomTarget - context.ReadValue<float>() * .8f, 4f, 15f);
         }
 
         public bool TryMoveAtScreenPoint(Vector2 screenPoint)
         {
             Ray ray = view.ScreenPointToRay(screenPoint);
-            if (sheet.IsOpen || world.Talking || !combat.CanMove || !Physics.Raycast(ray, out var hit, view.farClipPlane, walkableSurfaces)
+            if (sheet.BlocksGameplay || world.Talking || !combat.CanMove || !Physics.Raycast(ray, out var hit, view.farClipPlane, walkableSurfaces)
                 || !player.TryMove(hit.point, out var destination))
                 return false;
 
