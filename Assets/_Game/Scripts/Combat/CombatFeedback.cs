@@ -242,8 +242,24 @@ namespace DarkRealms
         public void Hit(Vector3 position, int damage, bool hero = false)
         {
             Draw(position + Vector3.up * .91f, .48f, Vector3.forward, 360f, impact, .17f, .10f);
+            if (damage > 0)
+                ImpactSparks(position + Vector3.up * .9f, hero);
             speaker.PlayOneShot(blow, .27f);
             NumberShown?.Invoke(position, damage, hero ? NumberKind.DamageToHero : NumberKind.DamageToEnemy);
+        }
+
+        private void ImpactSparks(Vector3 center, bool hero)
+        {
+            // Short, pooled streaks; no changes to damage or attack timing.
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = i * 137.5f;
+                var direction = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+                var line = BeginTrace(hero ? danger : steel, .16f + .025f * (i % 3), .055f, 3);
+                line.SetPosition(0, center + direction * .08f);
+                line.SetPosition(1, center + direction * .34f + Vector3.up * .18f);
+                line.SetPosition(2, center + direction * (.55f + .1f * (i % 3)) + Vector3.up * .08f);
+            }
         }
 
         public void PotionSwell(Vector3 position, PotionKind kind, int healed)
