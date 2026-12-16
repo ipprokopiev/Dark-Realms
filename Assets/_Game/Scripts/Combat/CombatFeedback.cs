@@ -69,6 +69,12 @@ namespace DarkRealms
                     for (int i = 0; i < trace.ChargeOutline.Length; i++)
                         trace.Line.SetPosition(i, Vector3.Lerp(trace.ChargeOrigin, trace.ChargeOutline[i], .15f + .85f * progress));
                 }
+                else if (trace.Owner && trace.Line.sharedMaterial == danger)
+                {
+                    float remaining = trace.Ends - Time.time;
+                    trace.Line.widthMultiplier = trace.Width *
+                        (remaining <= PlayerCombat.PerfectWindow ? 1.65f : 1f);
+                }
                 else if (!trace.Steady)
                     trace.Line.widthMultiplier = Mathf.Lerp(.012f, trace.Width, fraction);
             }
