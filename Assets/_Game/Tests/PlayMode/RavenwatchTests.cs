@@ -660,6 +660,31 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator VisibleMeshOutsideTheBodyCapsuleAcceptsHoverAndAttack()
+        {
+            var enemy = WestGuardian();
+            yield return WarpToCourtyard();
+            var camera = Camera.main;
+            var navigation = Object.FindAnyObjectByType<ClickNavigation>();
+            var part = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            part.GetComponent<Collider>().enabled = false;
+            part.transform.SetParent(enemy.transform, false);
+            part.transform.localScale = Vector3.one * .55f;
+            var point = enemy.transform.position + Vector3.up * 1.4f + camera.transform.right * 1.65f;
+            part.transform.position = point;
+            Vector2 screen = camera.WorldToScreenPoint(point);
+            var ray = camera.ScreenPointToRay(screen);
+            Assert.That(enemy.GetComponent<Collider>().Raycast(ray, out _, 100f), Is.False);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen });
+            yield return null;
+            Assert.That(navigation.HoveredEnemy, Is.SameAs(enemy));
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = screen }.WithButton(MouseButton.Left));
+            yield return null;
+            Assert.That(combat.Target, Is.SameAs(enemy));
+            Object.Destroy(part);
+        }
+
+        [UnityTest]
         public IEnumerator LeftClickBesideAnEnemySelectsIt()
         {
             var enemy = WestGuardian();
