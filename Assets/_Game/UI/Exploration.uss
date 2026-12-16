@@ -490,3 +490,45 @@
     border-bottom-color: #e4c078;
     background-color: #46505a;
 }
+
+/* Ravenwatch HUD */
+.action-tray, .journal, .boss-panel, .item-hover {
+    background-color: rgba(11, 17, 23, .97);
+    border-color: #786143;
+    border-top-color: #d3ac69;
+}
+.life-seal { border-color: #de9472; background-color: #462626; }
+.mana-seal { border-color: #8bc8dc; background-color: #1c344b; }
+.life-seal .health-fill { background-color: #ac343c; border-top-width: 2px; border-top-color: #f58779; }
+.mana-seal .mana-fill { background-color: #246899; border-top-width: 2px; border-top-color: #71d7f0; }
+.vital-label, .vital-value {
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: #110f16;
+}
+.life-seal.critical { border-color: #ff5549; background-color: #9c2925; }
+.life-seal.critical .vital-label { color: #ff9986; letter-spacing: 0; }
+.active-slot { background-color: #182b32; color: #b6f3eb; padding-bottom: 6px; }
+.active-slot.unavailable { background-color: #191f27; color: #b3bac2; }
+.recovery-strip {
+    position: absolute; left: 0; bottom: 0; height: 3px;
+    background-color: #6ad8c4;
+}
+.unavailable .recovery-strip { background-color: #879dba; }
+.active-slot.queued { background-color: #49351e; color: #ffde96; }
+.queued .recovery-strip { background-color: #ffcb71; }
+.active-slot.queued .skill-cooldown { color: #fff0c1; }
+.xp-fill { background-color: #916bc5; }
+.boss-track { height: 10px; background-color: #3b2027; }
+.boss-fill { background-color: #c14951; }
+.boss-phase, .eyebrow, .armory-section { color: #e6bd7a; }
+.character-card { background-color: #10191f; border-top-color: #d2a760; }
+.inventory-capacity { color: #b3daca; font-size: 12px; -unity-font-style: bold; }
+.inventory-capacity.nearly-full { color: #ffcd73; }
+.inventory-capacity.full { color: #ff9186; }
+.inventory-cell { background-color: #11191f; border-color: #374349; }
+.inventory-item.rarity-magic, .gear-slot.rarity-magic { background-color: #17364b; border-color: #69b8ec; }
+.inventory-item.rarity-rare, .gear-slot.rarity-rare { background-color: #493319; border-color: #efb858; }
+.inventory-item:hover, .gear-slot:hover { border-color: #fff1c8; }
+.inventory-item.selected, .inventory-item:focus, .gear-slot:focus, .sheet-button:focus {
+    border-color: #fff2bd; background-color: #51432d;
+}
