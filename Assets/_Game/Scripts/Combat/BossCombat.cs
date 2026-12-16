@@ -206,9 +206,14 @@ namespace DarkRealms
         {
             feedback.BossMark(pending, origin, direction, .3f, true);
             if (pending.Contains(origin, direction, target) &&
-                CombatTargeting.CanReach(transform.position, target, pending.Reach + pending.Size, obstacles) &&
-                hero.TakeDamage(pending.Damage, out int dealt))
-                feedback.Hit(target, dealt, hero: true);
+                CombatTargeting.CanReach(transform.position, target, pending.Reach + pending.Size, obstacles))
+            {
+                if (hero.TakeDamage(pending.Damage, out int dealt))
+                    feedback.Hit(target, dealt, hero: true);
+            }
+            else if (pending.Damage > 0 && hero.TryGetComponent<PlayerCombat>(out var defender))
+                defender.CheckDodge(due, pending.Windup, transform.position, pending.Reach + pending.Size,
+                    origin, direction, pending);
             windingUp = false;
             ready = Time.time + pending.Recovery;
         }
