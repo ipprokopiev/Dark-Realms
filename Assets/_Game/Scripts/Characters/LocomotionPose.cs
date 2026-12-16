@@ -9,7 +9,72 @@ namespace DarkRealms
         [SerializeField] private Transform body, leftLeg, rightLeg, leftArm, rightArm;
         [SerializeField] private Transform quadrupedHead, quadrupedTail;
         private Vector3 restPosition;
-        private float stride, blend;
+        private float stride, blend, breathPhase;
+        private Transform jaw, sash;
+        private Vector3 jawRest, sashRest;
+        private Quaternion jawRotation, sashRotation;
+        private float hitTime = float.NegativeInfinity;
+
+        internal void Flinch() => hitTime = Time.time;
+
+        // Only offset the rendered pose, leaving navigation and attack timing intact.
+        private float Recoil()
+        {
+            float t = Mathf.Clamp01((Time.time - hitTime) / .24f);
+            return 6.75f * t * (1f - t) * (1f - t);
+        }
+
+        private static void Detail(Transform source, string label, Vector3 position, Vector3 scale, float tilt)
+        {
+            if (!source || !source.TryGetComponent<MeshFilter>(out var mesh) ||
+                !source.TryGetComponent<MeshRenderer>(out var surface) || source.parent.Find(label))
+                return;
+            var part = new GameObject(label) { layer = source.gameObject.layer };
+            part.transform.SetParent(source.parent, false);
+            part.transform.localPosition = position;
+            part.transform.localRotation = Quaternion.Euler(0, 0, tilt);
+            part.transform.localScale = scale;
+            part.AddComponent<MeshFilter>().sharedMesh = mesh.sharedMesh;
+            var renderer = part.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = surface.sharedMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        private void Start()
+        {
+            breathPhase = Mathf.Repeat(transform.position.x * .73f + transform.position.z, 6.283185f);
+            if (quadrupedHead)
+            {
+                jaw = quadrupedHead.Find("Lower jaw");
+                if (!jaw) return;
+                jawRest = jaw.localPosition;
+                jawRotation = jaw.localRotation;
+                var brow = quadrupedHead.Find("Tapered muzzle");
+                for (int side = -1; side <= 1; side += 2)
+                    Detail(brow, "Brow ridge " + side, new Vector3(side * .128f, .107f, .158f),
+                        new Vector3(.116f, .045f, .134f), side * 22f);
+            }
+            else if (playerMotor)
+            {
+                sash = body.Find("Field sash");
+                if (sash)
+                {
+                    sashRest = sash.localPosition;
+                    sashRotation = sash.localRotation;
+                }
+                var clasp = body.Find("Belt clasp");
+                if (clasp)
+                    for (int side = -1; side <= 1; side += 2)
+                        Detail(clasp, "Brass belt stud " + side, clasp.localPosition + Vector3.right * (.117f * side),
+                            clasp.localScale * .43f, 0f);
+            }
+        }
+
+        private static void Pivot(Transform part, Vector3 rest, Quaternion rotation, Vector3 hinge, Quaternion delta)
+        {
+            part.localPosition = hinge + delta * (rest - hinge);
+            part.localRotation = delta * rotation;
+        }
         private float attackStarted, attackDuration;
         private float finisherWindup, dodgeStarted = float.NegativeInfinity;
         private Vector3 dodgeOffset;
@@ -162,6 +227,9 @@ namespace DarkRealms
         public void SetFallen(bool value)
         {
             fallen = value;
+            hitTime = float.NegativeInfinity;
+            if (jaw) jaw.SetLocalPositionAndRotation(jawRest, jawRotation);
+            if (sash) sash.SetLocalPositionAndRotation(sashRest, sashRotation);
             attackDuration = 0f;
             dodgeStarted = float.NegativeInfinity;
             blend = 0f;
@@ -259,7 +327,14 @@ namespace DarkRealms
             float dodge = Mathf.Clamp01((Time.time - dodgeStarted) / .18f);
             float crouch = Mathf.Sin(Mathf.PI * dodge);
             var shift = body.parent.InverseTransformVector(dodgeOffset) * (1f - Mathf.SmoothStep(0f, 1f, dodge));
-            float bob = Mathf.Lerp(Mathf.Sin(Time.time * 2.8f) * .022f, Mathf.Abs(Mathf.Cos(stride)) * .095f, blend);
+            float recoil = Recoil();
+            float gait = Mathf.Sin(stride) * blend * (1f - strike) * (1f - crouch);
+            torso += new Vector3(-9f * recoil, 4f * gait, -2.5f * gait);
+            forward -= .065f * recoil;
+            if (sash)
+                Pivot(sash, sashRest, sashRotation, sashRest + Vector3.up * .136f,
+                    Quaternion.Euler(-12f * blend - 9f * crouch, 0, 8f * gait + 4f * strike));
+            float bob = Mathf.Lerp(Mathf.Sin(Time.time * 2.8f + breathPhase) * .022f, Mathf.Abs(Mathf.Cos(stride)) * .095f, blend);
             body.localPosition = restPosition + shift + new Vector3(0f, bob + lift - crouch * .21f, forward);
             torso.x += crouch * 44f;
             left.x -= crouch * 26f;
@@ -283,16 +358,23 @@ namespace DarkRealms
             }
             bool maul = enemyMotion == EnemyMotion.Maul;
             float lunge = -.16f * crouch + (maul ? .30f : .42f) * leap;
+            float recoil = Recoil();
+            lunge -= recoil * .085f;
+            float idle = attacking ? 0f : 1f - blend;
+            float breath = Mathf.Sin(Time.time * 2.4f + breathPhase);
+            if (jaw)
+                Pivot(jaw, jawRest, jawRotation, jawRest - Vector3.forward * .12f,
+                    Quaternion.Euler(18f * crouch - 8f * leap + 3f * idle * breath, 0, 0));
             float stepBounce = Mathf.Abs(Mathf.Cos(stride)) * blend * .052f;
             float height = -.19f * crouch + (maul ? -.08f : .22f) * leap;
-            body.localPosition = restPosition + new Vector3(0f, .012f * Mathf.Sin(Time.time * 2.4f) + stepBounce + height, lunge);
+            body.localPosition = restPosition + new Vector3(0f, .012f * breath + stepBounce + height, lunge);
             body.localRotation = Quaternion.Euler(-14f * crouch + (maul ? 21f : 8f) * leap, 0f, swing * .11f);
             leftLeg.localRotation = Quaternion.Euler(swing - 27f * crouch + 22f * leap, 0f, 0f);
             rightLeg.localRotation = Quaternion.Euler(-swing - 27f * crouch + 22f * leap, 0f, 0f);
             leftArm.localRotation = Quaternion.Euler(-swing + 26f * crouch - 52f * leap, 0f, 0f);
             rightArm.localRotation = Quaternion.Euler(swing + 26f * crouch - (maul ? 22f : 52f) * leap, 0f, 0f);
-            quadrupedHead.localRotation = Quaternion.Euler(13f * crouch + 27f * leap, swing * .1f + (maul ? 32f * leap : 0f), 0f);
-            quadrupedTail.localRotation = Quaternion.Euler(0f, Mathf.Sin(stride) * (4f + 13f * blend), 0f);
+            quadrupedHead.localRotation = Quaternion.Euler(13f * crouch + 27f * leap - 12f * recoil, idle * breath * 5f + swing * .1f + (maul ? 32f * leap : 0f), 0f);
+            quadrupedTail.localRotation = Quaternion.Euler(0f, Mathf.Sin(stride - .45f + breathPhase * idle) * (4f + 13f * blend), 0f);
         }
     }
 }
