@@ -181,7 +181,9 @@ namespace DarkRealms
         private void Update()
         {
             bool pad = navigation.UsingGamepad;
-            controls.text = pad ? "LS  Move  ·  RS  Aim  ·  X  Attack  ·  A  Interact" : "LMB  Move / Attack  ·  F  Loot";
+            controls.text = pad ? "LS  Move  ·  RS  Aim  ·  X  Attack  ·  A  Interact" : Keyboard.current?.shiftKey.isPressed == true
+                ? "Shift + LMB  Attack only  ·  Tab  Next target"
+                : "LMB  Move / Attack  ·  Tab  Target  ·  F  Loot";
             inventoryButton.text = pad ? "Inventory [View]" : "Inventory [I]";
             defeatedHelp.text = pad ? "Press A to return to Ravenwatch" : "Press R to return to Ravenwatch";
             var vitals = combat.Vitals;
