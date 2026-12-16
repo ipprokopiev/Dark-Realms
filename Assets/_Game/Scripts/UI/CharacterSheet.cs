@@ -53,6 +53,78 @@ namespace DarkRealms
             world = journey;
         }
 
+        private void FitCard(GeometryChangedEvent evt)
+        {
+            var size = card.layout.size;
+            var bounds = sheet.contentRect.size;
+            if (!(size.x > 0 && size.y > 0 && bounds.x > 24 && bounds.y > 24))
+                return;
+            float zoom = Mathf.Min(1f, Mathf.Min((bounds.x - 24) / size.x, (bounds.y - 24) / size.y));
+            card.style.scale = new Scale(new Vector3(zoom, zoom, 1));
+        }
+
+        private enum Highlight { All, Rare, Legendary, Set, Socketed }
+        private Highlight highlight;
+        private VisualElement card, filters;
+        private readonly List<Button> tabs = new();
+
+        private void BuildFilters()
+        {
+            filters = new VisualElement { name = "inventory-filters" };
+            board.parent.Insert(board.parent.IndexOf(board), filters);
+            foreach (Highlight mode in System.Enum.GetValues(typeof(Highlight)))
+            {
+                var tab = new Button(() =>
+                {
+                    highlight = mode;
+                    RefreshHighlights();
+                }) { name = $"highlight-{mode}", text = mode.ToString() };
+                tab.AddToClassList("sheet-button");
+                tabs.Add(tab);
+                filters.Add(tab);
+            }
+        }
+
+        private void RefreshHighlights()
+        {
+            foreach (var tile in board.Children())
+            {
+                if (tile.userData is not ItemRoll item)
+                    continue;
+                bool match = highlight switch
+                {
+                    Highlight.Rare => item.Rarity == ItemRarity.Rare,
+                    Highlight.Legendary => item.Rarity == ItemRarity.Legendary,
+                    Highlight.Set => item.Rarity == ItemRarity.Set,
+                    Highlight.Socketed => item.Rune != Inlay.Empty || item.Gem != Inlay.Empty,
+                    _ => true
+                };
+                tile.EnableInClassList("muted-item", !match && item != selected);
+            }
+            for (int i = 0; i < tabs.Count; i++)
+                tabs[i].EnableInClassList("chosen", i == (int)highlight);
+        }
+
+        private static void DrawSockets(Button tile, ItemRoll item)
+        {
+            tile.Q("inlays")?.RemoveFromHierarchy();
+            if (item == null || (item.Rune == Inlay.Empty && item.Gem == Inlay.Empty))
+                return;
+            var sockets = new VisualElement { name = "inlays", pickingMode = PickingMode.Ignore };
+            tile.Add(sockets);
+            Add(item.Rune);
+            Add(item.Gem);
+            void Add(Inlay stone)
+            {
+                if (stone == Inlay.Empty)
+                    return;
+                var mark = new VisualElement { pickingMode = PickingMode.Ignore };
+                mark.AddToClassList("inlay");
+                mark.AddToClassList(stone.ToString());
+                sockets.Add(mark);
+            }
+        }
+
         private void OnEnable()
         {
             var root = GetComponent<UIDocument>().rootVisualElement;
@@ -66,6 +138,10 @@ namespace DarkRealms
             confirmResetActs.clicked += ConfirmActReset;
             cancelResetActs.clicked += CancelActReset;
             board = root.Q("inventory-board");
+            card = sheet.Q(className: "character-card");
+            card.RegisterCallback<GeometryChangedEvent>(FitCard);
+            sheet.RegisterCallback<GeometryChangedEvent>(FitCard);
+            BuildFilters();
             previewHint = root.Q<Label>("preview-controls");
             heading = root.Q<Label>("character-heading");
             summary = root.Q<Label>("character-summary");
@@ -148,6 +224,10 @@ namespace DarkRealms
         private void OnDisable()
         {
             Close();
+            card.UnregisterCallback<GeometryChangedEvent>(FitCard);
+            sheet.UnregisterCallback<GeometryChangedEvent>(FitCard);
+            tabs.Clear();
+            filters.RemoveFromHierarchy();
             forgeButton.RemoveFromHierarchy();
             forgePanel.RemoveFromHierarchy();
             inventoryDrag.Dispose();
@@ -197,6 +277,7 @@ namespace DarkRealms
                 return;
             inventoryDrag.Cancel();
             forgeOpen = false;
+            highlight = Highlight.All;
             preview.Close();
             ShowHover(null);
             IsOpen = false;
@@ -411,6 +492,7 @@ namespace DarkRealms
                 button.EnableInClassList("shallow-item", item.Definition.Size.y == 1);
                 button.EnableInClassList("selected", item == selected);
                 ApplyRarity(button, item.Rarity);
+                DrawSockets(button, item);
                 Position(button, entry.Position, item.Definition.Size, 2f);
                 board.Add(button);
             }
@@ -457,6 +539,7 @@ namespace DarkRealms
             button.tooltip = item?.DisplayName ?? slot.ToString();
             ItemPortraits.Show(button.Q<Image>(className: "gear-portrait"), item?.Definition, slot);
             ApplyRarity(button, item?.Rarity ?? ItemRarity.Common);
+            DrawSockets(button, item);
         }
 
         private void RefreshSelection()
@@ -467,6 +550,9 @@ namespace DarkRealms
             equipButton.text = wearing ? "Unequip" : "Equip";
             equipButton.SetEnabled(selected != null);
             dropButton.SetEnabled(selected != null && !wearing);
+            RefreshHighlights();
+            foreach (var gear in gearButtons)
+                gear.EnableInClassList("selected", selected != null && gear.userData == selected);
             RefreshInspection();
             RefreshForge();
         }
@@ -484,6 +570,9 @@ namespace DarkRealms
             var item = selected;
             bool available = inventory.Owns(item);
             forgeOpen &= available;
+            filters.style.display = forgeOpen ? DisplayStyle.None : DisplayStyle.Flex;
+            sortButton.style.display = forgeOpen ? DisplayStyle.None : DisplayStyle.Flex;
+            dropButton.style.display = forgeOpen ? DisplayStyle.None : DisplayStyle.Flex;
             forgeButton.SetEnabled(available);
             forgeButton.text = forgeOpen ? "Back to bag" : "Forge";
             board.style.display = forgeOpen ? DisplayStyle.None : DisplayStyle.Flex;
@@ -492,7 +581,7 @@ namespace DarkRealms
             if (!forgeOpen)
                 return;
 
-            forgePanel.style.height = inventory.Grid.y * Cell;
+            forgePanel.style.height = inventory.Grid.y * Cell + 32;
             int goldNow = inventory.Gold;
             var family = ItemRoll.Family(item.Definition.Slot);
             bool locked = item.Rarity is ItemRarity.Legendary or ItemRarity.Set;
@@ -514,8 +603,8 @@ namespace DarkRealms
             }
             else
                 Line(item.Rarity == ItemRarity.Legendary ? $"Legendary   ·   {power}" : $"{family}   ·   +4 life");
-            Line($"Ravenwatch   {inventory.Pieces(RelicSet.Ravenwatch)}/3   Helm, armor, shield    ·    2: +18 life    3: +4 armor");
-            Line($"Sareth   {inventory.Pieces(RelicSet.Sareth)}/3   Boots, shoulders, cloak    ·    2: +5 damage    3: +1 life/s");
+            SetRow(RelicSet.Ravenwatch, "Helm, armor, shield", "+18 life", "+4 armor");
+            SetRow(RelicSet.Sareth, "Boots, shoulders, cloak", "+5 damage", "+1 life/s");
             Line($"RUNE   /   {item.Rune}     ·     {HeroInventory.RuneCost}g each");
             var runes = Row();
             Stone(runes, Inlay.Fang, "+2 damage", HeroInventory.RuneCost);
@@ -527,6 +616,24 @@ namespace DarkRealms
             Stone(gems, Inlay.Sapphire, "+1 dmg, +2 life", HeroInventory.GemCost);
             Line("Replacing a rune or gem destroys the previous one.");
 
+            void SetRow(RelicSet set, string parts, string two, string three)
+            {
+                int count = inventory.Pieces(set);
+                var row = Row();
+                row.AddToClassList("set-line");
+                var title = new Label($"{set}   {count}/3    ·    {parts}");
+                title.style.flexGrow = 1;
+                row.Add(title);
+                Threshold(2, two);
+                Threshold(3, three);
+                void Threshold(int pieces, string bonus)
+                {
+                    var tag = new Label($"{pieces}   {bonus}");
+                    tag.AddToClassList("threshold");
+                    tag.EnableInClassList("earned", count >= pieces);
+                    row.Add(tag);
+                }
+            }
             void Line(string message) => forgePanel.Add(new Label(message));
             VisualElement Row()
             {
@@ -537,10 +644,13 @@ namespace DarkRealms
             }
             void Stone(VisualElement row, Inlay stone, string statsText, int cost) =>
                 Choice(row, $"{stone}  {statsText}", goldNow >= cost && item.Rune != stone && item.Gem != stone,
-                    () => inventory.Socket(item, stone));
-            void Choice(VisualElement row, string caption, bool enabled, System.Action action)
+                    () => inventory.Socket(item, stone), stone);
+            void Choice(VisualElement row, string caption, bool enabled, System.Action action, Inlay stone = Inlay.Empty)
             {
-                var button = new Button(action) { text = caption };
+                bool current = stone != Inlay.Empty && (item.Rune == stone || item.Gem == stone);
+                var button = new Button(action) { text = current ? "✓  " + caption : caption };
+                button.AddToClassList(stone == Inlay.Empty ? (row.childCount == 0 ? "ascend" : "set-upgrade") : stone.ToString());
+                button.EnableInClassList("installed", current);
                 button.AddToClassList("sheet-button");
                 button.SetEnabled(enabled);
                 row.Add(button);
@@ -550,6 +660,7 @@ namespace DarkRealms
         private void RefreshInspection()
         {
             var item = selected;
+            detail.parent.parent.style.borderLeftColor = RarityColor(item?.Rarity ?? ItemRarity.Common);
             if (item == null)
             {
                 detail.text = actionNote ?? (gamepadMode ? "D-pad  Compare  ·  X  Equip  ·  Y  Sort" : "Hover over an item to see its stats.");

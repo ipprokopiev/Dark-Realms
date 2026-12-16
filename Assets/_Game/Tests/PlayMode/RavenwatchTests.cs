@@ -496,6 +496,13 @@ namespace DarkRealms.Tests
             VerifyText(root.Q<Label>("world-place"));
             VerifyText(root.Q<Label>("world-objective"));
             VerifyText(root.Q<Label>("active-RightMouse"));
+            var bar = root.Q("active-bar");
+            Assert.That(bar.Query<VisualElement>(className: "skill-mark").ToList(), Has.Count.EqualTo(ActiveSkills.SlotCount));
+            foreach (var binding in bar.Query<Label>(className: "skill-key").ToList())
+                VerifyText(binding);
+            Assert.That(root.Query<VisualElement>(className: "seal-glass").ToList(), Has.Count.EqualTo(2));
+            foreach (var glass in root.Query<VisualElement>(className: "seal-glass").ToList())
+                Assert.That(glass.pickingMode, Is.EqualTo(PickingMode.Ignore));
             VerifyText(root.Q<Button>("open-inventory"));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.J));
@@ -1293,9 +1300,17 @@ namespace DarkRealms.Tests
             Assert.That(inventory.Grid, Is.EqualTo(new Vector2Int(16, 8)));
             Assert.That(hud.Q("inventory-board").Query<VisualElement>(className: "inventory-cell").ToList(), Has.Count.EqualTo(128));
             Assert.That(hud.Q<Label>("inventory-capacity").text, Does.EndWith("/ 128 cells"));
+            var tile = hud.Q<Button>("item-0-0");
+            yield return ClickButton(hud.Q<Button>("highlight-Socketed"));
+            Assert.That(tile.ClassListContains("muted-item"), Is.True);
+            yield return ClickButton(hud.Q<Button>("highlight-All"));
+            Assert.That(tile.ClassListContains("muted-item"), Is.False);
+            Assert.That(hud.Q<Button>("item-0-0"), Is.SameAs(tile));
             yield return ClickButton(hud.Q<Button>("item-0-0"));
             yield return ClickButton(hud.Q<Button>("open-forge"));
             Assert.That(hud.Q("forge-panel").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(hud.Q("inventory-filters").style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(hud.Q("forge-panel").Query<Label>(className: "threshold").ToList(), Has.Count.EqualTo(4));
             Assert.That(hud.Q("inventory-board").style.display.value, Is.EqualTo(DisplayStyle.None));
             yield return ClickButton(hud.Q<Button>("open-forge"));
             Assert.That(hud.Q("inventory-board").style.display.value, Is.EqualTo(DisplayStyle.Flex));

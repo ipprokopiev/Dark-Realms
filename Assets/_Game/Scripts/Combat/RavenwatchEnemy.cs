@@ -19,7 +19,10 @@ namespace DarkRealms
         private BossCombat boss;
         private Vector3 home, strikeOrigin, strikeForward;
         private Quaternion homeRotation;
-        private float nextPath, hitAt, nextStrike;
+        private float nextPath, hitAt, nextStrike, windupDuration;
+        public bool PreparingAttack => state == State.Windup && !Frozen && !Stunned;
+        public float WindupProgress => PreparingAttack && windupDuration > 0f
+            ? Mathf.Clamp01(1f - (hitAt - Time.time) / windupDuration) : 0f;
         private readonly Collider[] neighbors = new Collider[24];
         private float normalStop, retreatUntil, retreatReady, nextSpecial;
         private bool eliteStrike, specialReady;
@@ -216,6 +219,7 @@ namespace DarkRealms
                         if (Time.time >= nextStrike && !WaitForOpening(windup))
                         {
                             eliteStrike = useSpecial;
+                            windupDuration = windup;
                             hitAt = Time.time + windup;
                             strikeOrigin = transform.position;
                             strikeForward = transform.forward;

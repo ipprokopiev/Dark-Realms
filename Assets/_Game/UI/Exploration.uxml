@@ -28,6 +28,9 @@
             <ui:Label name="target-name" class="target-name" picking-mode="Ignore" />
             <ui:Label name="target-state" class="target-state" picking-mode="Ignore" />
         </ui:VisualElement>
+        <ui:VisualElement class="windup-track" picking-mode="Ignore">
+            <ui:VisualElement name="windup-fill" class="fill" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement class="meter target-meter" picking-mode="Ignore">
             <ui:VisualElement name="target-health-fill" class="fill health-fill" picking-mode="Ignore" />
             <ui:Label name="target-health-value" class="meter-value" picking-mode="Ignore" />
@@ -40,46 +43,48 @@
         </ui:VisualElement>
         <ui:Label name="boss-phase" class="boss-phase" picking-mode="Ignore" />
     </ui:VisualElement>
-    <ui:VisualElement class="footer" picking-mode="Ignore">
-        <ui:VisualElement class="vital-seal life-seal" picking-mode="Ignore">
-            <ui:VisualElement class="vital-well" picking-mode="Ignore">
-                <ui:VisualElement name="health-fill" class="vital-fill health-fill" picking-mode="Ignore" />
-                <ui:Label text="LIFE" class="vital-label" picking-mode="Ignore" />
-                <ui:Label name="health-value" class="vital-value" picking-mode="Ignore" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:VisualElement class="action-tray" picking-mode="Ignore">
-            <ui:VisualElement class="meter xp-meter" picking-mode="Ignore">
-                <ui:VisualElement name="xp-fill" class="fill xp-fill" picking-mode="Ignore" />
-                <ui:Label name="level" text="LEVEL 1  ·  XP" class="meter-label" picking-mode="Ignore" />
-                <ui:Label name="xp-value" class="meter-value" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement name="active-bar" class="active-bar" picking-mode="Ignore" />
-            <ui:VisualElement class="combat-status" picking-mode="Ignore">
-                <ui:Label name="dodge-status" class="dodge-status" picking-mode="Ignore" />
-                <ui:Label name="potion-cooldown" class="potion-cooldown" picking-mode="Ignore" />
-                <ui:Label name="combo-status" class="combo-status" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement class="controls" picking-mode="Ignore">
-                <ui:Label name="input-controls" text="LMB  Move / Attack  ·  F  Loot" picking-mode="Ignore" />
-                <ui:VisualElement class="potion-belt" picking-mode="Ignore">
-                    <ui:Button name="life-potions" class="potion-slot life-potion" />
-                    <ui:Button name="mana-potions" class="potion-slot mana-potion" />
+    <ui:VisualElement class="battle-dock" picking-mode="Ignore">
+        <ui:Label name="loot-notice" class="loot-notice" picking-mode="Ignore" />
+        <ui:Button name="pickup-nearby" class="sheet-button hud-loot-button" />
+        <ui:Label name="world-hint" class="world-hint" picking-mode="Ignore" />
+        <ui:VisualElement class="footer" picking-mode="Ignore">
+            <ui:VisualElement class="vital-seal life-seal" picking-mode="Ignore">
+                <ui:VisualElement class="vital-well" picking-mode="Ignore">
+                    <ui:VisualElement name="health-fill" class="vital-fill health-fill" picking-mode="Ignore" />
+                    <ui:Label text="LIFE" class="vital-label" picking-mode="Ignore" />
+                    <ui:Label name="health-value" class="vital-value" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:Button name="open-inventory" text="Inventory [I]" class="sheet-button hud-inventory-button" />
             </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:VisualElement class="vital-seal mana-seal" picking-mode="Ignore">
-            <ui:VisualElement class="vital-well" picking-mode="Ignore">
-                <ui:VisualElement name="mana-fill" class="vital-fill mana-fill" picking-mode="Ignore" />
-                <ui:Label text="MANA" class="vital-label" picking-mode="Ignore" />
-                <ui:Label name="mana-value" class="vital-value" picking-mode="Ignore" />
+            <ui:VisualElement class="action-tray" picking-mode="Ignore">
+                <ui:VisualElement class="meter xp-meter" picking-mode="Ignore">
+                    <ui:VisualElement name="xp-fill" class="fill xp-fill" picking-mode="Ignore" />
+                    <ui:Label name="level" text="LEVEL 1  ·  XP" class="meter-label" picking-mode="Ignore" />
+                    <ui:Label name="xp-value" class="meter-value" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="active-bar" class="active-bar" picking-mode="Ignore" />
+                <ui:VisualElement class="combat-status" picking-mode="Ignore">
+                    <ui:Label name="dodge-status" class="dodge-status" picking-mode="Ignore" />
+                    <ui:Label name="potion-cooldown" class="potion-cooldown" picking-mode="Ignore" />
+                    <ui:Label name="combo-status" class="combo-status" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="controls" picking-mode="Ignore">
+                    <ui:Label name="input-controls" text="LMB  Move / Attack  ·  F  Loot" picking-mode="Ignore" />
+                    <ui:VisualElement class="potion-belt" picking-mode="Ignore">
+                        <ui:Button name="life-potions" class="potion-slot life-potion" />
+                        <ui:Button name="mana-potions" class="potion-slot mana-potion" />
+                    </ui:VisualElement>
+                    <ui:Button name="open-inventory" text="Inventory [I]" class="sheet-button hud-inventory-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="vital-seal mana-seal" picking-mode="Ignore">
+                <ui:VisualElement class="vital-well" picking-mode="Ignore">
+                    <ui:VisualElement name="mana-fill" class="vital-fill mana-fill" picking-mode="Ignore" />
+                    <ui:Label text="MANA" class="vital-label" picking-mode="Ignore" />
+                    <ui:Label name="mana-value" class="vital-value" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:Label name="loot-notice" class="loot-notice" picking-mode="Ignore" />
-    <ui:Button name="pickup-nearby" class="sheet-button hud-loot-button" />
-    <ui:Label name="world-hint" class="world-hint" picking-mode="Ignore" />
     <ui:Label name="mission-journal" class="mission-journal" picking-mode="Ignore" />
     <ui:VisualElement name="damage-numbers" class="damage-numbers" picking-mode="Ignore" />
     <ui:VisualElement name="potion-hover" class="item-hover" picking-mode="Ignore">

@@ -39,9 +39,11 @@
 .location { font-size: 21px; -unity-font-style: bold; }
 .objective { font-size: 15px; }
 .separator { height: 1px; background-color: #54493b; margin: 8px 0; }
+.battle-dock {
+    position: absolute; bottom: 14px; align-self: center; align-items: center;
+}
 .footer {
-    position: absolute;
-    bottom: 19px;
+    margin-top: 6px;
     align-self: center;
     flex-direction: row;
     align-items: flex-end;
@@ -191,8 +193,7 @@
 .xp-fill { background-color: #79603c; }
 .loot-notice {
     display: none;
-    position: absolute;
-    bottom: 183px;
+    margin-bottom: 4px;
     align-self: center;
     background-color: rgba(15, 20, 23, .95);
     padding: 5px 12px;
@@ -200,7 +201,7 @@
 }
 .sheet-button.hud-inventory-button { margin: 0 0 0 7px; padding: 2px 9px; min-height: 23px; }
 .sheet-button.hud-loot-button {
-    display: none; position: absolute; bottom: 149px; align-self: center;
+    display: none; margin-bottom: 4px; align-self: center;
     background-color: #222b30; border-color: #9e8557; -unity-text-align: middle-center;
 }
 .sheet-overlay {
@@ -437,8 +438,7 @@
 .mission-waypoint { color: #f0c77e; font-size: 12px; white-space: normal; flex-shrink: 1; }
 .world-hint {
     display: none;
-    position: absolute;
-    bottom: 185px;
+    margin-bottom: 4px;
     align-self: center;
     background-color: rgba(15, 20, 23, .95);
     color: #e6d4ad;
@@ -538,3 +538,123 @@
 .inventory-item.selected, .inventory-item:focus, .gear-slot:focus, .sheet-button:focus {
     border-color: #fff2bd; background-color: #51432d;
 }
+
+/* Battle dock */
+.action-tray {
+    padding: 6px 9px 7px; border-radius: 6px; border-bottom-color: #413932;
+    background-color: rgba(9, 14, 21, .97);
+}
+.xp-meter { height: 19px; background-color: #211e31; border-color: #64596e; }
+.xp-meter .meter-value, .xp-meter .meter-label { top: 0; color: #fff3dc; }
+.xp-fill { background-color: #694d95; border-top-width: 1px; border-top-color: #ceaaef; }
+.vital-seal { width: 116px; height: 116px; border-radius: 58px; padding: 4px; }
+.vital-well { border-radius: 52px; background-color: #110f19; }
+.seal-glass { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+.vital-label { top: 27px; font-size: 11px; }
+.vital-value { top: 44px; font-size: 16px; }
+.life-seal.critical { border-width: 3px; border-color: #ff7468; }
+.life-seal.critical .vital-label { color: #ffb59b; }
+.active-bar { margin-top: 5px; }
+.active-slot {
+    width: 157px; height: 47px; margin: 0 2px; padding: 0;
+    border-width: 1px; border-color: #3a5b60; background-color: #13262c;
+    border-radius: 4px; overflow: hidden;
+}
+.skill-mark { position: absolute; left: 6px; top: 7px; width: 28px; height: 28px; }
+.active-slot .skill-key {
+    position: absolute; left: 41px; top: 3px; padding: 0 5px; min-width: 21px;
+    background-color: #324248; color: #ffdc9b; font-size: 10px;
+    -unity-text-align: middle-center; border-radius: 3px;
+}
+.active-slot .skill-title {
+    position: absolute; left: 40px; top: 20px; right: 1px; font-size: 12px;
+    -unity-text-align: middle-left; overflow: hidden; text-overflow: ellipsis;
+}
+.active-slot .skill-cooldown {
+    position: absolute; right: 7px; top: 2px; width: 53px; font-size: 12px;
+}
+.active-slot.unavailable .skill-mark { opacity: .43; }
+.active-slot.queued { border-color: #ebbc63; }
+.active-slot.queued .skill-mark { opacity: 1; }
+.combat-status { margin-top: 3px; font-size: 12px; }
+.controls { margin-top: 3px; font-size: 12px; }
+.controls .hud-inventory-button { background-color: #453722; border-color: #ac854b; }
+.controls .hud-inventory-button:hover { background-color: #674d2c; }
+.target, .boss-panel, .journal, .world-panel, .item-hover {
+    border-width: 1px; border-color: #65553d; border-top-color: #c59c5e;
+    background-color: rgba(10, 16, 23, .95); border-radius: 5px;
+}
+.target { width: 348px; padding: 9px 12px; border-bottom-width: 2px; }
+.target.elite .target-name { color: #ffca79; }
+.target-selected { border-bottom-color: #efbd77; }
+.target-state { padding: 2px 6px; background-color: #203339; border-radius: 3px; -unity-font-style: bold; }
+.target.telegraph { border-color: #ff8454; background-color: #301b20; }
+.target.telegraph .target-state { background-color: #913929; color: #fff1d2; font-size: 12px; }
+.target-meter { background-color: #341f26; border-color: #60363a; }
+.target-meter .health-fill, .boss-fill { background-color: #b13845; border-top-width: 2px; border-top-color: #ff8e72; }
+.target-meter .meter-value { color: #fff3db; font-size: 12px; }
+.damage-number.critical-hit { font-size: 23px; -unity-text-outline-width: 2px; }
+.boss-panel { top: 24px; padding: 10px 15px; }
+.boss-name { color: #ffdfa3; letter-spacing: 1px; }
+.boss-track { height: 13px; }
+.world-panel { padding: 10px 12px; }
+.world-objective { font-size: 12px; color: #d3dddf; }
+.world-map { border-color: #786348; }
+.journal { border-left-width: 3px; border-left-color: #d3aa67; }
+.loot-notice, .world-hint { border-radius: 4px; border-left-width: 2px; border-left-color: #b99461; }
+
+/* Armory */
+.character-card {
+    flex-shrink: 0; background-color: #0c141c; border-color: #776142;
+    border-top-color: #e6bb76; border-top-width: 3px; border-radius: 7px;
+}
+.sheet-header { background-color: #15212b; padding: 8px 12px; border-bottom-color: #775f3d; }
+.sheet-title { color: #fff0cf; font-size: 24px; }
+.armory-kicker { color: #e7b970; }
+.armory-section { letter-spacing: 2px; color: #eac280; }
+.sheet-button { border-radius: 3px; background-color: #1d2c37; border-color: #42505a; }
+.sheet-button:hover { background-color: #344852; border-color: #bf9b63; }
+.sheet-button:focus { border-color: #f3d593; }
+.sheet-button:disabled { color: #9da9b1; background-color: #182129; }
+.sheet-summary { background-color: #141f28; padding: 5px 8px; color: #e6e2d7; }
+.character-preview-image, .gear-case { background-color: #131e27; border-color: #786144; }
+.gear-caption { font-size: 10px; color: #eed5a9; }
+.gear-slot.selected, .inventory-item.selected { border-width: 2px; border-color: #fff2ac; }
+.inventory-item.muted-item { opacity: .24; }
+.inventory-item.muted-item:hover, .inventory-item.muted-item:focus { opacity: .85; }
+#inventory-filters { height: 32px; flex-direction: row; align-items: center; }
+#inventory-filters Button { flex-grow: 1; font-size: 12px; min-height: 24px; -unity-text-align: middle-center; }
+#inventory-filters .chosen { background-color: #483923; border-color: #d1a96b; color: #ffe4ab; }
+#inlays { position: absolute; top: 1px; right: 1px; flex-direction: row; }
+.inlay { width: 8px; height: 8px; margin-left: 1px; border-width: 1px; border-color: #080e13; }
+.inlay.Fang { background-color: #ffd179; }
+.inlay.Aegis { background-color: #dfc5ff; }
+.inlay.Ruby, .inlay.Emerald, .inlay.Sapphire { border-radius: 4px; }
+.inlay.Ruby { background-color: #ff627a; }
+.inlay.Emerald { background-color: #65efb5; }
+.inlay.Sapphire { background-color: #68c3ff; }
+.item-inspection { border-left-width: 3px; background-color: #192630; padding: 4px 8px; }
+.item-name { font-size: 14px; }
+.item-hover { width: 302px; padding: 10px 12px; }
+.item-hover .item-comparison { font-size: 12px; }
+#open-forge { background-color: #51341e; border-color: #bd864f; color: #ffdaa0; -unity-text-align: middle-center; }
+#open-forge:hover { background-color: #764926; }
+#equip-item { background-color: #1c423e; border-color: #428577; }
+#equip-item:hover { background-color: #295f54; }
+#drop-item { color: #f4afa0; }
+.forge-panel { background-color: #111d26; border-width: 1px; border-color: #755636; }
+.forge-panel .set-line { align-items: center; background-color: #0a131b; padding: 3px 4px; }
+.set-line Label { font-size: 12px; color: #e2d6c3; }
+.set-line .threshold { width: 92px; color: #a7b3be; -unity-text-align: middle-center; }
+.set-line .earned { color: #89efbb; background-color: #174037; -unity-font-style: bold; }
+.forge-row .ascend, .forge-row .Fang { border-bottom-color: #ffae59; }
+.forge-row .set-upgrade, .forge-row .Emerald { border-bottom-color: #57ddaa; }
+.forge-row .Ruby { border-bottom-color: #ff627a; }
+.forge-row .Sapphire { border-bottom-color: #68c3ff; }
+.forge-row .Aegis { border-bottom-color: #dfc5ff; }
+.forge-row Button { border-bottom-width: 2px; min-height: 32px; }
+.forge-row .installed:disabled { background-color: #1d493f; color: #b2ffe3; opacity: 1; }
+
+.windup-track { display: none; position: relative; height: 5px; background-color: #532524; margin-top: 5px; }
+.telegraph .windup-track { display: flex; }
+#windup-fill { background-color: #ffae56; }
