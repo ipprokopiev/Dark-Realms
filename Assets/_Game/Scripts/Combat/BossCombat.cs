@@ -45,6 +45,7 @@ namespace DarkRealms
         public bool Engaged { get; private set; }
         public int WardsRemaining { get; private set; }
         public string TelegraphName => windingUp ? pending.Name : null;
+        public float TelegraphRemaining => windingUp ? Mathf.Max(0f, due - Time.time) : 0f;
         public Vector3 TelegraphOrigin => origin;
         public Vector3 TelegraphDirection => direction;
         public BossMove TelegraphMove => pending;

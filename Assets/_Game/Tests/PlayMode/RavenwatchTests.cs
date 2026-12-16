@@ -484,6 +484,29 @@ namespace DarkRealms.Tests
         }
 
         [UnityTest]
+        public IEnumerator MapZoomKeepsMarkersTransparentToClicks()
+        {
+            var hud = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
+            yield return Until(() => hud.Q("map-hero") != null);
+            var map = hud.Q("world-map");
+            foreach (var name in new[] { "map-hero", "map-loot", "map-target", "map-route" })
+                Assert.That(map.Q(name).pickingMode, Is.EqualTo(PickingMode.Ignore), name);
+            float width = map.worldBound.width;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.M));
+            yield return Until(() => hud.Q<Label>("map-key").text.Contains("Shrink"));
+            yield return null;
+            Assert.That(map.worldBound.width, Is.GreaterThanOrEqualTo(width));
+            Assert.That(map.worldBound.width, Is.LessThanOrEqualTo(width * 2f + .1f));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.M));
+            yield return Until(() => hud.Q<Label>("map-key").text.Contains("Enlarge"));
+            yield return null;
+            Assert.That(map.worldBound.width, Is.EqualTo(width).Within(.1f));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        }
+
+        [UnityTest]
         public IEnumerator HudInventoryAndJournalResolveToBakedTextOnStartup()
         {
             var root = Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
@@ -2297,6 +2320,10 @@ namespace DarkRealms.Tests
             Assert.That(queen.Title, Does.Contain("Queen Elara"));
             yield return Until(() => queen.Engaged && queen.TelegraphName == "Soulbrand");
             var firstStrike = queen.TelegraphMove;
+            Assert.That(queen.TelegraphRemaining, Is.InRange(0f, firstStrike.Windup));
+            yield return Until(() => hud.Q("boss-cast").style.display.value == DisplayStyle.Flex);
+            Assert.That(hud.Q<Label>("boss-cast-name").text, Does.Contain("Soulbrand"));
+            Assert.That(hud.Q<Label>("boss-percent").text, Does.EndWith("%"));
             var marked = queen.TelegraphOrigin;
             var direction = queen.TelegraphDirection;
             var start = player.transform.position;
@@ -2309,6 +2336,7 @@ namespace DarkRealms.Tests
             yield return Until(() => Vector3.Distance(start, player.transform.position) > 2.5f);
             Assert.That(firstStrike.Contains(marked, direction, player.transform.position), Is.False);
             yield return Until(() => queen.TelegraphName == null);
+            Assert.That(queen.TelegraphRemaining, Is.Zero);
             Assert.That(combat.Vitals.Health, Is.EqualTo(life));
 
             // A second telegraph must actually damage a hero who remains in the marked space.

@@ -658,3 +658,39 @@
 .windup-track { display: none; position: relative; height: 5px; background-color: #532524; margin-top: 5px; }
 .telegraph .windup-track { display: flex; }
 #windup-fill { background-color: #ffae56; }
+
+/* Navigation */
+#map-frame { width: 178px; height: 152px; margin: 6px 0; flex-shrink: 0; }
+#world-map { margin: 0; transform-origin: 0% 0%; flex-shrink: 0; }
+.map-tools, .map-legend { flex-direction: row; justify-content: space-between; }
+.map-tools Label, .map-legend Label { margin: 0; font-size: 11px; -unity-font-style: bold; }
+.map-tools { margin-bottom: 4px; }
+#map-key { color: #b7c8d3; }
+#map-distance { color: #ffce75; }
+.map-legend { display: none; background-color: #111f2a; padding: 5px 8px; margin-bottom: 6px; }
+.map-expanded .map-legend { display: flex; }
+.hero-key { color: #fff6d8; }
+.enemy-key { color: #ff716f; }
+.loot-key { color: #deb0ff; }
+.travel-key { color: #60d4bf; }
+.trade-key { color: #b3e675; }
+#map-hero, #map-target, #map-loot { position: absolute; border-width: 1px; border-color: #091018; }
+#map-hero { border-radius: 4px; background-color: #fff6d8; }
+#map-target { width: 10px; height: 10px; border-radius: 5px; border-color: #ff716f; border-width: 2px; background-color: #491d24; }
+#map-loot { width: 7px; height: 7px; rotate: 45deg; background-color: #deb0ff; }
+.dungeon-threats.cleared { background-color: #14332d; color: #a7e7c4; border-left-color: #70cca6; }
+
+/* Boss timing */
+.boss-panel { width: 460px; }
+.boss-heading { flex-direction: row; justify-content: space-between; align-items: center; }
+.boss-heading .boss-name { flex-grow: 1; flex-shrink: 1; white-space: normal; font-size: 16px; }
+#boss-stage, #boss-percent { color: #d3b88a; font-size: 11px; -unity-font-style: bold; width: 62px; }
+#boss-percent { -unity-text-align: middle-right; color: #fff0d6; font-size: 13px; }
+.boss-track { position: relative; overflow: hidden; border-radius: 3px; }
+#boss-trail { background-color: #edac65; }
+#boss-threshold { position: absolute; top: 0; bottom: 0; width: 2px; background-color: #ffecab; }
+.boss-panel.warded .boss-fill { background-color: #6551a7; border-top-color: #c6adff; }
+.boss-panel.warded .boss-phase { color: #dcc8ff; }
+#boss-cast { display: none; position: relative; background-color: #3a2024; height: 23px; margin-top: 5px; }
+#boss-cast-fill { background-color: #9e4025; border-right-width: 2px; border-right-color: #ffd181; }
+#boss-cast-name { margin: 0; flex-grow: 1; color: #fff1d2; font-size: 12px; -unity-font-style: bold; -unity-text-align: middle-center; }
