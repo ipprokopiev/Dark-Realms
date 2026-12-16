@@ -12,6 +12,11 @@ namespace DarkRealms
             var cemetery = GameObject.Find("/Forsaken Cemetery");
             if (cemetery)
             {
+                OutdoorDetails.Dress(cemetery.transform, false);
+                Add("Drifting grave lights", cemetery.transform, new Vector3(0, .66f, 1),
+                    new Vector3(58, .72f, 64), new Vector3(.10f, .055f, -.06f),
+                    new Color(.49f, .92f, .83f, .74f), new ParticleSystem.MinMaxCurve(.055f, .12f),
+                    5f, 6f, 32, 1f);
                 Add("Low cemetery mist", cemetery.transform, new Vector3(0, .48f, 1),
                     new Vector3(62, .35f, 72), new Vector3(.26f, 0, .10f), new Color(.58f, .72f, .78f, .18f),
                     new ParticleSystem.MinMaxCurve(4.2f, 7.4f), 12f, 9f, 120, .24f);
@@ -34,11 +39,17 @@ namespace DarkRealms
             var camp = GameObject.Find("/Ravenwatch Camp");
             if (!camp)
                 return;
+            OutdoorDetails.Dress(camp.transform, true);
             foreach (var fixture in camp.GetComponentsInChildren<Transform>())
             {
                 if (fixture.name is not ("Council hearth" or "Cast iron brazier"))
                     continue;
                 bool hearth = fixture.name == "Council hearth";
+                if (hearth)
+                    Add("Council fire core", fixture, Vector3.up * .32f,
+                        new Vector3(.62f, .09f, .52f), new Vector3(.08f, .94f, .04f),
+                        new Color(1f, .48f, .12f, .88f), new ParticleSystem.MinMaxCurve(.16f, .33f),
+                        .65f, 27f, 20, 1.75f);
                 Add("Floating embers", fixture, Vector3.up * (hearth ? .45f : 1.02f),
                     new Vector3(.28f, .12f, .28f), new Vector3(.12f, .78f, .06f),
                     new Color(1f, .55f, .16f, .85f), new ParticleSystem.MinMaxCurve(.025f, .065f),
